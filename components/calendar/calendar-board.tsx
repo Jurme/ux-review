@@ -97,7 +97,6 @@ export function CalendarBoard() {
       <PageHeader
         eyebrow="Calendar"
         title={label}
-        description="Click a day to send a design due that day. Drag a review to another day to move its deadline."
         action={
           <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>
             <Plus />

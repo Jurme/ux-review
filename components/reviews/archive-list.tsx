@@ -3,11 +3,10 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { ConfirmDialog, PageHeader, pageWrap } from "@/components/common"
-import { isManager } from "@/lib/domain"
+import { ConfirmDialog, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { formatDay } from "@/lib/format"
-import { rowHover, tap } from "@/lib/presentation"
-import { deleteReview, restoreReview, sweepBoard, useWorkspace } from "@/lib/store"
+import { rowHover } from "@/lib/presentation"
+import { deleteReview, sweepBoard, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { Review } from "@/lib/types"
 
@@ -43,7 +42,7 @@ export function ArchiveList() {
       <PageHeader
         eyebrow="Workspace"
         title="Archive"
-        description="Resolved reviews land here five days after they are resolved. Restore one if it was closed by mistake."
+        description="Resolved reviews land here five days after they are resolved."
       />
 
       {archived.length === 0 ? (
@@ -61,29 +60,10 @@ export function ArchiveList() {
                     {owner ? ` · ${owner.name}` : ""} · Archived {formatDay(review.updatedAt.slice(0, 10))}
                   </span>
                 </Link>
-                <span className="flex shrink-0 items-center gap-1">
-                  {isManager(user, review) ? (
-                    <button
-                      type="button"
-                      className={cn("rounded-lg px-2 py-1 text-[13px] font-medium text-[#222] transition-colors hover:bg-[#F7F7F7]", tap)}
-                      onClick={() => {
-                        void restoreReview(review.id).then((result) => {
-                          if (result.ok) toast.success(result.message || "Review restored.")
-                          else toast.error(result.message)
-                        })
-                      }}
-                    >
-                      Restore
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={cn("rounded-lg px-2 py-1 text-[13px] font-medium text-[#FF385C] transition-colors hover:bg-[#FFE3E8]", tap)}
-                    onClick={() => setPending(review)}
-                  >
-                    Delete
-                  </button>
-                </span>
+                <RowMenu
+                  label={`Actions for ${review.title}`}
+                  items={[{ label: "Delete", destructive: true, onClick: () => setPending(review) }]}
+                />
               </li>
             )
           })}

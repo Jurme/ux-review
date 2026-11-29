@@ -12,7 +12,7 @@ import {
 import { Face } from "@/components/profile/faces"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { avatarColor, initials, PHASE_META, REVIEWER_META, SEVERITY_META, tap } from "@/lib/presentation"
+import { avatarColor, PHASE_META, REVIEWER_META, SEVERITY_META, tap } from "@/lib/presentation"
 import type { Phase, ReviewerStatus, Severity, User } from "@/lib/types"
 
 export function Mark({ className }: { className?: string }) {
@@ -56,15 +56,10 @@ export function Avatar({
   const face = (
     <span
       className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium text-white ring-2 ring-white"
-      style={{
-        width: size,
-        height: size,
-        background: user.avatar ? undefined : color,
-        fontSize: size < 28 ? 10 : 12,
-      }}
+      style={{ width: size, height: size }}
       title={user.name}
     >
-      {user.avatar ? <Face id={user.avatar} color={color} size={size} /> : initials(user.name)}
+      <Face id={user.avatar || "smile"} color={color} size={size} />
     </span>
   )
   if (link && user.id) {

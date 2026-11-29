@@ -9,6 +9,7 @@ import {
   Bell,
   CalendarDays,
   CircleHelp,
+  CircleUser,
   FolderOpen,
   LayoutDashboard,
   LogOut,
@@ -28,15 +29,6 @@ import { leaveWorkspace, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { tap } from "@/lib/presentation"
 
-const items = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/reviews", label: "All reviews", icon: FolderOpen },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/teams", label: "Teams", icon: Users },
-  { href: "/archive", label: "Archive", icon: Archive },
-  { href: "/settings", label: "Settings", icon: Settings },
-]
-
 function isActive(pathname: string, href: string) {
   if (href === "/reviews") return pathname === "/reviews" || (pathname.startsWith("/reviews/") && !pathname.startsWith("/reviews/new"))
   return pathname === href || pathname.startsWith(`${href}/`)
@@ -55,6 +47,16 @@ export function Sidebar({
   const router = useRouter()
   const { user, workspace: studio, unread } = useWorkspace()
   if (!user || !studio) return null
+
+  const items = [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/reviews", label: "All reviews", icon: FolderOpen },
+    { href: "/calendar", label: "Calendar", icon: CalendarDays },
+    { href: "/teams", label: "Teams", icon: Users },
+    { href: "/archive", label: "Archive", icon: Archive },
+    { href: `/people/${user.id}`, label: "Profile", icon: CircleUser },
+    { href: "/settings", label: "Settings", icon: Settings },
+  ]
 
   return (
     <div className={cn("flex h-full flex-col py-4", collapsed ? "px-2" : "px-3")}>
