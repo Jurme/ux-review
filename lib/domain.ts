@@ -6,7 +6,19 @@ import type {
   Review,
   ReviewDraft,
   User,
+  Workspace,
 } from "@/lib/types"
+
+export function superAdminId(workspace: Workspace, users: User[]) {
+  if (workspace.ownerId && users.some((user) => user.id === workspace.ownerId && user.role === "admin")) {
+    return workspace.ownerId
+  }
+  return users.find((user) => user.role === "admin")?.id ?? null
+}
+
+export function isSuperAdmin(user: User, workspace: Workspace, users: User[]) {
+  return superAdminId(workspace, users) === user.id
+}
 
 export function phaseOf(review: Review, today = todayISO()): Phase {
   if (review.lifecycle === "draft") return "draft"

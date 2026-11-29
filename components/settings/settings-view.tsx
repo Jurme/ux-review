@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { REMINDER_OPTIONS, TIMEZONES, timezoneLabel } from "@/lib/constants"
 import { tap } from "@/lib/presentation"
 import { signOut } from "next-auth/react"
-import { appearanceOf } from "@/lib/domain"
+import { appearanceOf, isSuperAdmin } from "@/lib/domain"
 import { addProject, leaveWorkspace, removeProject, renameProject, resetDemo, setTheme, updateProfile, updateWorkspace, useWorkspace } from "@/lib/store"
 import type { User as Member, Workspace } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -260,12 +260,13 @@ function Value({ children }: { children: ReactNode }) {
 }
 
 function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value: boolean) => void }) {
-  const { user, workspace, provider } = useWorkspace()
+  const { user, users, workspace, provider } = useWorkspace()
   const [section, setSection] = useState<GeneralSection>("profile")
   const [editing, setEditing] = useState<"profile" | "workspace" | "appearance" | null>(null)
   if (!user || !workspace) return null
   const signedIn = provider === "microsoft" ? "Microsoft" : provider === "email" ? "Email" : "Google"
   const admin = user.role === "admin"
+  const owner = isSuperAdmin(user, workspace, users)
   const reminderValue = REMINDER_OPTIONS.some((item) => item.value === String(workspace.reminderHours)) ? String(workspace.reminderHours) : "20"
   const theme = appearanceOf(user, workspace)
 
@@ -337,27 +338,29 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
         ) : null}
         {section === "account" ? (
           <SettingGroup title="Account">
-            <SettingRow label="Sample data" hint="Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.">
-              {confirm ? (
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => {
-                      void (async () => {
-                        const result = await resetDemo()
-                        if (result.ok) toast.success(result.message)
-                        else toast.error(result.message)
-                        setConfirm(false)
-                      })()
-                    }}
-                  >
-                    Load sample
-                  </Button>
-                  <Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button>
-                </div>
-              ) : (
-                <Button variant="outline" onClick={() => setConfirm(true)}>Reset</Button>
-              )}
-            </SettingRow>
+            {owner ? (
+              <SettingRow label="Sample data" hint="Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.">
+                {confirm ? (
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => {
+                        void (async () => {
+                          const result = await resetDemo()
+                          if (result.ok) toast.success(result.message)
+                          else toast.error(result.message)
+                          setConfirm(false)
+                        })()
+                      }}
+                    >
+                      Load sample
+                    </Button>
+                    <Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button>
+                  </div>
+                ) : (
+                  <Button variant="outline" onClick={() => setConfirm(true)}>Reset</Button>
+                )}
+              </SettingRow>
+            ) : null}
             <SettingRow label="Session">
               <Button variant="outline" onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>
                 Log out

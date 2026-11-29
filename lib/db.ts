@@ -77,7 +77,7 @@ function prepareDatabaseUrl(url: string) {
   }
   parsed.search = ""
   parsed.hash = ""
-  return { href: parsed.toString(), ssl: needsSsl(url) ? ({ rejectUnauthorized: false } as const) : false }
+  return { href: parsed.toString(), ssl: needsSsl(url) ? ({ rejectUnauthorized: true } as const) : false }
 }
 
 export function explainDatabaseError(error: unknown) {
@@ -96,7 +96,7 @@ export function explainDatabaseError(error: unknown) {
     return "Vercel could not reach Supabase. Set POSTGRES_URL to the Transaction pooler URI (host pooler.supabase.com, port 6543), then redeploy."
   }
   if (/certificate|self-signed|SSL/i.test(text)) {
-    return "Supabase blocked the connection over SSL. Redeploy this update, then create the account again."
+    return "The database certificate could not be verified. Check the connection string and try again."
   }
   return "Could not create the account. Check that POSTGRES_URL is the Transaction pooler URI from Supabase, then redeploy."
 }

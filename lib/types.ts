@@ -42,6 +42,7 @@ export type Workspace = {
   reminderHours: number | null
   projects: string[]
   theme: "light" | "dark"
+  ownerId?: string
 }
 
 export type Criterion = {

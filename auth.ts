@@ -1,9 +1,12 @@
+import { randomBytes } from "node:crypto"
 import NextAuth, { CredentialsSignin } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import Google from "next-auth/providers/google"
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id"
 import { checkCredential } from "@/lib/credentials"
 import type { Provider } from "@/lib/types"
+
+const secretHolders = globalThis as unknown as { uxReviewAuthSecret?: string }
 
 function readEnv(name: string) {
   return process.env[name]?.trim() ?? ""
@@ -59,10 +62,21 @@ function asProvider(value: unknown): Provider | undefined {
   return undefined
 }
 
+function authSecret() {
+  const configured = readEnv("AUTH_SECRET")
+  if (configured) return configured
+  const building = process.env.NEXT_PHASE === "phase-production-build"
+  if (process.env.NODE_ENV === "production" && !building) {
+    throw new Error("AUTH_SECRET is not set.")
+  }
+  secretHolders.uxReviewAuthSecret ??= randomBytes(32).toString("base64url")
+  return secretHolders.uxReviewAuthSecret
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   trustHost: true,
-  secret: readEnv("AUTH_SECRET") || "dev-only-ux-review-secret",
+  secret: authSecret(),
   session: { strategy: "jwt" },
   pages: { signIn: "/login", error: "/login" },
   callbacks: {

@@ -37,6 +37,7 @@ export function emptyWorkspace(profile: Profile): AppState {
       reminderHours: 20,
       projects: [],
       theme: "light",
+      ownerId: user.id,
     },
     users: [user],
     criteria: [],
@@ -56,25 +57,7 @@ export function bindSession(
   const existing = state.users.find((user) => user.email.toLowerCase() === email)
   if (!existing) {
     if (state.users.length === 0) return { ok: true, state: emptyWorkspace(profile), activate: true }
-    const member: User = {
-      id: uid("user"),
-      name: profile.name.trim() || email,
-      email,
-      role: "member",
-      title: "",
-      accountStatus: "active",
-      theme: "light",
-    }
-    return {
-      ok: true,
-      activate: true,
-      state: {
-        ...state,
-        currentUserId: member.id,
-        provider: profile.provider,
-        users: [...state.users, member],
-      },
-    }
+    return { ok: false, error: "invite_required" }
   }
   const name = existing.accountStatus === "invited" && profile.name.trim() ? profile.name.trim() : existing.name
   const activate = existing.accountStatus !== "active" || existing.name !== name

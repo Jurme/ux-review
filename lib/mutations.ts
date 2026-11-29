@@ -2,7 +2,9 @@ import {
   assignedReviewers,
   assignmentFor,
   isManager,
+  isSuperAdmin,
   reviewToDraft,
+  superAdminId,
   validateFeedback,
   validateReview,
 } from "@/lib/domain"
@@ -749,6 +751,7 @@ export function updateMember(
   const target = state.users.find((item) => item.id === id)
   if (!target) return same(state, "That person is no longer here.")
   if (patch.role && patch.role !== "admin" && target.role === "admin") {
+    if (isSuperAdmin(target, state.workspace, state.users)) return same(state, "The workspace owner stays an admin.")
     const admins = state.users.filter((item) => item.role === "admin")
     if (admins.length === 1) return same(state, "The workspace needs at least one admin.")
   }
@@ -865,6 +868,7 @@ export function markRead(state: AppState, id: string): Mutation {
 export async function loadSample(state: AppState): Promise<Mutation> {
   const me = actor(state)
   if (!me) return same(state, "Sign in first.")
+  if (!isSuperAdmin(me, state.workspace, state.users)) return same(state, "Only the workspace owner can load sample data.")
   const { createSeed } = await import("@/lib/seed")
   const fresh = createSeed()
   const swap = (id: string) => (id === "user_tashi" ? me.id : id)
@@ -877,7 +881,12 @@ export async function loadSample(state: AppState): Promise<Mutation> {
       ...fresh,
       currentUserId: me.id,
       provider: state.provider,
-      workspace: { ...fresh.workspace, theme: state.workspace.theme, name: state.workspace.name || fresh.workspace.name },
+      workspace: {
+        ...fresh.workspace,
+        theme: state.workspace.theme,
+        name: state.workspace.name || fresh.workspace.name,
+        ownerId: superAdminId(state.workspace, state.users) ?? me.id,
+      },
       users,
       reviews: fresh.reviews.map((review) => ({
         ...review,
