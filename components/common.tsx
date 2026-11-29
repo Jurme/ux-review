@@ -12,7 +12,7 @@ import {
 import { Face } from "@/components/profile/faces"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { avatarColor, PHASE_META, REVIEWER_META, SEVERITY_META, tap } from "@/lib/presentation"
+import { faceColor, PHASE_META, REVIEWER_META, SEVERITY_META, tap } from "@/lib/presentation"
 import type { Phase, ReviewerStatus, Severity, User } from "@/lib/types"
 
 export function Mark({ className }: { className?: string }) {
@@ -52,7 +52,7 @@ export function Avatar({
   size?: number
   link?: boolean
 }) {
-  const color = user.avatarColor || avatarColor(user.name)
+  const color = faceColor(user)
   const face = (
     <span
       className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium text-white ring-2 ring-white"

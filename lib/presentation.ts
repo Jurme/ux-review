@@ -87,6 +87,10 @@ export function avatarColor(name: string) {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length]
 }
 
+export function faceColor(user: { name: string; avatarColor?: string }) {
+  return user.avatarColor || avatarColor(user.name)
+}
+
 export function initials(name: string) {
   return name
     .split(" ")

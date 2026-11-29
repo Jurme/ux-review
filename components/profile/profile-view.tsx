@@ -11,7 +11,7 @@ import { LevelPath } from "@/components/profile/level-path"
 import { levelFor, peerReviewIds } from "@/lib/progress"
 import { updateProfile, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { tap } from "@/lib/presentation"
+import { faceColor, tap } from "@/lib/presentation"
 
 export function ProfileView({ personId }: { personId: string }) {
   const { user, users, reviews, feedback } = useWorkspace()
@@ -35,7 +35,7 @@ export function ProfileView({ personId }: { personId: string }) {
   const progress = levelFor(total)
   const mine = profile.id === user.id
   const face = avatar ?? profile.avatar ?? "smile"
-  const tone = color ?? profile.avatarColor ?? FACE_COLORS[0]
+  const tone = faceColor({ name: profile.name, avatarColor: color ?? profile.avatarColor })
 
   function closeLook() {
     setAvatar(null)
