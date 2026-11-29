@@ -53,7 +53,6 @@ export function ArchiveList() {
   return (
     <div className={pageWrap()}>
       <PageHeader
-        eyebrow="Workspace"
         title="Archive"
         description="Resolved reviews land here five days after they are resolved."
       />

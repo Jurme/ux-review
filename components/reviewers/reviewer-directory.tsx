@@ -23,7 +23,6 @@ export function ReviewerDirectory() {
   return (
     <div className={pageWrap()}>
       <PageHeader
-        eyebrow="Workspace"
         title="Leaderboard"
         description={scope === "week" ? "Peer reviews finished in the last 7 days." : "Every peer review finished so far."}
       />

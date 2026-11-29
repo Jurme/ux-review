@@ -94,7 +94,6 @@ export function CalendarBoard() {
   return (
     <div className={pageWrap()}>
       <PageHeader
-        eyebrow="Calendar"
         title={label}
         action={
           <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>

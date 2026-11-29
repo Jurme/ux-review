@@ -64,7 +64,6 @@ export function SettingsView() {
   return (
     <div className={pageWrap()}>
       <PageHeader
-        eyebrow="Workspace"
         title="Settings"
       />
       <div className="mt-6 flex flex-wrap gap-2">

@@ -50,7 +50,6 @@ export function ReviewsList() {
     <div className={pageWrap(board ? "md:flex md:min-h-0 md:flex-1 md:flex-col md:pb-6" : undefined)}>
       <div className="shrink-0">
         <PageHeader
-          eyebrow="Workspace"
           title="All reviews"
         />
       </div>

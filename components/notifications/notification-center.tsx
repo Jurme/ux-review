@@ -16,7 +16,6 @@ export function NotificationCenter() {
   return (
     <div className={pageWrap("max-w-[760px]")}>
       <PageHeader
-        eyebrow="Inbox"
         title="Notifications"
         description="Invitations, reminders, and responses land here. In this sample they stay in the workspace instead of going out by email."
         action={items.some((item) => !item.read) ? <Button variant="outline" onClick={() => { void markAllRead() }}>Mark all read</Button> : undefined}
