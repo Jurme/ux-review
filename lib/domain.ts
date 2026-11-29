@@ -72,13 +72,15 @@ export function visibleFeedback(review: Review, user: User | null, feedback: Fee
 
 export type ReviewListStatus = "pending" | "in_progress" | "completed"
 
+export const REQUIRED_REVIEWS = 3
+
 export function reviewListStatus(reviewId: string, feedback: Feedback[], ownerId?: string): ReviewListStatus {
   const people = new Set(
     feedback
       .filter((item) => item.reviewId === reviewId && item.status !== "draft" && item.authorId !== ownerId)
       .map((item) => item.authorId),
   )
-  if (people.size >= 3) return "completed"
+  if (people.size >= REQUIRED_REVIEWS) return "completed"
   if (people.size >= 1) return "in_progress"
   return "pending"
 }

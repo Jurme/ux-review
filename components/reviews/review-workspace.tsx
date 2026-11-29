@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeft, ExternalLink, Pencil } from "lucide-react"
 import { Avatar, NativeSelect, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
-import { assignedReviewers, isManager, phaseOf, visibleFeedback } from "@/lib/domain"
+import { REQUIRED_REVIEWS, assignedReviewers, isManager, phaseOf, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
 import {
@@ -42,7 +42,9 @@ export function ReviewWorkspace({ id }: { id: string }) {
   const activeCriteria = criteria.filter((item) => item.active).sort((a, b) => a.order - b.order)
   const assigned = assignedReviewers(review)
   const reviewedIds = new Set(notes.map((item) => item.authorId))
-  const percent = assigned.length === 0 ? 0 : Math.round((assigned.filter((item) => reviewedIds.has(item.userId)).length / assigned.length) * 100)
+  const reviewedCount = assigned.filter((item) => reviewedIds.has(item.userId)).length
+  const counted = Math.min(reviewedCount, REQUIRED_REVIEWS)
+  const percent = Math.round((counted / REQUIRED_REVIEWS) * 100)
   const ownsDesign = user.id === review.ownerId
   const links = [review.figmaUrl, ...review.referenceUrls].filter(Boolean)
 
@@ -62,8 +64,6 @@ export function ReviewWorkspace({ id }: { id: string }) {
       toast.error("Could not copy the link.")
     }
   }
-
-  const reviewedCount = assigned.filter((item) => reviewedIds.has(item.userId)).length
 
   return (
     <div className={pageWrap("max-w-[1120px]")}>
@@ -157,7 +157,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
             />
           </div>
           <p className="mt-2 text-[12px] text-[#717171]">
-            {assigned.length === 0 ? "No reviewers are assigned." : `${reviewedCount} of ${assigned.length} reviewed`}
+            {`${counted} of ${REQUIRED_REVIEWS} reviewed`}
           </p>
           {assigned.length > 0 ? (
             <ul className="mt-4 space-y-3">
