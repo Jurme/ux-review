@@ -17,13 +17,13 @@ Open the local URL printed by Next.js. The dev server uses port **3847**.
 
 The welcome screen has Sign in and Sign up. Sign in asks for email and password. Sign up also asks for your name. You arrive as that account. There is no list of people to pick from.
 
-The first person to sign in becomes the admin of an empty workspace. Anyone who signs in after that joins as themselves. Projects and criteria are added in Settings. The people who review live in Teams, and each person has a profile with a level path.
+The first person to sign in becomes the admin of an empty workspace. Anyone who signs in after that joins as themselves. Projects, people, and criteria are added in Settings. The leaderboard ranks peer reviews for this week and overall, and each person has a profile with a level path.
 
 Accounts and the workspace are stored in Supabase. On this machine, with no Supabase URL set, they stay in `.data/` so you can still sign in after a restart.
 
 ## What you can do
 
-- Add projects and criteria in Settings. People who have already signed in are added from Teams.
+- Add projects, people, and criteria in Settings. People who have already signed in are added from Settings, under People.
 - Reviews open on the board. The list uses the same type, project, and status filters. Pending, In progress, and Reviewed move on their own. Only the author can resolve a completed review.
 - See what is due on the dashboard, including reviews that need you.
 - Move a review on the calendar. Dropping it sets a new deadline.

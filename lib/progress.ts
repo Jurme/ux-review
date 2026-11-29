@@ -81,7 +81,7 @@ export function weekStart(now = Date.now()) {
   return now - 7 * DAY
 }
 
-export function rankPeople(users: User[], reviews: Review[], feedback: Feedback[], now: number) {
+export function rankPeople(users: User[], reviews: Review[], feedback: Feedback[], now: number, scope: "week" | "overall" = "week") {
   const since = weekStart(now)
   return users
     .filter((person) => person.accountStatus === "active")
@@ -90,5 +90,9 @@ export function rankPeople(users: User[], reviews: Review[], feedback: Feedback[
       week: peerReviewIds(person.id, reviews, feedback, since).length,
       total: peerReviewIds(person.id, reviews, feedback).length,
     }))
-    .sort((a, b) => b.week - a.week || b.total - a.total || a.person.name.localeCompare(b.person.name))
+    .sort((a, b) => {
+      const primary = scope === "overall" ? b.total - a.total : b.week - a.week
+      const secondary = scope === "overall" ? b.week - a.week : b.total - a.total
+      return primary || secondary || a.person.name.localeCompare(b.person.name)
+    })
 }

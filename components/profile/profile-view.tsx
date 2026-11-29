@@ -25,7 +25,7 @@ export function ProfileView({ personId }: { personId: string }) {
     return (
       <div className={pageWrap()}>
         <h1 className="text-[28px] font-semibold tracking-tight">This person is not in the workspace</h1>
-        <Link href="/teams" className="mt-3 inline-block text-[14px] font-medium text-[#FF385C]">Back to Teams</Link>
+        <Link href="/teams" className="mt-3 inline-block text-[14px] font-medium text-[#FF385C]">Back to Leaderboard</Link>
       </div>
     )
   }

@@ -15,7 +15,7 @@ import {
   LogOut,
   PanelLeft,
   Settings,
-  Users,
+  Trophy,
 } from "lucide-react"
 import { Avatar, Mark } from "@/components/common"
 import {
@@ -52,7 +52,7 @@ export function Sidebar({
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/reviews", label: "All reviews", icon: FolderOpen },
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/teams", label: "Teams", icon: Users },
+    { href: "/teams", label: "Leaderboard", icon: Trophy },
     { href: `/people/${user.id}`, label: "Profile", icon: CircleUser },
     { href: "/archive", label: "Archive", icon: Archive },
     { href: "/settings", label: "Settings", icon: Settings },
@@ -144,7 +144,7 @@ export function Sidebar({
           <DropdownMenuContent align="start" side="top" className="!w-max">
             <DropdownMenuGroup>
               <DropdownMenuItem className="cursor-pointer" onClick={() => { onNavigate?.(); router.push(`/people/${user.id}`) }}>
-                <Users className="size-4" />
+                <CircleUser className="size-4" />
                 Profile
               </DropdownMenuItem>
               <DropdownMenuItem className="cursor-pointer" onClick={() => { onNavigate?.(); router.push("/settings") }}>
