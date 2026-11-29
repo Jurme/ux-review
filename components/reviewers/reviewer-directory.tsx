@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Avatar, EmptyState, PageHeader, pageWrap } from "@/components/common"
-import { rankPeople } from "@/lib/progress"
+import { levelFor, rankPeople } from "@/lib/progress"
 import { tap } from "@/lib/presentation"
 import { useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -51,7 +51,7 @@ function WeekBoard({
   you: string
   scope: "week" | "overall"
 }) {
-  const ranked = (rows ?? []).map((row, index) => ({ ...row, place: index + 1, score: scope === "overall" ? row.total : row.week }))
+  const ranked = (rows ?? []).map((row, index) => ({ ...row, place: index + 1, score: scope === "overall" ? row.total : row.week, level: levelFor(row.total) }))
   const top = ranked.slice(0, 3)
   const rest = ranked.slice(3)
   const podium = [top[1], top[0], top[2]].filter((row) => row !== undefined)
@@ -75,6 +75,7 @@ function WeekBoard({
                 </span>
               </span>
               <span className={cn("mt-3 line-clamp-2 text-center text-[15px] leading-5", first || row.person.id === you ? "font-extrabold text-[#222]" : "font-bold text-[#222]")}>{row.person.name}</span>
+              <span className="text-[13px] font-semibold text-[#3D4BFF]">Level {row.level.level}</span>
               <span className="text-[13px] text-[#717171]">{row.score} {row.score === 1 ? "review" : "reviews"}</span>
             </Link>
           )
@@ -87,7 +88,10 @@ function WeekBoard({
               <Link href={`/people/${row.person.id}`} className={cn("flex items-center gap-3 py-3", row.person.id === you && "font-extrabold")}>
                 <span className="w-6 text-center text-[15px] font-extrabold text-[#AFAFAF]">{row.place}</span>
                 <Avatar user={row.person} size={40} />
-                <span className="min-w-0 flex-1 truncate text-[15px]">{row.person.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px]">{row.person.name}</span>
+                  <span className="block text-[13px] font-semibold text-[#3D4BFF]">Level {row.level.level} · {row.level.title}</span>
+                </span>
                 <span className="text-[14px] font-bold text-[#717171]">{row.score} {row.score === 1 ? "review" : "reviews"}</span>
               </Link>
             </li>
