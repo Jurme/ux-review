@@ -328,10 +328,10 @@ export function RowMenu({
 export function EmptyState({ action }: { title?: string; body?: string; action?: ReactNode }) {
   return (
     <div className="px-4 py-10 text-center">
-      <div className="mx-auto grid size-[168px] place-items-center rounded-full bg-[#F3F5F7]">
+      <div className="relative mx-auto size-[168px] overflow-hidden rounded-full bg-[#F3F5F7]">
         <span
           aria-hidden
-          className="block h-[78px] w-[124px] bg-[#D5DCE3]"
+          className="absolute top-1/2 left-1/2 block h-[72px] w-[104px] animate-bear-pace bg-[#D5DCE3] motion-reduce:animate-none motion-reduce:-translate-x-1/2 motion-reduce:-translate-y-1/2"
           style={{
             WebkitMaskImage: "url(/empty-bear.png)",
             maskImage: "url(/empty-bear.png)",

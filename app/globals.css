@@ -264,6 +264,16 @@
   }
 }
 
+@theme {
+  --animate-bear-pace: bear-pace 5.5s ease-in-out infinite;
+  @keyframes bear-pace {
+    0%, 100% { transform: translate(calc(-50% - 28px), -50%); }
+    42% { transform: translate(calc(-50% + 28px), -50%); }
+    50% { transform: translate(calc(-50% + 28px), -50%) scaleX(-1); }
+    92% { transform: translate(calc(-50% - 28px), -50%) scaleX(-1); }
+  }
+}
+
 .review-track {
   background: #d9d3c8;
 }

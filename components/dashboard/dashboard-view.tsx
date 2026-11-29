@@ -31,7 +31,7 @@ const WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const card = "rounded-3xl border border-[#EBEBEB] bg-white p-5"
 
 export function DashboardView() {
-  const { user, users, reviews, feedback, activities, workspace, criteria } = useWorkspace()
+  const { user, users, reviews, feedback, activities, workspace } = useWorkspace()
   const [now, setNow] = useState<number | null>(null)
   const zone = workspace?.timezone
   useEffect(() => {
@@ -82,18 +82,6 @@ export function DashboardView() {
             </SendDesignLink>
           </div>
         </header>
-
-        {visible.length === 0 ? (
-          <section className={cn(card, "mt-6")}>
-            <h2 className="text-[16px] font-semibold text-[#222]">Set up this workspace</h2>
-            <p className="mt-1 text-[14px] text-[#717171]">Add the projects you design, the people who review them, and the criteria you want checked. Then send a design.</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link href="/settings?tab=projects" className="chip">{workspace.projects.length} project{workspace.projects.length === 1 ? "" : "s"}</Link>
-              <Link href="/settings?tab=people" className="chip">{Math.max(users.length - 1, 0)} reviewer{users.length - 1 === 1 ? "" : "s"} invited</Link>
-              <Link href="/settings?tab=criteria" className="chip">{criteria.filter((item) => item.active).length} active criteria</Link>
-            </div>
-          </section>
-        ) : null}
 
         <section className={cn(card, "mt-6")}>
           <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
