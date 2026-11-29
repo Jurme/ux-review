@@ -2,6 +2,7 @@ import { registerCredential } from "@/lib/credentials"
 import { explainDatabaseError } from "@/lib/db"
 import { isEmail } from "@/lib/format"
 import { allowRegistration, clientAddress } from "@/lib/register-limit"
+import { noteSignup } from "@/lib/server/signup"
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { name?: unknown; email?: unknown; password?: unknown } | null
@@ -17,7 +18,8 @@ export async function POST(request: Request) {
   try {
     const result = await registerCredential({ name, email, password })
     if (!result.ok) return Response.json(result, { status: 409 })
-    return Response.json({ ok: true })
+    const gate = await noteSignup({ email, name })
+    return Response.json({ ok: true, pending: gate === "pending" })
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     console.error(detail.replace(/postgres(?:ql)?:\/\/\S+/gi, "postgres://[redacted]"))

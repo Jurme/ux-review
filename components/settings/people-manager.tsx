@@ -31,7 +31,7 @@ export function PeopleManager() {
   }, [adding, pending])
   if (!user) return null
 
-  const shown = users.filter((person) => person.accountStatus === "active" || person.accountStatus === "invited")
+  const shown = users.filter((person) => person.accountStatus === "active" || person.accountStatus === "invited" || person.accountStatus === "pending")
 
   async function addPerson() {
     setPending(true)
@@ -69,11 +69,11 @@ export function PeopleManager() {
     <>
     <SettingsSection
       title="People"
-      description="Invite someone by email. They get a link to sign in."
+      description="People can sign up, and an admin approves them before they can sign in."
       action={user.role === "admin" ? (
         <Button type="button" onClick={() => setAdding(true)}>
           <Plus />
-          Add person
+          Invite
         </Button>
       ) : null}
     >
@@ -109,7 +109,7 @@ export function PeopleManager() {
                     <td className="px-4 py-3">{person.role === "admin" ? "Admin" : "Reviewer"}</td>
                     <td className="px-4 py-3">{sent.length}</td>
                     <td className="px-4 py-3 text-[13px] text-[#717171]">
-                      {person.accountStatus === "invited" ? "Waiting to sign in" : sent.length === 0 ? "—" : `${counts.pending} pending · ${counts.in_progress} in progress · ${counts.completed} completed`}
+                      {person.accountStatus === "pending" ? "Waiting for approval" : person.accountStatus === "invited" ? "Invited" : sent.length === 0 ? "—" : `${counts.pending} pending · ${counts.in_progress} in progress · ${counts.completed} completed`}
                     </td>
                     {user.role === "admin" ? (
                       <td className="px-4 py-3 text-right">
@@ -117,20 +117,9 @@ export function PeopleManager() {
                           <RowMenu
                             label={`Actions for ${person.name}`}
                             items={[
-                              ...(person.accountStatus === "invited"
-                                ? [{ label: "Resend invite", onClick: () => { void inviteMember({ name: person.name, email: person.email }).then((result) => { if (result.message) { if (result.ok) toast.success(result.message); else toast.error(result.message) } }) } }]
-                                : []),
-                              {
-                                label: person.role === "admin" ? "Make reviewer" : "Make admin",
-                                onClick: () => {
-                                  void updateMember(person.id, { role: person.role === "admin" ? "member" : "admin" }).then((result) => {
-                                    if (result.message) {
-                                      if (result.ok) toast.success(result.message)
-                                      else toast.error(result.message)
-                                    }
-                                  })
-                                },
-                              },
+                              person.accountStatus === "pending"
+                                ? { label: "Approve", onClick: () => { void inviteMember({ name: person.name, email: person.email }).then((result) => { if (result.message) { if (result.ok) toast.success(result.message); else toast.error(result.message) } }) } }
+                                : { label: person.role === "admin" ? "Make reviewer" : "Make admin", onClick: () => { void updateMember(person.id, { role: person.role === "admin" ? "member" : "admin" }).then((result) => { if (result.message) { if (result.ok) toast.success(result.message); else toast.error(result.message) } }) } },
                               { label: "Remove", destructive: true, onClick: () => setRemoving({ id: person.id, name: person.name, role: person.role }) },
                             ]}
                           />
@@ -158,12 +147,12 @@ export function PeopleManager() {
               void addPerson()
             }}
           >
-            <h2 id="add-person-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Add someone</h2>
-            <p className="mt-2 text-[14px] leading-6 text-[#717171]">They’ll get an email with a link to sign in.</p>
+            <h2 id="add-person-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Invite someone</h2>
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">They can create an account and sign in. People who sign up on their own stay out until you approve them.</p>
             <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" aria-label="Email" className="mt-5" autoFocus />
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={closeAdd}>Cancel</Button>
-              <Button type="submit" disabled={pending}>{pending ? "Adding…" : "Add"}</Button>
+              <Button type="submit" disabled={pending}>{pending ? "Inviting…" : "Invite"}</Button>
             </div>
           </form>
         </div>

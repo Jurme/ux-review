@@ -1,5 +1,5 @@
 export type Role = "admin" | "member"
-export type AccountStatus = "active" | "invited"
+export type AccountStatus = "active" | "invited" | "pending"
 export type Provider = "google" | "microsoft" | "email"
 export type Lifecycle = "draft" | "open" | "completed" | "archived"
 export type Phase =

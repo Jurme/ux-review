@@ -15,9 +15,9 @@ Open the local URL printed by Next.js. The dev server uses port **3847**.
 
 ## Sign in
 
-The welcome screen has Sign in and Sign up. Sign in asks for email and password. Sign up also asks for your name. You arrive as that account. There is no list of people to pick from.
+The welcome screen has Sign in and Sign up. Sign in asks for email and password. Sign up also asks for your name.
 
-The first person to sign in becomes the admin of an empty workspace. Anyone who signs in after that joins as themselves. Projects, people, and criteria are added in Settings. The leaderboard ranks peer reviews for this week and overall, and each person has a profile with a level path.
+The first person to sign in becomes the admin of an empty workspace. After that, a new account waits until an admin approves it in Settings → People. An admin can also invite an email ahead of time, and that person can sign in as soon as they create an account. Projects, people, and criteria are added in Settings. The leaderboard ranks peer reviews for this week and overall, and each person has a profile with a level path.
 
 Accounts and the workspace are stored in Supabase. On this machine, with no Supabase URL set, they stay in `.data/` so you can still sign in after a restart.
 

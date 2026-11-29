@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials"
 import Google from "next-auth/providers/google"
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id"
 import { checkCredential } from "@/lib/credentials"
+import { signInGate } from "@/lib/server/signup"
 import type { Provider } from "@/lib/types"
 
 const secretHolders = globalThis as unknown as { uxReviewAuthSecret?: string }
@@ -39,6 +40,10 @@ class WrongPassword extends CredentialsSignin {
   code = "wrong_password"
 }
 
+class NeedsApproval extends CredentialsSignin {
+  code = "needs_approval"
+}
+
 providers.push(
   Credentials({
     name: "Email",
@@ -52,6 +57,8 @@ providers.push(
       const account = await checkCredential(email, password)
       if (account === "missing") throw new NoAccount()
       if (account === "password") throw new WrongPassword()
+      const gate = await signInGate(account.email)
+      if (gate === "pending") throw new NeedsApproval()
       return { id: account.email, email: account.email, name: account.name }
     },
   }),
@@ -80,6 +87,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/login", error: "/login" },
   callbacks: {
+    async signIn({ user, account }) {
+      if (!user.email || account?.provider === "credentials") return true
+      const gate = await signInGate(user.email)
+      return gate === "open"
+    },
     jwt({ token, account, profile, user }) {
       if (account?.provider === "google") token.provider = "google"
       else if (account?.provider === "microsoft-entra-id") token.provider = "microsoft"

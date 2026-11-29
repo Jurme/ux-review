@@ -2,7 +2,6 @@ import { auth } from "@/auth"
 import { bindSession, emptyWorkspace, isState, type Profile } from "@/lib/access"
 import { findCredential } from "@/lib/credentials"
 import { sql } from "@/lib/db"
-import { sendInvite, signInLink } from "@/lib/mail"
 import * as mutations from "@/lib/mutations"
 import type { AppState, Mutation } from "@/lib/types"
 
@@ -68,7 +67,7 @@ export async function openWorkspace(profile: Profile, attempt = 0) {
     if (!row) return { ok: false as const, error: "unavailable" as const }
   }
   const bound = bindSession(row.state, profile)
-  if (!bound.ok) return { ok: false as const, error: "invite_required" as const, email: profile.email }
+  if (!bound.ok) return { ok: false as const, error: bound.error, email: profile.email }
   const slimmed = slimState(bound.state)
   const next = slimmed ?? bound.state
   if (!bound.activate && !slimmed) return { ok: true as const, state: next, revision: row.revision }
@@ -122,7 +121,7 @@ export function isAction(value: unknown): value is ActionName {
   return typeof value === "string" && value in actions
 }
 
-export async function mutateWorkspace(profile: Profile, action: ActionName, args: unknown[], expected: number, origin: string) {
+export async function mutateWorkspace(profile: Profile, action: ActionName, args: unknown[], expected: number) {
   const opened = await openWorkspace(profile)
   if (!opened.ok) return opened
   if (opened.revision !== expected) return { ok: false as const, error: "conflict" as const }
@@ -138,44 +137,5 @@ export async function mutateWorkspace(profile: Profile, action: ActionName, args
   if (!result.ok) return { ok: false as const, error: "rejected" as const, message: result.message, state: opened.state, revision: opened.revision }
   const revision = await updateRow(result.state, opened.revision)
   if (!revision) return { ok: false as const, error: "conflict" as const }
-  const note = await deliverInvites(opened.state, result.state, action, result.id, origin, profile.name)
-  return { ok: true as const, message: note ? `${result.message} ${note}` : result.message, id: result.id, state: result.state, revision }
-}
-
-async function deliverInvites(before: AppState, after: AppState, action: ActionName, id: string | undefined, origin: string, senderName: string) {
-  const targets: { email: string; name: string; reviewTitle?: string; next?: string }[] = []
-  if (action === "inviteMember" && id) {
-    const person = after.users.find((user) => user.id === id)
-    if (person?.accountStatus === "invited") targets.push({ email: person.email, name: person.name })
-  }
-  if ((action === "saveReview" || action === "publishReview") && id) {
-    const review = after.reviews.find((item) => item.id === id)
-    const previous = before.reviews.find((item) => item.id === id)
-    if (review && review.lifecycle !== "draft") {
-      const already = new Set(previous && previous.lifecycle !== "draft" ? previous.reviewers.map((item) => item.userId) : [])
-      for (const reviewer of review.reviewers) {
-        if (already.has(reviewer.userId)) continue
-        const person = after.users.find((user) => user.id === reviewer.userId)
-        if (!person) continue
-        targets.push({ email: person.email, name: person.name, reviewTitle: review.title, next: `/reviews/${review.id}` })
-      }
-    }
-  }
-  if (targets.length === 0) return ""
-  const results = []
-  for (const target of targets) {
-    const account = await findCredential(target.email)
-    results.push(await sendInvite({
-      to: target.email,
-      recipientName: target.name,
-      senderName,
-      workspaceName: after.workspace.name,
-      reviewTitle: target.reviewTitle,
-      link: signInLink(origin, target.email, account ? "sign-in" : "sign-up", target.next),
-    }))
-  }
-  if (results.every((item) => item === "sent")) return "A sign-in link was emailed."
-  if (results.every((item) => item === "unconfigured")) return "The sign-in email isn’t set up yet."
-  if (results.some((item) => item === "limited")) return "Too many emails were sent just now. Try again later."
-  return "The sign-in email did not send."
+  return { ok: true as const, message: result.message, id: result.id, state: result.state, revision }
 }

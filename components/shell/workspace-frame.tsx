@@ -44,9 +44,9 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
     return (
       <div className="grid min-h-dvh place-items-center px-6">
         <div className="max-w-md">
-          <h1 className="text-[28px] font-semibold tracking-tight">This workspace hasn’t invited you</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">Waiting for approval</h1>
           <p className="mt-3 text-[15px] leading-6 text-[#717171]">
-            You’re signed in as {inviteEmail || "this account"}. Ask an admin to invite that email, then sign in again.
+            You’re signed in as {inviteEmail || "this account"}. An admin needs to approve it before you can use the portal.
           </p>
           <button type="button" className={cn("btn mt-6", tap)} onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>Sign out</button>
         </div>

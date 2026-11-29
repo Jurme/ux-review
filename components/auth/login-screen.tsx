@@ -36,6 +36,14 @@ function safeNext(value: string | null) {
   return value
 }
 
+function messageFor(code: string) {
+  if (code === "needs_approval") return "An admin needs to approve your account before you can sign in."
+  if (code === "wrong_password") return "That password is wrong."
+  if (code === "no_account") return "No account for that email. Choose Sign up."
+  if (code) return "Sign-in didn’t finish. Try again."
+  return ""
+}
+
 async function postCredentials(email: string, password: string, token: string, callbackUrl: string) {
   const response = await fetch("/api/auth/callback/credentials", {
     method: "POST",
@@ -69,7 +77,7 @@ export function LoginScreen() {
   const emailValue = email ?? storedEmail
   const [password, setPassword] = useState("")
   const [pending, setPending] = useState(false)
-  const [notice, setNotice] = useState("")
+  const [notice, setNotice] = useState(messageFor(params.get("code") || ""))
 
   useEffect(() => {
     router.prefetch("/dashboard")
@@ -117,6 +125,10 @@ export function LoginScreen() {
           const message = "No account for that email. Choose Sign up."
           setNotice(message)
           toast.error(message)
+        } else if (outcome === "needs_approval") {
+          const message = "An admin needs to approve your account before you can sign in."
+          setNotice(message)
+          toast.error(message)
         } else if (outcome !== "ok") {
           const message = outcome === "wrong_password" ? "That password is wrong." : "Sign-in didn’t finish. Try again."
           setNotice(message)
@@ -129,7 +141,7 @@ export function LoginScreen() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name, email: emailValue, password }),
       })
-      const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; pending?: boolean; message?: string } | null
       if (response.status === 409) {
         const message = "An account with that email already exists. Sign in instead."
         setNotice(message)
@@ -140,6 +152,13 @@ export function LoginScreen() {
         const message = body?.message || "Could not create the account."
         setNotice(message)
         toast.error(message)
+        return
+      }
+      if (body.pending) {
+        const message = "Account created. An admin needs to approve it before you can sign in."
+        setNotice(message)
+        toast.success(message)
+        setMode("sign-in")
         return
       }
       const outcome = await finishSignIn()
@@ -156,9 +175,9 @@ export function LoginScreen() {
   if (gate === "invite") {
     return (
       <Shell>
-        <h1 className="text-[32px] font-semibold tracking-tight">This workspace hasn’t invited you</h1>
+        <h1 className="text-[32px] font-semibold tracking-tight">Waiting for approval</h1>
         <p className="mt-3 text-[16px] leading-7 text-[#717171]">
-          You’re signed in as {inviteEmail || "this account"}. An admin needs to invite that email before you can open reviews.
+          You’re signed in as {inviteEmail || "this account"}. An admin needs to approve it before you can use the portal.
         </p>
         <button type="button" className={cn("btn mt-8", tap)} onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>
           Sign out

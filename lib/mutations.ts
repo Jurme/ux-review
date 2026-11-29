@@ -721,8 +721,15 @@ export function inviteMember(state: AppState, input: { name: string; email: stri
   const email = clip(input.email, 120).toLowerCase()
   if (!isEmail(email)) return same(state, "Enter a valid email address.")
   const existing = state.users.find((user) => user.email.toLowerCase() === email)
-  if (existing && existing.accountStatus !== "invited") return done(state, `${existing.name} is already in the workspace.`, existing.id)
-  if (existing) return done(state, `${existing.name} is already invited.`, existing.id)
+  if (existing?.accountStatus === "pending") {
+    const name = clip(input.name, 80) || existing.name
+    return done({
+      ...state,
+      users: state.users.map((user) => (user.id === existing.id ? { ...user, name, accountStatus: "active" } : user)),
+    }, `${name} can sign in now.`, existing.id)
+  }
+  if (existing?.accountStatus === "invited") return done(state, `${existing.name} can sign in after they create an account.`, existing.id)
+  if (existing) return done(state, `${existing.name} is already in the workspace.`, existing.id)
   const local = email.split("@")[0] ?? "Reviewer"
   const fallback = local.charAt(0).toUpperCase() + local.slice(1)
   const user = {
@@ -736,7 +743,7 @@ export function inviteMember(state: AppState, input: { name: string; email: stri
   }
   return done(
     { ...state, users: [...state.users, user] },
-    `${user.name} was added.`,
+    `${user.name} can sign in after they create an account.`,
     user.id,
   )
 }

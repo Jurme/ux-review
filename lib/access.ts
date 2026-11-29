@@ -49,16 +49,26 @@ export function emptyWorkspace(profile: Profile): AppState {
   }
 }
 
+export function findMember(state: AppState, email: string) {
+  const normalized = email.trim().toLowerCase()
+  const matches = state.users.filter((user) => user.email.toLowerCase() === normalized)
+  const usable = matches.find((user) => user.accountStatus !== "pending")
+    ?? matches.find((user) => user.role === "admin" || user.id === state.workspace.ownerId)
+    ?? null
+  return { user: usable, pending: !usable && matches.some((user) => user.accountStatus === "pending") }
+}
+
 export function bindSession(
   state: AppState,
   profile: Profile,
-): { ok: true; state: AppState; activate: boolean } | { ok: false; error: "invite_required" } {
+): { ok: true; state: AppState; activate: boolean } | { ok: false; error: "invite_required" | "approval_required" } {
   const email = profile.email.toLowerCase()
-  const existing = state.users.find((user) => user.email.toLowerCase() === email)
-  if (!existing) {
+  const found = findMember(state, email)
+  if (!found.user) {
     if (state.users.length === 0) return { ok: true, state: emptyWorkspace(profile), activate: true }
-    return { ok: false, error: "invite_required" }
+    return { ok: false, error: found.pending ? "approval_required" : "invite_required" }
   }
+  const existing = found.user
   const name = existing.accountStatus === "invited" && profile.name.trim() ? profile.name.trim() : existing.name
   const activate = existing.accountStatus !== "active" || existing.name !== name
   return {
@@ -68,9 +78,9 @@ export function bindSession(
       ...state,
       currentUserId: existing.id,
       provider: profile.provider,
-      users: state.users.map((user) =>
-        user.id === existing.id ? { ...user, accountStatus: "active", name } : user,
-      ),
+      users: state.users
+        .filter((user) => user.id === existing.id || user.email.toLowerCase() !== email || user.accountStatus !== "pending")
+        .map((user) => (user.id === existing.id ? { ...user, accountStatus: "active", name } : user)),
     },
   }
 }
