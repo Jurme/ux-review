@@ -11,7 +11,6 @@ import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
 import {
   publishReview,
-  remindReviewer,
   respondToFeedback,
   saveFeedback,
   setLifecycle,
@@ -159,19 +158,14 @@ export function ReviewWorkspace({ id }: { id: string }) {
             <ul className="mt-4 space-y-3">
               {assigned.map((assignment) => {
                 const person = users.find((entry) => entry.id === assignment.userId)
-                const count = notes.filter((item) => item.authorId === assignment.userId).length
-                const reviewed = count > 0
+                const reviewed = notes.some((item) => item.authorId === assignment.userId)
                 return (
                   <li key={assignment.userId} className="flex items-center gap-3">
                     {person ? <Avatar user={person} size={36} link /> : null}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-medium">{person?.name ?? "Reviewer"}</p>
-                      <p className="text-[12px] leading-4 text-[#717171]">{assignment.focus} · {count} item{count === 1 ? "" : "s"}</p>
                       <p className={cn("text-[12px] leading-4", reviewed ? "text-[#1F9D55]" : "text-[#8A8A8A]")}>{reviewed ? "Reviewed" : "Pending review"}</p>
                     </div>
-                    {manager && !reviewed ? (
-                      <button type="button" className={cn(quietBtn, "h-8 px-3", tap)} onClick={() => act(remindReviewer(review.id, assignment.userId))}>Remind</button>
-                    ) : null}
                   </li>
                 )
               })}
