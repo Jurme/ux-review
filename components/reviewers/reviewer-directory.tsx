@@ -58,12 +58,13 @@ function WeekBoard({
   if (rows === null || ranked.length === 0) return null
   return (
     <section className="mt-8">
-      <div className="flex items-end justify-center gap-2 sm:gap-10">
+      <div className="flex items-end justify-center gap-2 pt-6 sm:gap-10">
         {podium.map((row) => {
           const first = row.place === 1
           return (
             <Link key={row.person.id} href={`/people/${row.person.id}`} className={cn("flex min-w-0 flex-1 flex-col items-center sm:w-[150px] sm:flex-none", first && "mb-4")}>
               <span className="relative">
+                <Crown place={row.place as 1 | 2 | 3} />
                 <Avatar user={row.person} size={first ? 96 : 72} />
                 <span className={cn(
                   "absolute -bottom-1 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full text-[13px] font-extrabold ring-2 ring-white",
@@ -75,7 +76,7 @@ function WeekBoard({
                 </span>
               </span>
               <span className={cn("mt-3 line-clamp-2 text-center text-[15px] leading-5", first || row.person.id === you ? "font-extrabold text-[#222]" : "font-bold text-[#222]")}>{row.person.name}</span>
-              <span className="text-[13px] font-semibold text-[#3D4BFF]">Level {row.level.level}</span>
+              <span className="text-[13px] font-medium text-[#717171]">Level {row.level.level}</span>
               <span className="text-[13px] text-[#717171]">{row.score} {row.score === 1 ? "review" : "reviews"}</span>
             </Link>
           )
@@ -90,7 +91,7 @@ function WeekBoard({
                 <Avatar user={row.person} size={40} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{row.person.name}</span>
-                  <span className="block text-[13px] font-semibold text-[#3D4BFF]">Level {row.level.level} · {row.level.title}</span>
+                  <span className="block text-[13px] font-medium text-[#717171]">Level {row.level.level} · {row.level.title}</span>
                 </span>
                 <span className="text-[14px] font-bold text-[#717171]">{row.score} {row.score === 1 ? "review" : "reviews"}</span>
               </Link>
@@ -99,5 +100,26 @@ function WeekBoard({
         </ol>
       ) : null}
     </section>
+  )
+}
+
+function Crown({ place }: { place: 1 | 2 | 3 }) {
+  const fill = place === 1 ? "#E6B325" : place === 2 ? "#A8B3BE" : "#C4844A"
+  const size = place === 1 ? 36 : 28
+  return (
+    <svg
+      width={size}
+      height={Math.round(size * 0.72)}
+      viewBox="0 0 36 26"
+      aria-hidden
+      className="absolute left-1/2 -translate-x-1/2"
+      style={{ top: place === 1 ? -20 : -16 }}
+    >
+      <path fill={fill} d="M3.5 21 6 8.4l6.4 5.4L18 3.2l5.6 10.6L30 8.4 32.5 21Z" />
+      <path fill={fill} d="M4 21.2h28v2.6a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 23.8Z" />
+      <circle cx="6" cy="7.6" r="2.2" fill={fill} />
+      <circle cx="18" cy="3.2" r="2.2" fill={fill} />
+      <circle cx="30" cy="7.6" r="2.2" fill={fill} />
+    </svg>
   )
 }
