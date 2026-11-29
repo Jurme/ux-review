@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Suspense, useEffect, useState } from "react"
 import { Boot, Mark } from "@/components/common"
 import { LevelUp } from "@/components/profile/level-up"
+import { SendDesignHost } from "@/components/reviews/create-review"
 import { Sidebar } from "@/components/shell/sidebar"
 import { leaveWorkspace, useWorkspace } from "@/lib/store"
 import { tap } from "@/lib/presentation"
@@ -84,6 +85,7 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         <LevelUp />
+        <SendDesignHost />
       </div>
     </div>
   )

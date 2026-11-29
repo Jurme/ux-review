@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Plus, X } from "lucide-react"
@@ -13,33 +13,76 @@ import { readWorkspace, refreshWorkspace, saveReview, useWorkspace } from "@/lib
 import { cn } from "@/lib/utils"
 import type { ReviewDraft } from "@/lib/types"
 
+type SendRequest = { key: string; date: string }
+
+let sendRequest: SendRequest | null = null
+const sendListeners = new Set<() => void>()
+
+export function openSendDesign(date?: string) {
+  sendRequest = { key: crypto.randomUUID(), date: date ?? "" }
+  sendListeners.forEach((listener) => listener())
+}
+
+export function closeSendDesign() {
+  sendRequest = null
+  sendListeners.forEach((listener) => listener())
+}
+
+function subscribeSend(listener: () => void) {
+  sendListeners.add(listener)
+  return () => sendListeners.delete(listener)
+}
+
+function useSendRequest() {
+  return useSyncExternalStore(subscribeSend, () => sendRequest, () => null)
+}
+
+export function SendDesignHost() {
+  const request = useSendRequest()
+  if (!request) return null
+  return <SendDialog formKey={request.key} requestedDate={request.date} onClose={closeSendDesign} />
+}
+
 export function CreateReview() {
-  const fresh = useSearchParams().get("new") ?? "blank"
-  return <SendForm key={fresh} />
+  const params = useSearchParams()
+  const router = useRouter()
+  const fresh = params.get("new") ?? "page"
+  const date = params.get("date") ?? ""
+  return <SendDialog formKey={fresh} requestedDate={date} onClose={() => router.push("/reviews")} />
 }
 
 export function SendDesignLink({ className, children, date }: { className?: string; children?: React.ReactNode; date?: string }) {
-  const router = useRouter()
-  const href = date ? `/reviews/new?date=${date}` : "/reviews/new"
   return (
-    <Link
-      href={href}
-      className={className}
-      onClick={(event) => {
-        event.preventDefault()
-        const params = new URLSearchParams({ new: crypto.randomUUID() })
-        if (date) params.set("date", date)
-        router.push(`/reviews/new?${params}`)
-      }}
-    >
+    <button type="button" className={cn("appearance-none border-0 bg-transparent p-0 font-[inherit] text-inherit", className)} onClick={() => openSendDesign(date)}>
       {children}
-    </Link>
+    </button>
   )
 }
 
-function SendForm() {
+function SendDialog({ formKey, requestedDate, onClose }: { formKey: string; requestedDate: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      if (document.querySelector("[role=listbox]")) return
+      onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-8">
+      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={onClose} />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[880px] items-center" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="send-design-title" className="max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8 md:p-10">
+          <SendForm key={formKey} requestedDate={requestedDate} onClose={onClose} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SendForm({ requestedDate, onClose }: { requestedDate: string; onClose: () => void }) {
   const router = useRouter()
-  const requestedDate = useSearchParams().get("date") ?? ""
   const { user, users, reviews, workspace } = useWorkspace()
   const [title, setTitle] = useState("")
   const [project, setProject] = useState("")
@@ -128,12 +171,7 @@ function SendForm() {
       return
     }
     toast.success(result.message)
-    setTitle("")
-    setProject("")
-    setFigmaLinks([""])
-    setNote("")
-    setQuery("")
-    setReviewerIds(null)
+    onClose()
     if (result.id) router.push(`/reviews/${result.id}`)
     else router.push("/reviews")
     } finally {
@@ -142,8 +180,8 @@ function SendForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-8 pt-14 pb-8 md:px-16 md:pt-16 md:pb-10 lg:px-24">
-      <h1 className="text-[28px] font-semibold tracking-tight text-[#222]">Send a design for review</h1>
+    <div>
+      <h1 id="send-design-title" className="text-[28px] font-semibold tracking-tight text-[#222]">Send a design for review</h1>
       <p className="mt-1 text-[14px] text-[#717171]">
         {due === today
           ? "The review is due today, stamped with the time you send it."
@@ -255,7 +293,7 @@ function SendForm() {
           {selected.length} reviewer{selected.length === 1 ? "" : "s"} will be invited
         </p>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button type="button" className={cn("btn", tap)} onClick={() => router.back()}>Cancel</button>
+          <button type="button" className={cn("btn", tap)} onClick={onClose}>Cancel</button>
           <button type="button" className={cn("btn btn-primary inline-flex items-center gap-2", tap)} disabled={sending} onClick={() => void submit()}>
             {sending ? <Spinner /> : null}
             {sending ? "Sending…" : "Send to reviewers"}

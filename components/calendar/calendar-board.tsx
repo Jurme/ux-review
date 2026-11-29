@@ -1,13 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { EmptyState, NativeSelect, PageHeader, pageWrap } from "@/components/common"
 import { buttonVariants } from "@/components/ui/button"
-import { SendDesignLink } from "@/components/reviews/create-review"
+import { openSendDesign, SendDesignLink } from "@/components/reviews/create-review"
 import { canSeeReview, isManager, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
 import { addDays, dateInTimeZone, formatDay, formatLongDate, formatMonth, parseISODate, startOfWeek, toISODate } from "@/lib/format"
 import { cardHover, tap } from "@/lib/presentation"
@@ -229,7 +228,6 @@ function WeekGrid({
   onDrop: (id: string, date: string) => void
 }) {
   const dragged = useRef(false)
-  const router = useRouter()
   const columns = days.length
   return (
     <div className="overflow-x-auto rounded-2xl border border-[#E5E5E5] bg-white">
@@ -310,7 +308,7 @@ function WeekGrid({
                         toast.error("Choose today or a later day.")
                         return
                       }
-                      router.push(`/reviews/new?new=${crypto.randomUUID()}&date=${iso}`)
+                      openSendDesign(iso)
                     }}
                     className={cn(
                       "pointer-events-auto absolute inset-0 border-0 bg-transparent p-0",
@@ -390,7 +388,6 @@ function MonthGrid({
   onDrop: (id: string, date: string) => void
 }) {
   const dragged = useRef(false)
-  const router = useRouter()
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1)
   const gridStart = startOfWeek(first)
   const days = Array.from({ length: 42 }, (_, index) => addDays(gridStart, index))
@@ -429,7 +426,7 @@ function MonthGrid({
                     toast.error("Choose today or a later day.")
                     return
                   }
-                  router.push(`/reviews/new?new=${crypto.randomUUID()}&date=${iso}`)
+                  openSendDesign(iso)
                 }}
                 className={cn("min-h-[124px] border-r border-b border-[#E5E5E5] p-1.5 last:border-r-0", iso >= today && "cursor-pointer hover:bg-[#FAFAFA]", dropDate === iso && dragging && "bg-[#F7F7F7]")}
               >
