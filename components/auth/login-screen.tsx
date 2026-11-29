@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import { signOut } from "next-auth/react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -243,14 +242,40 @@ function Shell({ children }: { children: ReactNode }) {
 function LoginArt() {
   return (
     <div className="absolute inset-x-4 top-14 bottom-3 flex items-center justify-center md:inset-8 md:top-20">
-      <Image
-        src="/login-astronaut.png"
-        alt=""
-        width={150}
-        height={150}
-        preload
-        className="h-auto w-[168px] max-h-full object-contain animate-login-float motion-reduce:animate-none sm:w-[220px] md:max-h-[440px] md:w-[360px]"
-      />
+      <svg
+        viewBox="0 0 200 220"
+        className="h-auto w-[168px] max-h-full animate-login-float overflow-visible motion-reduce:animate-none sm:w-[220px] md:max-h-[440px] md:w-[360px]"
+        aria-hidden
+      >
+        <circle cx="156" cy="46" r="24" fill="#E8E8E8" />
+        <circle cx="148" cy="40" r="5" fill="#D4D4D4" />
+        <circle cx="164" cy="54" r="3.2" fill="#D0D0D0" />
+        <circle cx="158" cy="34" r="2" fill="#DADADA" />
+        <circle cx="34" cy="112" r="17" fill="#3E5560" />
+        <circle cx="28" cy="106" r="6" fill="#2C414B" />
+        <circle cx="40" cy="118" r="4" fill="#54707C" />
+        <g transform="rotate(-22 36 40)">
+          <ellipse cx="36" cy="40" rx="18" ry="5.5" fill="none" stroke="#F0A8BC" strokeWidth="2.6" />
+        </g>
+        <circle cx="36" cy="40" r="7.5" fill="#F85888" />
+        <circle cx="42" cy="176" r="8" fill="#F86890" />
+        <circle cx="170" cy="156" r="11" fill="#F86088" />
+        <rect x="112" y="102" width="14" height="28" rx="6" fill="#F85888" />
+        <path d="M86 108 C68 92 60 68 66 46" fill="none" stroke="#E6E6E6" strokeWidth="13" strokeLinecap="round" />
+        <circle cx="64" cy="40" r="9" fill="#24343C" />
+        <path d="M118 112 C136 122 150 136 148 152" fill="none" stroke="#E6E6E6" strokeWidth="12" strokeLinecap="round" />
+        <circle cx="148" cy="156" r="8" fill="#24343C" />
+        <rect x="84" y="98" width="34" height="46" rx="14" fill="#E6E6E6" stroke="#C8C8C8" strokeWidth="1.4" />
+        <rect x="90" y="138" width="11" height="36" rx="5.5" fill="#E6E6E6" stroke="#C8C8C8" strokeWidth="1.4" />
+        <rect x="106" y="138" width="11" height="36" rx="5.5" fill="#E4E4E4" stroke="#C8C8C8" strokeWidth="1.4" />
+        <rect x="86" y="170" width="16" height="11" rx="4" fill="#24343C" />
+        <rect x="106" y="170" width="16" height="11" rx="4" fill="#24343C" />
+        <circle cx="102" cy="74" r="22" fill="#EFEFEF" stroke="#F85888" strokeWidth="4.5" />
+        <path d="M88 78h22c6 0 12 6 12 12v6H86v-6c0-7 6-12 14-12z" fill="#24343C" />
+        <circle cx="96" cy="84" r="2.2" fill="#9FD4E0" />
+        <circle cx="98" cy="116" r="2.4" fill="#F85888" />
+        <circle cx="110" cy="122" r="1.8" fill="#8AA0A8" />
+      </svg>
     </div>
   )
 }
