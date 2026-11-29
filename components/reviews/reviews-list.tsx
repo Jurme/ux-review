@@ -5,11 +5,11 @@ import { ReviewBoard } from "@/components/reviews/review-board"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { AvatarStack, NativeSelect, PageHeader, pageWrap } from "@/components/common"
 import { buttonVariants } from "@/components/ui/button"
 import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
-import { addDaysISO, dateInTimeZone, formatDay, formatWeekday, parseISODate } from "@/lib/format"
+import { formatDay } from "@/lib/format"
 import { tap } from "@/lib/presentation"
 import { boardColumn } from "@/lib/progress"
 import { sweepBoard, useWorkspace } from "@/lib/store"
@@ -27,47 +27,29 @@ export function ReviewsList() {
   const [listStatus, setListStatus] = useState<ReviewListStatus | "all">("all")
   const [project, setProject] = useState("all")
   const [bucket, setBucket] = useState<"all" | "invited" | "sent">("all")
-  const [day, setDay] = useState<string | null>(null)
-  const [today, setToday] = useState<string | null>(null)
-  const [allDays, setAllDays] = useState(false)
   const [view, setView] = useState<"list" | "board">("board")
-  const zone = workspace?.timezone
   useEffect(() => {
     void sweepBoard()
   }, [])
-  useEffect(() => {
-    if (!zone) return
-    const id = window.setTimeout(() => {
-      const current = dateInTimeZone(zone)
-      setToday(current)
-      setDay((value) => value ?? current)
-    }, 0)
-    return () => window.clearTimeout(id)
-  }, [zone])
   const people = useMemo(() => new Map(users.map((person) => [person.id, person])), [users])
   if (!user || !workspace) return null
 
   const projects = [...workspace.projects].sort((a, b) => a.localeCompare(b))
-  const showingToday = !allDays && today !== null && day === today
-  const waitingForDay = !allDays && day === null
   const filtered = reviews
     .filter((review) => canSeeReview(user, review))
     .filter((review) => review.lifecycle !== "archived" && review.lifecycle !== "draft")
     .filter((review) => (listStatus === "all" ? true : reviewListStatus(review.id, feedback, review.ownerId) === listStatus))
     .filter((review) => (project === "all" ? true : review.project === project))
-    .filter((review) => view === "board" || allDays || (day !== null && review.deadline === day))
     .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title))
 
   const shown = filtered.filter((review) => bucket === "all" || reviewBucket(user.id, review) === bucket)
-  const narrowed = Boolean(project !== "all" || listStatus !== "all" || bucket !== "all" || !allDays)
-  const dayLabel = !day || !today || day === today ? (day ? `Today, ${formatDay(day)}` : "Today") : formatWeekday(parseISODate(day))
+  const narrowed = Boolean(project !== "all" || listStatus !== "all" || bucket !== "all")
 
   return (
     <div className={pageWrap()}>
       <PageHeader
         eyebrow="Workspace"
         title="All reviews"
-        description="The board is the default. Switch to the list for one day at a time, and filter by review type, project, and status."
       />
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -106,52 +88,6 @@ export function ReviewsList() {
             </SendDesignLink>
           </div>
       </div>
-      {view === "list" ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={cn(buttonVariants({ variant: "outline" }), "h-10 rounded-xl", showingToday && "border-[#222]")}
-            onClick={() => {
-              const current = dateInTimeZone(workspace.timezone)
-              setAllDays(false)
-              setToday(current)
-              setDay(current)
-            }}
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-xl")}
-            onClick={() => {
-              setAllDays(false)
-              setDay((current) => addDaysISO(current ?? dateInTimeZone(workspace.timezone), -1))
-            }}
-            aria-label="Previous day"
-          >
-            <ChevronLeft />
-          </button>
-          <button
-            type="button"
-            className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-xl")}
-            onClick={() => {
-              setAllDays(false)
-              setDay((current) => addDaysISO(current ?? dateInTimeZone(workspace.timezone), 1))
-            }}
-            aria-label="Next day"
-          >
-            <ChevronRight />
-          </button>
-          <button
-            type="button"
-            className={cn("h-10 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150", tap, allDays ? "bg-[#222] text-white hover:bg-black" : "text-[#717171] hover:bg-[#F7F7F7] hover:text-[#222]")}
-            onClick={() => setAllDays(true)}
-          >
-            All days
-          </button>
-          <span className="px-1 text-[14px] font-medium">{allDays ? "All days" : dayLabel}</span>
-        </div>
-      ) : null}
 
       {view === "board" ? (
         <ReviewBoard
@@ -171,7 +107,7 @@ export function ReviewsList() {
         reviews={shown}
         people={people}
         feedback={feedback}
-        empty={waitingForDay ? "" : listEmpty(bucket, narrowed, showingToday, allDays)}
+        empty={listEmpty(bucket, narrowed)}
       />
       )}
     </div>
@@ -261,23 +197,10 @@ function ReviewGroup({
   )
 }
 
-function listEmpty(bucket: "all" | "invited" | "sent", narrowed: boolean, showingToday: boolean, allDays: boolean) {
-  if (bucket === "sent") {
-    if (showingToday) return "Nothing you sent is due today."
-    if (!allDays) return "Nothing you sent is due on this day."
-    if (narrowed) return "None of the reviews you sent match these filters."
-    return "You have not sent a design yet."
-  }
-  if (bucket === "invited") {
-    if (showingToday) return "Nobody invited you to a review due today."
-    if (!allDays) return "Nobody invited you to a review due on this day."
-    if (narrowed) return "No invitation matches these filters."
-    return "Nobody has invited you to a review yet."
-  }
-  if (showingToday) return "Nothing is due today."
-  if (!allDays) return "Nothing is due on this day."
-  if (narrowed) return "No review matches these filters."
-  return "No reviews yet."
+function listEmpty(bucket: "all" | "invited" | "sent", narrowed: boolean) {
+  if (bucket === "sent") return narrowed ? "None of the reviews you sent match these filters." : "You have not sent a design yet."
+  if (bucket === "invited") return narrowed ? "No invitation matches these filters." : "Nobody has invited you to a review yet."
+  return narrowed ? "No review matches these filters." : "No reviews yet."
 }
 
 function Filter({
