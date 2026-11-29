@@ -4,17 +4,33 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useBusy } from "@/lib/store"
 
+const SHOW_AFTER_MS = 300
+
 export function RouteProgress() {
   const pathname = usePathname()
   const busy = useBusy()
   const [pendingPath, setPendingPath] = useState<string | null>(null)
+  const [phase, setPhase] = useState<"idle" | "wait" | "show">("idle")
   const navigating = pendingPath !== null && pendingPath !== pathname
+  const active = navigating || busy
+  const [tracked, setTracked] = useState(active)
+  if (active !== tracked) {
+    setTracked(active)
+    setPhase(active ? "wait" : "idle")
+  }
+  const visible = active && phase === "show"
 
   useEffect(() => {
     if (!navigating) return
     const id = window.setTimeout(() => setPendingPath(null), 8000)
     return () => window.clearTimeout(id)
   }, [navigating])
+
+  useEffect(() => {
+    if (phase !== "wait") return
+    const id = window.setTimeout(() => setPhase("show"), SHOW_AFTER_MS)
+    return () => window.clearTimeout(id)
+  }, [phase])
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
@@ -31,7 +47,7 @@ export function RouteProgress() {
     return () => document.removeEventListener("click", onClick)
   }, [pathname])
 
-  if (!navigating && !busy) return null
+  if (!visible) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[80] h-1 overflow-hidden bg-[#E8E8E8]" role="progressbar" aria-label="Loading">
       <div className="h-full w-1/3 animate-pulse bg-[#222]" />
