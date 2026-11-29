@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
-import { ConfirmDialog, EmptyState, Field, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
+import { ConfirmDialog, Field, NativeSelect, RowMenu } from "@/components/common"
+import { SettingsSection } from "@/components/settings/section"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -64,22 +65,20 @@ export function CriteriaManager() {
   }
 
   return (
-    <div className={pageWrap()}>
-      <PageHeader
-        eyebrow="Management"
-        title="Review criteria"
+    <>
+      <SettingsSection
+        title="Criteria"
         description="Reusable checks so a reviewer does not learn a new list for every project. Inactive criteria stay out of new reviews."
-        action={<Button size="lg" onClick={() => open()}><Plus /> New criterion</Button>}
-      />
-
+        action={<Button onClick={() => open()}><Plus /> New criterion</Button>}
+      >
       {shown.length === 0 ? (
-        <div className="mt-8"><EmptyState title="No criteria" body="Add a criterion to use when leaving feedback." /></div>
+        <p className="px-4 py-8 text-[14px] text-[#717171]">No criteria yet. Add one to use when leaving feedback.</p>
       ) : (
-        <ul className="mt-6 divide-y divide-[#EBEBEB]">
+        <ul className="divide-y divide-[#EBEBEB]">
           {shown.map((item, index) => {
             const used = reviews.filter((review) => review.criteriaIds.includes(item.id)).length
             return (
-              <li key={item.id} className={cn("flex flex-wrap items-start gap-4 py-3", rowHover)}>
+              <li key={item.id} className={cn("flex flex-wrap items-start gap-4 px-4 py-3", rowHover)}>
                 <span className="w-8 pt-1 text-[13px] text-[#717171]">{String(item.order).padStart(2, "0")}</span>
                 <button type="button" onClick={() => open(item)} className={cn("min-w-0 flex-1 text-left", tap)}>
                   <span className="flex flex-wrap items-center gap-2">
@@ -104,6 +103,7 @@ export function CriteriaManager() {
           })}
         </ul>
       )}
+      </SettingsSection>
 
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null) }}>
         <SheetContent>
@@ -160,6 +160,6 @@ export function CriteriaManager() {
           })()
         }}
       />
-    </div>
+    </>
   )
 }

@@ -4,7 +4,8 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
-import { Avatar, ConfirmDialog, EmptyState, RowMenu } from "@/components/common"
+import { Avatar, ConfirmDialog, RowMenu } from "@/components/common"
+import { SettingsSection } from "@/components/settings/section"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { reviewListStatus } from "@/lib/domain"
@@ -65,22 +66,21 @@ export function PeopleManager() {
   }
 
   return (
-    <section className="mt-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[14px] text-[#717171]">People who have signed in. Open a name to see their level.</p>
-        {user.role === "admin" ? (
-          <Button type="button" onClick={() => setAdding(true)}>
-            <Plus />
-            Add
-          </Button>
-        ) : null}
-      </div>
+    <>
+    <SettingsSection
+      title="People"
+      description="People who have signed in. Open a name to see their level."
+      action={user.role === "admin" ? (
+        <Button type="button" onClick={() => setAdding(true)}>
+          <Plus />
+          Add person
+        </Button>
+      ) : null}
+    >
       {shown.length === 0 ? (
-        <div className="mt-6">
-          <EmptyState title="No signed-in reviewers" body="People appear here after they sign in. You can add an email once they have an account." />
-        </div>
+        <p className="px-4 py-8 text-[14px] text-[#717171]">No signed-in reviewers yet. People appear here after they sign in.</p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-[16px] border border-[#EBEBEB]">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-[14px]">
             <thead className="bg-[#F7F7F7] text-[12px] text-[#717171]">
               <tr>
@@ -141,6 +141,7 @@ export function PeopleManager() {
           </table>
         </div>
       )}
+    </SettingsSection>
       {adding ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={closeAdd} />
@@ -172,6 +173,6 @@ export function PeopleManager() {
         onConfirm={() => void confirmRemove()}
         onClose={() => { if (!busy) setRemoving(null) }}
       />
-    </section>
+    </>
   )
 }
