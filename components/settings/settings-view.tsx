@@ -1,13 +1,13 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Plus } from "lucide-react"
+import { FolderOpen, ListChecks, Plus, Settings, Users } from "lucide-react"
 import { toast } from "sonner"
 import { CriteriaManager } from "@/components/criteria/criteria-manager"
 import { PeopleManager } from "@/components/settings/people-manager"
 import { SettingsSection } from "@/components/settings/section"
-import { Avatar, ConfirmDialog, EmptyState, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
+import { Avatar, ConfirmDialog, EmptyState, NativeSelect, RowMenu, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { REMINDER_OPTIONS, TIMEZONES, timezoneLabel } from "@/lib/constants"
@@ -17,18 +17,18 @@ import { appearanceOf } from "@/lib/domain"
 import { addProject, leaveWorkspace, removeProject, renameProject, resetDemo, setTheme, updateProfile, updateWorkspace, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
-const TABS = [
-  { id: "projects", label: "Projects" },
-  { id: "people", label: "People" },
-  { id: "criteria", label: "Criteria" },
-  { id: "general", label: "General" },
+const NAV = [
+  { id: "general", label: "General", icon: Settings },
+  { id: "people", label: "People", icon: Users },
+  { id: "projects", label: "Projects", icon: FolderOpen },
+  { id: "criteria", label: "Criteria", icon: ListChecks },
 ] as const
 
 export function SettingsView() {
   const { user, workspace, reviews } = useWorkspace()
   const router = useRouter()
   const params = useSearchParams()
-  const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab")! : "projects"
+  const tab = NAV.some((item) => item.id === params.get("tab")) ? params.get("tab")! : "general"
   const [confirm, setConfirm] = useState(false)
   const [addingProject, setAddingProject] = useState(false)
   const [projectName, setProjectName] = useState("")
@@ -63,21 +63,34 @@ export function SettingsView() {
 
   return (
     <div className={pageWrap()}>
-      <PageHeader
-        title="Settings"
-      />
-      <div className="mt-6 flex flex-wrap gap-2">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={cn("chip", tab === item.id && "chip-on", tap)}
-            onClick={() => router.replace(`/settings?tab=${item.id}`)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <div className="grid items-start gap-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-12">
+        <nav aria-label="Settings">
+          <p className="px-3 text-[12px] font-medium text-[#8A8A8A]">Workspace</p>
+          <div className="mt-2 space-y-0.5">
+            {NAV.map((item) => {
+              const Icon = item.icon
+              const active = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[14px]",
+                    active ? "bg-[#F2F2F2] font-medium text-[#222]" : "text-[#222] hover:bg-[#F7F7F7]",
+                    tap,
+                  )}
+                  onClick={() => router.replace(`/settings?tab=${item.id}`)}
+                >
+                  <Icon className="size-4 shrink-0" strokeWidth={1.75} />
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+        </nav>
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#222] md:text-[30px]">Settings</h1>
       {tab === "projects" ? (
         <SettingsSection
           title="Projects"
@@ -205,15 +218,22 @@ export function SettingsView() {
       {tab === "people" ? <PeopleManager /> : null}
       {tab === "criteria" ? <CriteriaManager /> : null}
       {tab === "general" ? <General confirm={confirm} setConfirm={setConfirm} /> : null}
+        </div>
+      </div>
     </div>
   )
 }
 
-function SettingGroup({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+function SettingGroup({ title, hint, action, children }: { title: string; hint?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <h2 className="text-[15px] font-semibold text-[#222]">{title}</h2>
-      {hint ? <p className="mt-1 text-[13px] leading-5 text-[#717171]">{hint}</p> : null}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-[15px] font-semibold text-[#222]">{title}</h2>
+          {hint ? <p className="mt-1 text-[13px] leading-5 text-[#717171]">{hint}</p> : null}
+        </div>
+        {action}
+      </div>
       <div className="mt-3 overflow-hidden rounded-xl border border-[#EBEBEB] bg-white">{children}</div>
     </section>
   )
@@ -240,6 +260,8 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
   const [workspaceName, setWorkspaceName] = useState(workspace?.name ?? "")
   const [savingProfile, setSavingProfile] = useState(false)
   const [savingWorkspace, setSavingWorkspace] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const workspaceRef = useRef<HTMLInputElement>(null)
   if (!user || !workspace) return null
   const signedIn = provider === "microsoft" ? "Microsoft" : provider === "email" ? "Email" : "Google"
   const admin = user.role === "admin"
@@ -287,13 +309,22 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
 
   return (
     <div className="mt-8 space-y-8">
-      <SettingGroup title="Profile">
+      <SettingGroup
+        title="Profile"
+        action={
+          <RowMenu
+            label="Profile actions"
+            items={[{ label: "Edit", onClick: () => nameRef.current?.focus() }]}
+          />
+        }
+      >
         <SettingRow label="Avatar">
           <Avatar user={user} size={36} />
         </SettingRow>
         <SettingRow label="Name">
           <input
             className={rowInput}
+            ref={nameRef}
             aria-label="Name"
             value={name}
             maxLength={80}
@@ -325,11 +356,21 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="Workspace" hint={admin ? undefined : "Only an admin can change these. You can still read them."}>
+      <SettingGroup
+        title="Workspace"
+        hint={admin ? undefined : "Only an admin can change these. You can still read them."}
+        action={admin ? (
+          <RowMenu
+            label="Workspace actions"
+            items={[{ label: "Edit", onClick: () => workspaceRef.current?.focus() }]}
+          />
+        ) : null}
+      >
         <SettingRow label="Name">
           {admin ? (
             <input
               className={rowInput}
+              ref={workspaceRef}
               aria-label="Workspace name"
               value={workspaceName}
               maxLength={60}
