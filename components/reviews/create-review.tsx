@@ -142,7 +142,7 @@ function SendForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-5 pt-14 pb-8 md:px-10 md:pt-16 md:pb-10">
+    <div className="mx-auto w-full max-w-[1180px] px-8 pt-14 pb-8 md:px-16 md:pt-16 md:pb-10 lg:px-24">
       <h1 className="text-[28px] font-semibold tracking-tight text-[#222]">Send a design for review</h1>
       <p className="mt-1 text-[14px] text-[#717171]">
         {due === today
