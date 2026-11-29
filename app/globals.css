@@ -265,12 +265,15 @@
 }
 
 @theme {
-  --animate-bear-pace: bear-pace 5.5s ease-in-out infinite;
-  @keyframes bear-pace {
-    0%, 100% { transform: translate(calc(-50% - 28px), -50%); }
-    42% { transform: translate(calc(-50% + 28px), -50%); }
-    50% { transform: translate(calc(-50% + 28px), -50%) scaleX(-1); }
-    92% { transform: translate(calc(-50% - 28px), -50%) scaleX(-1); }
+  --animate-bear-cross: bear-cross 4.8s linear infinite;
+  --animate-bear-step: bear-step 0.46s ease-in-out infinite;
+  @keyframes bear-cross {
+    from { transform: translate3d(-120%, -50%, 0); }
+    to { transform: translate3d(250%, -50%, 0); }
+  }
+  @keyframes bear-step {
+    0%, 100% { transform: rotate(22deg); }
+    50% { transform: rotate(-22deg); }
   }
 }
 
