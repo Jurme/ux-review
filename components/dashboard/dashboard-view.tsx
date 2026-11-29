@@ -12,7 +12,7 @@ import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type Review
 import { dateInTimeZone, formatDay, formatLongDate, greeting, timeAgo } from "@/lib/format"
 import { useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import type { Feedback, Review, User } from "@/lib/types"
+import type { Feedback, Review } from "@/lib/types"
 
 const STATUS_ORDER: ReviewListStatus[] = ["pending", "in_progress", "completed"]
 const STATUS_META: Record<ReviewListStatus, { label: string; dot: string }> = {
@@ -62,7 +62,6 @@ export function DashboardView() {
   const daysHit = week.filter((item) => item.count > 0).length
   const weekWon = daysHit >= WEEK_GOAL
   const streak = today ? weeklyStreak(activeDays, today) : 0
-  const faces = uniquePeople(coming.flatMap((review) => review.reviewers.map((item) => people.get(item.userId))))
 
   return (
     <div className={pageWrap()}>
@@ -120,17 +119,8 @@ export function DashboardView() {
               <Link href="/reviews" className="text-[13px] font-medium text-[#222] underline-offset-4 hover:underline">All</Link>
             </div>
             <p className="mt-1 text-[13px] text-[#717171]">Invited reviews due today.</p>
-            {faces.length > 0 ? (
-              <div className="mt-4 flex items-center">
-                {faces.slice(0, 5).map((person) => (
-                  <span key={person.id ?? person.name} className="-ml-2 first:ml-0">
-                    <Avatar user={person} size={36} link />
-                  </span>
-                ))}
-              </div>
-            ) : null}
             {today !== null && coming.length === 0 ? <EmptyState /> : (
-            <ul className="mt-2 divide-y divide-[var(--border)]">
+            <ul className="mt-4 divide-y divide-[var(--border)]">
               {coming.map((review) => {
                 const owner = people.get(review.ownerId)
                 const reviewers = review.reviewers.map((item) => people.get(item.userId)).filter((item) => item !== undefined)
@@ -326,13 +316,3 @@ function isoOf(date: Date) {
   return `${year}-${month}-${day}`
 }
 
-function uniquePeople(people: (User | undefined)[]) {
-  const seen = new Set<string>()
-  const list: User[] = []
-  for (const person of people) {
-    if (!person || seen.has(person.id)) continue
-    seen.add(person.id)
-    list.push(person)
-  }
-  return list
-}
