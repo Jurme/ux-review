@@ -1,13 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { FolderOpen, ListChecks, Plus, Settings, Users } from "lucide-react"
+import { Building2, Palette, Plus, Shield, User } from "lucide-react"
 import { toast } from "sonner"
 import { CriteriaManager } from "@/components/criteria/criteria-manager"
 import { PeopleManager } from "@/components/settings/people-manager"
 import { SettingsSection } from "@/components/settings/section"
-import { Avatar, ConfirmDialog, EmptyState, NativeSelect, RowMenu, pageWrap } from "@/components/common"
+import { Avatar, ConfirmDialog, EmptyState, Field, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { REMINDER_OPTIONS, TIMEZONES, timezoneLabel } from "@/lib/constants"
@@ -15,20 +15,30 @@ import { tap } from "@/lib/presentation"
 import { signOut } from "next-auth/react"
 import { appearanceOf } from "@/lib/domain"
 import { addProject, leaveWorkspace, removeProject, renameProject, resetDemo, setTheme, updateProfile, updateWorkspace, useWorkspace } from "@/lib/store"
+import type { User as Member, Workspace } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const NAV = [
-  { id: "general", label: "General", icon: Settings },
-  { id: "people", label: "People", icon: Users },
-  { id: "projects", label: "Projects", icon: FolderOpen },
-  { id: "criteria", label: "Criteria", icon: ListChecks },
+const TABS = [
+  { id: "projects", label: "Projects" },
+  { id: "people", label: "People" },
+  { id: "criteria", label: "Criteria" },
+  { id: "general", label: "General" },
 ] as const
+
+const GENERAL_SECTIONS = [
+  { id: "profile", label: "Profile", icon: User },
+  { id: "workspace", label: "Workspace", icon: Building2 },
+  { id: "appearance", label: "Appearance", icon: Palette },
+  { id: "account", label: "Account", icon: Shield },
+] as const
+
+type GeneralSection = (typeof GENERAL_SECTIONS)[number]["id"]
 
 export function SettingsView() {
   const { user, workspace, reviews } = useWorkspace()
   const router = useRouter()
   const params = useSearchParams()
-  const tab = NAV.some((item) => item.id === params.get("tab")) ? params.get("tab")! : "general"
+  const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab")! : "projects"
   const [confirm, setConfirm] = useState(false)
   const [addingProject, setAddingProject] = useState(false)
   const [projectName, setProjectName] = useState("")
@@ -63,34 +73,19 @@ export function SettingsView() {
 
   return (
     <div className={pageWrap()}>
-      <div className="grid items-start gap-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-12">
-        <nav aria-label="Settings">
-          <p className="px-3 text-[12px] font-medium text-[#8A8A8A]">Workspace</p>
-          <div className="mt-2 space-y-0.5">
-            {NAV.map((item) => {
-              const Icon = item.icon
-              const active = tab === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[14px]",
-                    active ? "bg-[#F2F2F2] font-medium text-[#222]" : "text-[#222] hover:bg-[#F7F7F7]",
-                    tap,
-                  )}
-                  onClick={() => router.replace(`/settings?tab=${item.id}`)}
-                >
-                  <Icon className="size-4 shrink-0" strokeWidth={1.75} />
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
-        </nav>
-        <div className="min-w-0">
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#222] md:text-[30px]">Settings</h1>
+      <PageHeader title="Settings" />
+      <div className="mt-6 flex flex-wrap gap-2">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={cn("chip", tab === item.id && "chip-on", tap)}
+            onClick={() => router.replace(`/settings?tab=${item.id}`)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
       {tab === "projects" ? (
         <SettingsSection
           title="Projects"
@@ -218,8 +213,6 @@ export function SettingsView() {
       {tab === "people" ? <PeopleManager /> : null}
       {tab === "criteria" ? <CriteriaManager /> : null}
       {tab === "general" ? <General confirm={confirm} setConfirm={setConfirm} /> : null}
-        </div>
-      </div>
     </div>
   )
 }
@@ -251,211 +244,280 @@ function SettingRow({ label, hint, children }: { label: string; hint?: string; c
   )
 }
 
-const rowInput = "h-10 w-full rounded-lg border border-[#E6E8EE] bg-white px-3 text-[14px] text-[#222] outline-none focus:border-[#222] sm:w-[240px]"
+function Value({ children }: { children: ReactNode }) {
+  return <p className="text-[14px] text-[#222] sm:text-right">{children}</p>
+}
 
 function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value: boolean) => void }) {
   const { user, workspace, provider } = useWorkspace()
-  const [name, setName] = useState(user?.name ?? "")
-  const [title, setTitle] = useState(user?.title ?? "")
-  const [workspaceName, setWorkspaceName] = useState(workspace?.name ?? "")
-  const [savingProfile, setSavingProfile] = useState(false)
-  const [savingWorkspace, setSavingWorkspace] = useState(false)
-  const nameRef = useRef<HTMLInputElement>(null)
-  const workspaceRef = useRef<HTMLInputElement>(null)
+  const [section, setSection] = useState<GeneralSection>("profile")
+  const [editing, setEditing] = useState<"profile" | "workspace" | "appearance" | null>(null)
   if (!user || !workspace) return null
   const signedIn = provider === "microsoft" ? "Microsoft" : provider === "email" ? "Email" : "Google"
   const admin = user.role === "admin"
   const reminderValue = REMINDER_OPTIONS.some((item) => item.value === String(workspace.reminderHours)) ? String(workspace.reminderHours) : "20"
-
-  async function saveProfile(nextName = name, nextTitle = title) {
-    const trimmedName = nextName.trim()
-    const trimmedTitle = nextTitle.trim()
-    if (!trimmedName || (trimmedName === user!.name && trimmedTitle === user!.title)) {
-      setName(user!.name)
-      setTitle(user!.title)
-      return
-    }
-    setSavingProfile(true)
-    const result = await updateProfile({ name: trimmedName, title: trimmedTitle })
-    setSavingProfile(false)
-    if (result.ok) toast.success(result.message || "Profile saved.")
-    else {
-      toast.error(result.message)
-      setName(user!.name)
-      setTitle(user!.title)
-    }
-  }
-
-  async function saveWorkspace(patch: { name?: string; timezone?: string; reminderHours?: number }) {
-    if (!admin || !user || !workspace) return
-    const next = {
-      name: (patch.name ?? workspaceName).trim(),
-      timezone: patch.timezone ?? workspace.timezone,
-      reminderHours: patch.reminderHours ?? workspace.reminderHours,
-    }
-    if (!next.name || (next.name === workspace.name && next.timezone === workspace.timezone && next.reminderHours === workspace.reminderHours)) {
-      setWorkspaceName(workspace.name)
-      return
-    }
-    setSavingWorkspace(true)
-    const result = await updateWorkspace(next)
-    setSavingWorkspace(false)
-    if (result.ok) toast.success(result.message || "Workspace saved.")
-    else {
-      toast.error(result.message)
-      setWorkspaceName(workspace.name)
-    }
-  }
+  const theme = appearanceOf(user, workspace)
 
   return (
-    <div className="mt-8 space-y-8">
-      <SettingGroup
-        title="Profile"
-        action={
-          <RowMenu
-            label="Profile actions"
-            items={[{ label: "Edit", onClick: () => nameRef.current?.focus() }]}
-          />
-        }
-      >
-        <SettingRow label="Avatar">
-          <Avatar user={user} size={36} />
-        </SettingRow>
-        <SettingRow label="Name">
-          <input
-            className={rowInput}
-            ref={nameRef}
-            aria-label="Name"
-            value={name}
-            maxLength={80}
-            disabled={savingProfile}
-            onChange={(event) => setName(event.target.value)}
-            onBlur={(event) => void saveProfile(event.target.value, title)}
-          />
-        </SettingRow>
-        <SettingRow label="Title">
-          <input
-            className={rowInput}
-            aria-label="Title"
-            value={title}
-            maxLength={80}
-            placeholder="Role or title"
-            disabled={savingProfile}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={(event) => void saveProfile(name, event.target.value)}
-          />
-        </SettingRow>
-        <SettingRow label="Email" hint="Used for invitations and sign-in. It can’t be changed here.">
-          <p className="text-[14px] text-[#222] sm:text-right">{user.email}</p>
-        </SettingRow>
-        <SettingRow label="Sign-in">
-          <p className="text-[14px] text-[#222] sm:text-right">{signedIn}</p>
-        </SettingRow>
-        <SettingRow label="Role">
-          <p className="text-[14px] text-[#222] sm:text-right">{user.role === "admin" ? "Admin" : "Member"}</p>
-        </SettingRow>
-      </SettingGroup>
-
-      <SettingGroup
-        title="Workspace"
-        hint={admin ? undefined : "Only an admin can change these. You can still read them."}
-        action={admin ? (
-          <RowMenu
-            label="Workspace actions"
-            items={[{ label: "Edit", onClick: () => workspaceRef.current?.focus() }]}
-          />
-        ) : null}
-      >
-        <SettingRow label="Name">
-          {admin ? (
-            <input
-              className={rowInput}
-              ref={workspaceRef}
-              aria-label="Workspace name"
-              value={workspaceName}
-              maxLength={60}
-              disabled={savingWorkspace}
-              onChange={(event) => setWorkspaceName(event.target.value)}
-              onBlur={(event) => void saveWorkspace({ name: event.target.value })}
-            />
-          ) : (
-            <p className="text-[14px] text-[#222] sm:text-right">{workspace.name}</p>
-          )}
-        </SettingRow>
-        <SettingRow label="Time zone">
-          {admin ? (
-            <NativeSelect
-              compact
-              className="w-full"
-              aria-label="Time zone"
-              value={workspace.timezone}
-              disabled={savingWorkspace}
-              onChange={(event) => void saveWorkspace({ timezone: event.target.value })}
-            >
-              {TIMEZONES.map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}
-            </NativeSelect>
-          ) : (
-            <p className="text-[14px] text-[#222] sm:text-right">{timezoneLabel(workspace.timezone)}</p>
-          )}
-        </SettingRow>
-        <SettingRow label="Default reminder" hint="How early reviewers are reminded before a review starts.">
-          {admin ? (
-            <NativeSelect
-              compact
-              className="w-full"
-              aria-label="Default reminder"
-              value={reminderValue}
-              disabled={savingWorkspace}
-              onChange={(event) => void saveWorkspace({ reminderHours: Number(event.target.value) })}
-            >
-              {REMINDER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </NativeSelect>
-          ) : (
-            <p className="text-[14px] text-[#222] sm:text-right">{REMINDER_OPTIONS.find((item) => item.value === reminderValue)?.label}</p>
-          )}
-        </SettingRow>
-      </SettingGroup>
-
-      <SettingGroup title="Appearance">
-        <SettingRow label="Theme" hint="Light or dark follows this account. Other people keep their own.">
-          <div className="flex gap-2">
-            {(["light", "dark"] as const).map((theme) => (
-              <button key={theme} type="button" className={cn("chip capitalize", appearanceOf(user, workspace) === theme && "chip-on", tap)} onClick={() => setTheme(theme)}>
-                {theme}
-              </button>
-            ))}
-          </div>
-        </SettingRow>
-      </SettingGroup>
-
-      <SettingGroup title="Account">
-        <SettingRow label="Sample data" hint="Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.">
-          {confirm ? (
-            <div className="flex gap-2">
-              <Button
-                onClick={() => {
-                  void (async () => {
-                    const result = await resetDemo()
-                    if (result.ok) toast.success(result.message)
-                    else toast.error(result.message)
-                    setConfirm(false)
-                  })()
-                }}
+    <div className="mt-8 grid items-start gap-8 md:grid-cols-[200px_minmax(0,1fr)] md:gap-10">
+      <nav aria-label="General">
+        <p className="px-3 text-[12px] font-medium text-[#8A8A8A]">General</p>
+        <div className="mt-2 space-y-0.5">
+          {GENERAL_SECTIONS.map((item) => {
+            const Icon = item.icon
+            const active = section === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[14px]",
+                  active ? "bg-[#F2F2F2] font-medium text-[#222]" : "text-[#222] hover:bg-[#F7F7F7]",
+                  tap,
+                )}
+                onClick={() => setSection(item.id)}
               >
-                Load sample
+                <Icon className="size-4 shrink-0" strokeWidth={1.75} />
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
+      </nav>
+      <div className="min-w-0">
+        {section === "profile" ? (
+          <SettingGroup
+            title="Profile"
+            action={<RowMenu label="Profile actions" items={[{ label: "Edit", onClick: () => setEditing("profile") }]} />}
+          >
+            <SettingRow label="Avatar"><Avatar user={user} size={36} /></SettingRow>
+            <SettingRow label="Name"><Value>{user.name}</Value></SettingRow>
+            <SettingRow label="Title"><Value>{user.title || "—"}</Value></SettingRow>
+            <SettingRow label="Email" hint="Used for invitations and sign-in. It can’t be changed here.">
+              <Value>{user.email}</Value>
+            </SettingRow>
+            <SettingRow label="Sign-in"><Value>{signedIn}</Value></SettingRow>
+            <SettingRow label="Role"><Value>{user.role === "admin" ? "Admin" : "Member"}</Value></SettingRow>
+          </SettingGroup>
+        ) : null}
+        {section === "workspace" ? (
+          <SettingGroup
+            title="Workspace"
+            hint={admin ? undefined : "Only an admin can change these. You can still read them."}
+            action={admin ? <RowMenu label="Workspace actions" items={[{ label: "Edit", onClick: () => setEditing("workspace") }]} /> : null}
+          >
+            <SettingRow label="Name"><Value>{workspace.name}</Value></SettingRow>
+            <SettingRow label="Time zone"><Value>{timezoneLabel(workspace.timezone)}</Value></SettingRow>
+            <SettingRow label="Default reminder" hint="How early reviewers are reminded before a review starts.">
+              <Value>{REMINDER_OPTIONS.find((item) => item.value === reminderValue)?.label}</Value>
+            </SettingRow>
+          </SettingGroup>
+        ) : null}
+        {section === "appearance" ? (
+          <SettingGroup
+            title="Appearance"
+            action={<RowMenu label="Appearance actions" items={[{ label: "Edit", onClick: () => setEditing("appearance") }]} />}
+          >
+            <SettingRow label="Theme" hint="Light or dark follows this account. Other people keep their own.">
+              <Value>{theme === "dark" ? "Dark" : "Light"}</Value>
+            </SettingRow>
+          </SettingGroup>
+        ) : null}
+        {section === "account" ? (
+          <SettingGroup title="Account">
+            <SettingRow label="Sample data" hint="Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.">
+              {confirm ? (
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => {
+                      void (async () => {
+                        const result = await resetDemo()
+                        if (result.ok) toast.success(result.message)
+                        else toast.error(result.message)
+                        setConfirm(false)
+                      })()
+                    }}
+                  >
+                    Load sample
+                  </Button>
+                  <Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button>
+                </div>
+              ) : (
+                <Button variant="outline" onClick={() => setConfirm(true)}>Reset</Button>
+              )}
+            </SettingRow>
+            <SettingRow label="Session">
+              <Button variant="outline" onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>
+                Log out
               </Button>
-              <Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button>
-            </div>
-          ) : (
-            <Button variant="outline" onClick={() => setConfirm(true)}>Reset</Button>
-          )}
-        </SettingRow>
-        <SettingRow label="Session">
-          <Button variant="outline" onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>
-            Log out
-          </Button>
-        </SettingRow>
-      </SettingGroup>
+            </SettingRow>
+          </SettingGroup>
+        ) : null}
+      </div>
+      {editing === "profile" ? <ProfileDialog user={user} onClose={() => setEditing(null)} /> : null}
+      {editing === "workspace" ? <WorkspaceDialog workspace={workspace} onClose={() => setEditing(null)} /> : null}
+      {editing === "appearance" ? <AppearanceDialog theme={theme} onClose={() => setEditing(null)} /> : null}
     </div>
+  )
+}
+
+function EditDialog({ title, onClose, onSubmit, saving, children }: { title: string; onClose: () => void; onSubmit: () => void; saving: boolean; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !saving) onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose, saving])
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
+      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => { if (!saving) onClose() }} />
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-edit-title"
+        className="relative w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSubmit()
+        }}
+      >
+        <h2 id="settings-edit-title" className="text-[18px] font-semibold tracking-tight text-[#222]">{title}</h2>
+        <div className="mt-5 space-y-4">{children}</div>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function ProfileDialog({ user, onClose }: { user: Member; onClose: () => void }) {
+  const [name, setName] = useState(user.name)
+  const [title, setTitle] = useState(user.title)
+  const [saving, setSaving] = useState(false)
+  return (
+    <EditDialog
+      title="Edit profile"
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() => {
+        const nextName = name.trim()
+        const nextTitle = title.trim()
+        if (!nextName) {
+          toast.error("Add a name.")
+          return
+        }
+        if (nextName === user.name && nextTitle === user.title) {
+          onClose()
+          return
+        }
+        setSaving(true)
+        void (async () => {
+          const result = await updateProfile({ name: nextName, title: nextTitle })
+          setSaving(false)
+          if (result.ok) {
+            toast.success(result.message || "Profile saved.")
+            onClose()
+          } else toast.error(result.message)
+        })()
+      }}
+    >
+      <Field label="Name">
+        <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} aria-label="Name" autoFocus />
+      </Field>
+      <Field label="Title">
+        <Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} placeholder="Role or title" aria-label="Title" />
+      </Field>
+    </EditDialog>
+  )
+}
+
+function WorkspaceDialog({ workspace, onClose }: { workspace: Workspace; onClose: () => void }) {
+  const reminderValue = REMINDER_OPTIONS.some((item) => item.value === String(workspace.reminderHours)) ? String(workspace.reminderHours) : "20"
+  const [name, setName] = useState(workspace.name)
+  const [timezone, setTimezone] = useState(workspace.timezone)
+  const [reminder, setReminder] = useState(reminderValue)
+  const [saving, setSaving] = useState(false)
+  return (
+    <EditDialog
+      title="Edit workspace"
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() => {
+        const nextName = name.trim()
+        const nextReminder = Number(reminder)
+        if (!nextName) {
+          toast.error("Add a workspace name.")
+          return
+        }
+        if (nextName === workspace.name && timezone === workspace.timezone && nextReminder === workspace.reminderHours) {
+          onClose()
+          return
+        }
+        setSaving(true)
+        void (async () => {
+          const result = await updateWorkspace({ name: nextName, timezone, reminderHours: nextReminder })
+          setSaving(false)
+          if (result.ok) {
+            toast.success(result.message || "Workspace saved.")
+            onClose()
+          } else toast.error(result.message)
+        })()
+      }}
+    >
+      <Field label="Name">
+        <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} aria-label="Workspace name" autoFocus />
+      </Field>
+      <Field label="Time zone">
+        <NativeSelect aria-label="Time zone" value={timezone} onChange={(event) => setTimezone(event.target.value)}>
+          {TIMEZONES.map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}
+        </NativeSelect>
+      </Field>
+      <Field label="Default reminder">
+        <NativeSelect aria-label="Default reminder" value={reminder} onChange={(event) => setReminder(event.target.value)}>
+          {REMINDER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </NativeSelect>
+      </Field>
+    </EditDialog>
+  )
+}
+
+function AppearanceDialog({ theme, onClose }: { theme: "light" | "dark"; onClose: () => void }) {
+  const [choice, setChoice] = useState(theme)
+  const [saving, setSaving] = useState(false)
+  return (
+    <EditDialog
+      title="Edit appearance"
+      saving={saving}
+      onClose={onClose}
+      onSubmit={() => {
+        if (choice === theme) {
+          onClose()
+          return
+        }
+        setSaving(true)
+        void (async () => {
+          const result = await setTheme(choice)
+          setSaving(false)
+          if (result.ok) {
+            toast.success(result.message || "Appearance saved.")
+            onClose()
+          } else toast.error(result.message)
+        })()
+      }}
+    >
+      <Field label="Theme" hint="Light or dark follows this account. Other people keep their own.">
+        <div className="flex gap-2">
+          {(["light", "dark"] as const).map((item) => (
+            <button key={item} type="button" className={cn("chip capitalize", choice === item && "chip-on", tap)} onClick={() => setChoice(item)}>
+              {item}
+            </button>
+          ))}
+        </div>
+      </Field>
+    </EditDialog>
   )
 }
