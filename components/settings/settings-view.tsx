@@ -66,7 +66,6 @@ export function SettingsView() {
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        description="Projects, people, and criteria live here. Active criteria are included in every new review until you turn one off."
       />
       <div className="mt-6 flex flex-wrap gap-2">
         {TABS.map((item) => (
