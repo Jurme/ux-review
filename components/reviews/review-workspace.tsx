@@ -69,7 +69,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[34px] font-bold tracking-tight md:text-[40px]">{review.title}</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight text-[#222] md:text-[30px]">{review.title}</h1>
           <p className="mt-2 text-[14px] text-[#717171]">
             {[review.project, review.feature, owner?.name, windowLabel(review.startDate, review.deadline)].filter(Boolean).join(" · ")}
           </p>
