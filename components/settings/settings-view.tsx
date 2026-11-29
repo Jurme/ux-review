@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Plus } from "lucide-react"
+import { Bell, Building2, Clock3, Database, Info, KeyRound, LogOut, Mail, Plus, SunMedium, UserRound } from "lucide-react"
 import { toast } from "sonner"
 import { CriteriaManager } from "@/components/criteria/criteria-manager"
 import { PeopleManager } from "@/components/settings/people-manager"
-import { SettingsCard, SettingsSection } from "@/components/settings/section"
+import { SettingsSection } from "@/components/settings/section"
 import { ConfirmDialog, EmptyState, Field, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -210,17 +210,36 @@ export function SettingsView() {
   )
 }
 
-function InfoRows({ rows }: { rows: { label: string; value: string; note?: string }[] }) {
+function InfoSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <dl className="space-y-4">
-      {rows.map((row) => (
-        <div key={row.label}>
-          <dt className="text-[13px] font-medium text-[#717171]">{row.label}</dt>
-          <dd className="mt-1 text-[15px] text-[#222]">{row.value}</dd>
-          {row.note ? <p className="mt-1 text-[13px] leading-5 text-[#717171]">{row.note}</p> : null}
-        </div>
-      ))}
-    </dl>
+    <section>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[16px] font-semibold text-[#222]">{title}</h2>
+        {action}
+      </div>
+      <div className="mt-3 divide-y divide-[#EBEBEB] border-t border-[#EBEBEB]">{children}</div>
+    </section>
+  )
+}
+
+function InfoLine({ icon: Icon, label, children }: { icon: typeof UserRound; label: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-2 py-5 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-start sm:gap-10">
+      <div className="flex items-center gap-3 text-[14px] text-[#222]">
+        <Icon className="size-4 shrink-0 text-[#8A8A8A]" strokeWidth={1.75} />
+        <span>{label}</span>
+      </div>
+      <div className="min-w-0 text-[14px] leading-6 text-[#222]">{children}</div>
+    </div>
+  )
+}
+
+function InfoNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-2 flex items-start gap-2 rounded-md bg-[#F4F5F6] px-3 py-2.5 text-[13px] leading-5 text-[#5F6368]">
+      <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+      <span>{children}</span>
+    </p>
   )
 }
 
@@ -244,18 +263,8 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
   const signedIn = provider === "microsoft" ? "Microsoft" : provider === "email" ? "email" : "Google"
   const reminder = REMINDER_OPTIONS.find((item) => item.value === String(workspace.reminderHours))?.label ?? `${workspace.reminderHours} minutes before`
   return (
-    <div className="mt-8 space-y-4">
-      <SettingsCard title="Appearance">
-        <div className="flex gap-2">
-          {(["light", "dark"] as const).map((theme) => (
-            <button key={theme} type="button" className={cn("chip capitalize", appearanceOf(user, workspace) === theme && "chip-on", tap)} onClick={() => setTheme(theme)}>
-              {theme}
-            </button>
-          ))}
-        </div>
-        <p className="mt-3 text-[13px] text-[#717171]">Light or dark follows this account. Other people keep their own.</p>
-      </SettingsCard>
-      <SettingsCard
+    <div className="mt-8 space-y-10">
+      <InfoSection
         title="Profile"
         action={
           <RowMenu
@@ -264,17 +273,19 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
           />
         }
       >
-        <InfoRows
-          rows={[
-            { label: "Name", value: user.name },
-            { label: "Title", value: user.title || "—" },
-            { label: "Email", value: user.email, note: "Email is the link between an invitation and a sign-in. It isn’t editable here." },
-          ]}
-        />
-        <p className="mt-4 text-[13px] text-[#717171]">
-          Signed in with {signedIn} · {user.role === "admin" ? "Admin" : "Member"}
-        </p>
-      </SettingsCard>
+        <InfoLine icon={UserRound} label="Identification">
+          <p>Name: {user.name}</p>
+          <p>Title: {user.title || "—"}</p>
+        </InfoLine>
+        <InfoLine icon={Mail} label="Email">
+          <p>{user.email}</p>
+          <InfoNote>Email is the link between an invitation and a sign-in. It isn’t editable here.</InfoNote>
+        </InfoLine>
+        <InfoLine icon={KeyRound} label="Sign-in">
+          <p>Signed in with {signedIn}</p>
+          <p>Role: {user.role === "admin" ? "Admin" : "Member"}</p>
+        </InfoLine>
+      </InfoSection>
       {editingProfile ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => { if (!savingProfile) setEditingProfile(false) }} />
@@ -322,7 +333,7 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
         </div>
       ) : null}
 
-      <SettingsCard
+      <InfoSection
         title="Workspace"
         action={user.role === "admin" ? (
           <RowMenu
@@ -331,15 +342,29 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
           />
         ) : null}
       >
-        {user.role !== "admin" ? <p className="mb-4 text-[14px] text-[#717171]">Only an admin can change these. You can still read them.</p> : null}
-        <InfoRows
-          rows={[
-            { label: "Workspace name", value: workspace.name },
-            { label: "Time zone", value: timezoneLabel(workspace.timezone) },
-            { label: "Default reminder", value: reminder },
-          ]}
-        />
-      </SettingsCard>
+        <InfoLine icon={Building2} label="Workspace name">
+          <p>{workspace.name}</p>
+          {user.role !== "admin" ? <InfoNote>Only an admin can change these. You can still read them.</InfoNote> : null}
+        </InfoLine>
+        <InfoLine icon={Clock3} label="Time zone">
+          <p>{timezoneLabel(workspace.timezone)}</p>
+        </InfoLine>
+        <InfoLine icon={Bell} label="Default reminder">
+          <p>{reminder}</p>
+        </InfoLine>
+      </InfoSection>
+      <InfoSection title="Appearance">
+        <InfoLine icon={SunMedium} label="Theme">
+          <div className="flex gap-2">
+            {(["light", "dark"] as const).map((theme) => (
+              <button key={theme} type="button" className={cn("chip capitalize", appearanceOf(user, workspace) === theme && "chip-on", tap)} onClick={() => setTheme(theme)}>
+                {theme}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[13px] leading-5 text-[#717171]">Light or dark follows this account. Other people keep their own.</p>
+        </InfoLine>
+      </InfoSection>
       {editingWorkspace ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => { if (!savingWorkspace) setEditingWorkspace(false) }} />
@@ -390,39 +415,35 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
         </div>
       ) : null}
 
-      <section className="space-y-3 rounded-[16px] border border-[#EBEBEB] p-5">
-        <h2 className="text-[18px] font-semibold tracking-tight">Sample data</h2>
-        <p className="text-[14px] leading-6 text-[#717171]">
-          The workspace starts empty so you can add projects, criteria, and reviewers yourself. Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.
-        </p>
-        {confirm ? (
-          <div className="flex gap-2">
-            <Button
-              onClick={() => {
-                void (async () => {
-                  const result = await resetDemo()
-                  if (result.ok) toast.success(result.message)
-                  else toast.error(result.message)
-                  setConfirm(false)
-                })()
-              }}
-            >
-              Load sample workspace
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
-          </div>
-        ) : (
-          <Button variant="outline" onClick={() => setConfirm(true)}>Reset sample data</Button>
-        )}
-        <div>
-          <Button
-            variant="ghost"
-            onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}
-          >
+      <InfoSection title="Data">
+        <InfoLine icon={Database} label="Sample data">
+          <p className="text-[#717171]">Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.</p>
+          {confirm ? (
+            <div className="mt-3 flex gap-2">
+              <Button
+                onClick={() => {
+                  void (async () => {
+                    const result = await resetDemo()
+                    if (result.ok) toast.success(result.message)
+                    else toast.error(result.message)
+                    setConfirm(false)
+                  })()
+                }}
+              >
+                Load sample workspace
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
+            </div>
+          ) : (
+            <Button className="mt-3" variant="outline" onClick={() => setConfirm(true)}>Reset sample data</Button>
+          )}
+        </InfoLine>
+        <InfoLine icon={LogOut} label="Session">
+          <Button variant="outline" onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>
             Log out
           </Button>
-        </div>
-      </section>
+        </InfoLine>
+      </InfoSection>
     </div>
   )
 }
