@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { toast } from "sonner"
-import { ConfirmDialog, EmptyState, PageHeader, RowMenu, pageWrap } from "@/components/common"
+import { AvatarStack, ConfirmDialog, EmptyState, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { formatDay } from "@/lib/format"
 import { tap } from "@/lib/presentation"
 import { deleteReview, sweepBoard, useWorkspace } from "@/lib/store"
@@ -15,6 +16,7 @@ const PAGE_SIZE = 10
 
 export function ArchiveList() {
   const { user, users, reviews } = useWorkspace()
+  const router = useRouter()
   const [pending, setPending] = useState<Review | null>(null)
   const [removing, setRemoving] = useState(false)
   const [page, setPage] = useState(1)
@@ -60,26 +62,51 @@ export function ArchiveList() {
       {archived.length === 0 ? (
         <EmptyState />
       ) : (
-        <ul className="mt-6 divide-y divide-[#EBEBEB]">
-          {shown.map((review) => {
-            const owner = people.get(review.ownerId)
-            return (
-              <li key={review.id} className="flex items-center justify-between gap-4 py-3 transition-colors duration-150 hover:bg-[var(--hover)]">
-                <Link href={`/reviews/${review.id}`} className="min-w-0">
-                  <span className="block font-medium">{review.title}</span>
-                  <span className="mt-1 block text-[13px] text-[#717171]">
-                    {review.project}
-                    {owner ? ` · ${owner.name}` : ""} · Archived {formatDay(review.updatedAt.slice(0, 10))}
-                  </span>
-                </Link>
-                <RowMenu
-                  label={`Actions for ${review.title}`}
-                  items={[{ label: "Delete", destructive: true, onClick: () => setPending(review) }]}
-                />
-              </li>
-            )
-          })}
-        </ul>
+        <div className="mt-6 overflow-x-auto rounded-xl border border-[#EBEBEB] bg-white">
+          <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
+            <thead className="bg-[#F7F7F7] text-[12px] text-[#717171]">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">Design</th>
+                <th className="px-3 py-2.5 font-medium">Project</th>
+                <th className="px-3 py-2.5 font-medium">Requested by</th>
+                <th className="px-3 py-2.5 font-medium">Reviewers</th>
+                <th className="px-3 py-2.5 font-medium">Archived</th>
+                <th className="w-12 px-3 py-2.5"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((review) => {
+                const owner = people.get(review.ownerId)
+                const reviewers = review.reviewers.map((item) => people.get(item.userId)).filter((item) => item !== undefined)
+                return (
+                  <tr
+                    key={review.id}
+                    className="cursor-pointer border-t border-[#EBEBEB] transition-colors duration-150 hover:bg-[var(--hover)]"
+                    onClick={() => router.push(`/reviews/${review.id}`)}
+                  >
+                    <td className="px-4 py-2.5">
+                      <Link href={`/reviews/${review.id}`} className="font-medium text-[#222]" onClick={(event) => event.stopPropagation()}>
+                        {review.title}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-2.5 text-[#717171]">{review.project || "—"}</td>
+                    <td className="px-3 py-2.5 text-[#222]">{owner?.name || "Unknown"}</td>
+                    <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
+                      <AvatarStack users={reviewers} size={22} link />
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-[#717171]">{formatDay(review.updatedAt.slice(0, 10))}</td>
+                    <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
+                      <RowMenu
+                        label={`Actions for ${review.title}`}
+                        items={[{ label: "Delete", destructive: true, onClick: () => setPending(review) }]}
+                      />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
       {archived.length > 0 ? (
         <ArchivePager
