@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Bell, Building2, Clock3, Database, Info, KeyRound, LogOut, Mail, Plus, SunMedium, UserRound } from "lucide-react"
+import { Plus } from "lucide-react"
 import { toast } from "sonner"
 import { CriteriaManager } from "@/components/criteria/criteria-manager"
 import { PeopleManager } from "@/components/settings/people-manager"
 import { SettingsSection } from "@/components/settings/section"
-import { ConfirmDialog, EmptyState, Field, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
+import { Avatar, ConfirmDialog, EmptyState, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { REMINDER_OPTIONS, TIMEZONES, timezoneLabel } from "@/lib/constants"
@@ -209,151 +209,174 @@ export function SettingsView() {
   )
 }
 
-function InfoSection({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+function SettingGroup({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[16px] font-semibold text-[#222]">{title}</h2>
-        {action}
-      </div>
-      <div className="mt-3 divide-y divide-[#EBEBEB] border-t border-[#EBEBEB]">{children}</div>
+      <h2 className="text-[15px] font-semibold text-[#222]">{title}</h2>
+      {hint ? <p className="mt-1 text-[13px] leading-5 text-[#717171]">{hint}</p> : null}
+      <div className="mt-3 overflow-hidden rounded-xl border border-[#EBEBEB] bg-white">{children}</div>
     </section>
   )
 }
 
-function InfoLine({ icon: Icon, label, children }: { icon: typeof UserRound; label: string; children: ReactNode }) {
+function SettingRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-2 py-5 sm:grid-cols-[260px_minmax(0,1fr)] sm:items-start sm:gap-10">
-      <div className="flex items-center gap-3 text-[14px] text-[#222]">
-        <Icon className="size-4 shrink-0 text-[#8A8A8A]" strokeWidth={1.75} />
-        <span>{label}</span>
+    <div className="flex flex-col gap-2 border-b border-[#EBEBEB] px-4 py-3.5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div className="min-w-0">
+        <p className="text-[14px] font-medium text-[#222]">{label}</p>
+        {hint ? <p className="mt-0.5 max-w-[460px] text-[13px] leading-5 text-[#717171]">{hint}</p> : null}
       </div>
-      <div className="min-w-0 text-[14px] leading-6 text-[#222]">{children}</div>
+      <div className="min-w-0 sm:w-[260px] sm:text-right">{children}</div>
     </div>
   )
 }
 
-function InfoNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="mt-2 flex items-start gap-2 rounded-md bg-[#F4F5F6] px-3 py-2.5 text-[13px] leading-5 text-[#5F6368]">
-      <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
-      <span>{children}</span>
-    </p>
-  )
-}
+const rowInput = "h-10 w-full rounded-lg border border-[#E6E8EE] bg-white px-3 text-[14px] text-[#222] outline-none focus:border-[#222] sm:w-[240px]"
 
 function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value: boolean) => void }) {
   const { user, workspace, provider } = useWorkspace()
-  const [editingProfile, setEditingProfile] = useState(false)
-  const [editingWorkspace, setEditingWorkspace] = useState(false)
+  const [name, setName] = useState(user?.name ?? "")
+  const [title, setTitle] = useState(user?.title ?? "")
+  const [workspaceName, setWorkspaceName] = useState(workspace?.name ?? "")
   const [savingProfile, setSavingProfile] = useState(false)
   const [savingWorkspace, setSavingWorkspace] = useState(false)
-  useEffect(() => {
-    if (!editingProfile && !editingWorkspace) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || savingProfile || savingWorkspace) return
-      setEditingProfile(false)
-      setEditingWorkspace(false)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [editingProfile, editingWorkspace, savingProfile, savingWorkspace])
   if (!user || !workspace) return null
-  const signedIn = provider === "microsoft" ? "Microsoft" : provider === "email" ? "email" : "Google"
-  const reminder = REMINDER_OPTIONS.find((item) => item.value === String(workspace.reminderHours))?.label ?? `${workspace.reminderHours} minutes before`
-  return (
-    <div className="mt-8 space-y-10">
-      <InfoSection
-        title="Profile"
-        action={
-          <RowMenu
-            label="Profile actions"
-            items={[{ label: "Edit", onClick: () => setEditingProfile(true) }]}
-          />
-        }
-      >
-        <InfoLine icon={UserRound} label="Identification">
-          <p>Name: {user.name}</p>
-          <p>Title: {user.title || "—"}</p>
-        </InfoLine>
-        <InfoLine icon={Mail} label="Email">
-          <p>{user.email}</p>
-          <InfoNote>Email is the link between an invitation and a sign-in. It isn’t editable here.</InfoNote>
-        </InfoLine>
-        <InfoLine icon={KeyRound} label="Sign-in">
-          <p>Signed in with {signedIn}</p>
-          <p>Role: {user.role === "admin" ? "Admin" : "Member"}</p>
-        </InfoLine>
-      </InfoSection>
-      {editingProfile ? (
-        <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => { if (!savingProfile) setEditingProfile(false) }} />
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-profile-title"
-            className="relative w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]"
-            onSubmit={(event) => {
-              event.preventDefault()
-              const data = new FormData(event.currentTarget)
-              setSavingProfile(true)
-              void (async () => {
-                const result = await updateProfile({
-                  name: String(data.get("name") ?? ""),
-                  title: String(data.get("title") ?? ""),
-                })
-                setSavingProfile(false)
-                if (result.ok) {
-                  toast.success(result.message)
-                  setEditingProfile(false)
-                } else toast.error(result.message)
-              })()
-            }}
-          >
-            <h2 id="edit-profile-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Edit profile</h2>
-            <div className="mt-5 space-y-4">
-              <Field label="Name">
-                <Input name="name" defaultValue={user.name} maxLength={80} autoFocus />
-              </Field>
-              <Field label="Title">
-                <Input name="title" defaultValue={user.title} maxLength={80} />
-              </Field>
-              <div>
-                <p className="text-[13px] font-medium text-[#222]">Email</p>
-                <p className="mt-1 text-[15px] text-[#222]">{user.email}</p>
-                <p className="mt-1 text-[13px] leading-5 text-[#717171]">Email is the link between an invitation and a sign-in. It isn’t editable here.</p>
-              </div>
-            </div>
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setEditingProfile(false)} disabled={savingProfile}>Cancel</Button>
-              <Button type="submit" disabled={savingProfile}>{savingProfile ? "Saving…" : "Save profile"}</Button>
-            </div>
-          </form>
-        </div>
-      ) : null}
+  const signedIn = provider === "microsoft" ? "Microsoft" : provider === "email" ? "Email" : "Google"
+  const admin = user.role === "admin"
+  const reminderValue = REMINDER_OPTIONS.some((item) => item.value === String(workspace.reminderHours)) ? String(workspace.reminderHours) : "20"
 
-      <InfoSection
-        title="Workspace"
-        action={user.role === "admin" ? (
-          <RowMenu
-            label="Workspace actions"
-            items={[{ label: "Edit", onClick: () => setEditingWorkspace(true) }]}
+  async function saveProfile(nextName = name, nextTitle = title) {
+    const trimmedName = nextName.trim()
+    const trimmedTitle = nextTitle.trim()
+    if (!trimmedName || (trimmedName === user!.name && trimmedTitle === user!.title)) {
+      setName(user!.name)
+      setTitle(user!.title)
+      return
+    }
+    setSavingProfile(true)
+    const result = await updateProfile({ name: trimmedName, title: trimmedTitle })
+    setSavingProfile(false)
+    if (result.ok) toast.success(result.message || "Profile saved.")
+    else {
+      toast.error(result.message)
+      setName(user!.name)
+      setTitle(user!.title)
+    }
+  }
+
+  async function saveWorkspace(patch: { name?: string; timezone?: string; reminderHours?: number }) {
+    if (!admin || !user || !workspace) return
+    const next = {
+      name: (patch.name ?? workspaceName).trim(),
+      timezone: patch.timezone ?? workspace.timezone,
+      reminderHours: patch.reminderHours ?? workspace.reminderHours,
+    }
+    if (!next.name || (next.name === workspace.name && next.timezone === workspace.timezone && next.reminderHours === workspace.reminderHours)) {
+      setWorkspaceName(workspace.name)
+      return
+    }
+    setSavingWorkspace(true)
+    const result = await updateWorkspace(next)
+    setSavingWorkspace(false)
+    if (result.ok) toast.success(result.message || "Workspace saved.")
+    else {
+      toast.error(result.message)
+      setWorkspaceName(workspace.name)
+    }
+  }
+
+  return (
+    <div className="mt-8 space-y-8">
+      <SettingGroup title="Profile">
+        <SettingRow label="Avatar">
+          <Avatar user={user} size={36} />
+        </SettingRow>
+        <SettingRow label="Name">
+          <input
+            className={rowInput}
+            aria-label="Name"
+            value={name}
+            maxLength={80}
+            disabled={savingProfile}
+            onChange={(event) => setName(event.target.value)}
+            onBlur={(event) => void saveProfile(event.target.value, title)}
           />
-        ) : null}
-      >
-        <InfoLine icon={Building2} label="Workspace name">
-          <p>{workspace.name}</p>
-          {user.role !== "admin" ? <InfoNote>Only an admin can change these. You can still read them.</InfoNote> : null}
-        </InfoLine>
-        <InfoLine icon={Clock3} label="Time zone">
-          <p>{timezoneLabel(workspace.timezone)}</p>
-        </InfoLine>
-        <InfoLine icon={Bell} label="Default reminder">
-          <p>{reminder}</p>
-        </InfoLine>
-      </InfoSection>
-      <InfoSection title="Appearance">
-        <InfoLine icon={SunMedium} label="Theme">
+        </SettingRow>
+        <SettingRow label="Title">
+          <input
+            className={rowInput}
+            aria-label="Title"
+            value={title}
+            maxLength={80}
+            placeholder="Role or title"
+            disabled={savingProfile}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={(event) => void saveProfile(name, event.target.value)}
+          />
+        </SettingRow>
+        <SettingRow label="Email" hint="Used for invitations and sign-in. It can’t be changed here.">
+          <p className="text-[14px] text-[#222] sm:text-right">{user.email}</p>
+        </SettingRow>
+        <SettingRow label="Sign-in">
+          <p className="text-[14px] text-[#222] sm:text-right">{signedIn}</p>
+        </SettingRow>
+        <SettingRow label="Role">
+          <p className="text-[14px] text-[#222] sm:text-right">{user.role === "admin" ? "Admin" : "Member"}</p>
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="Workspace" hint={admin ? undefined : "Only an admin can change these. You can still read them."}>
+        <SettingRow label="Name">
+          {admin ? (
+            <input
+              className={rowInput}
+              aria-label="Workspace name"
+              value={workspaceName}
+              maxLength={60}
+              disabled={savingWorkspace}
+              onChange={(event) => setWorkspaceName(event.target.value)}
+              onBlur={(event) => void saveWorkspace({ name: event.target.value })}
+            />
+          ) : (
+            <p className="text-[14px] text-[#222] sm:text-right">{workspace.name}</p>
+          )}
+        </SettingRow>
+        <SettingRow label="Time zone">
+          {admin ? (
+            <NativeSelect
+              compact
+              className="w-full"
+              aria-label="Time zone"
+              value={workspace.timezone}
+              disabled={savingWorkspace}
+              onChange={(event) => void saveWorkspace({ timezone: event.target.value })}
+            >
+              {TIMEZONES.map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}
+            </NativeSelect>
+          ) : (
+            <p className="text-[14px] text-[#222] sm:text-right">{timezoneLabel(workspace.timezone)}</p>
+          )}
+        </SettingRow>
+        <SettingRow label="Default reminder" hint="How early reviewers are reminded before a review starts.">
+          {admin ? (
+            <NativeSelect
+              compact
+              className="w-full"
+              aria-label="Default reminder"
+              value={reminderValue}
+              disabled={savingWorkspace}
+              onChange={(event) => void saveWorkspace({ reminderHours: Number(event.target.value) })}
+            >
+              {REMINDER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </NativeSelect>
+          ) : (
+            <p className="text-[14px] text-[#222] sm:text-right">{REMINDER_OPTIONS.find((item) => item.value === reminderValue)?.label}</p>
+          )}
+        </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="Appearance">
+        <SettingRow label="Theme" hint="Light or dark follows this account. Other people keep their own.">
           <div className="flex gap-2">
             {(["light", "dark"] as const).map((theme) => (
               <button key={theme} type="button" className={cn("chip capitalize", appearanceOf(user, workspace) === theme && "chip-on", tap)} onClick={() => setTheme(theme)}>
@@ -361,64 +384,13 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[13px] leading-5 text-[#717171]">Light or dark follows this account. Other people keep their own.</p>
-        </InfoLine>
-      </InfoSection>
-      {editingWorkspace ? (
-        <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => { if (!savingWorkspace) setEditingWorkspace(false) }} />
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-workspace-title"
-            className="relative w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]"
-            onSubmit={(event) => {
-              event.preventDefault()
-              const data = new FormData(event.currentTarget)
-              setSavingWorkspace(true)
-              void (async () => {
-                const result = await updateWorkspace({
-                  name: String(data.get("workspace") ?? ""),
-                  timezone: String(data.get("timezone") ?? workspace.timezone),
-                  reminderHours: Number(String(data.get("reminder") ?? "20")),
-                })
-                setSavingWorkspace(false)
-                if (result.ok) {
-                  toast.success(result.message)
-                  setEditingWorkspace(false)
-                } else toast.error(result.message)
-              })()
-            }}
-          >
-            <h2 id="edit-workspace-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Edit workspace</h2>
-            <div className="mt-5 space-y-4">
-              <Field label="Workspace name">
-                <Input name="workspace" defaultValue={workspace.name} maxLength={60} autoFocus />
-              </Field>
-              <Field label="Time zone">
-                <NativeSelect name="timezone" defaultValue={workspace.timezone}>
-                  {TIMEZONES.map((zone) => <option key={zone.value} value={zone.value}>{zone.label}</option>)}
-                </NativeSelect>
-              </Field>
-              <Field label="Default reminder">
-                <NativeSelect name="reminder" defaultValue={REMINDER_OPTIONS.some((item) => item.value === String(workspace.reminderHours)) ? String(workspace.reminderHours) : "20"}>
-                  {REMINDER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </NativeSelect>
-              </Field>
-            </div>
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setEditingWorkspace(false)} disabled={savingWorkspace}>Cancel</Button>
-              <Button type="submit" disabled={savingWorkspace}>{savingWorkspace ? "Saving…" : "Save workspace"}</Button>
-            </div>
-          </form>
-        </div>
-      ) : null}
+        </SettingRow>
+      </SettingGroup>
 
-      <InfoSection title="Data">
-        <InfoLine icon={Database} label="Sample data">
-          <p className="text-[#717171]">Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.</p>
+      <SettingGroup title="Account">
+        <SettingRow label="Sample data" hint="Loading the sample fills in Sunrise Studio reviews and keeps you signed in as yourself.">
           {confirm ? (
-            <div className="mt-3 flex gap-2">
+            <div className="flex gap-2">
               <Button
                 onClick={() => {
                   void (async () => {
@@ -429,20 +401,20 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
                   })()
                 }}
               >
-                Load sample workspace
+                Load sample
               </Button>
-              <Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button>
             </div>
           ) : (
-            <Button className="mt-3" variant="outline" onClick={() => setConfirm(true)}>Reset sample data</Button>
+            <Button variant="outline" onClick={() => setConfirm(true)}>Reset</Button>
           )}
-        </InfoLine>
-        <InfoLine icon={LogOut} label="Session">
+        </SettingRow>
+        <SettingRow label="Session">
           <Button variant="outline" onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>
             Log out
           </Button>
-        </InfoLine>
-      </InfoSection>
+        </SettingRow>
+      </SettingGroup>
     </div>
   )
 }
