@@ -4,8 +4,8 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, ExternalLink, Link2, Pencil } from "lucide-react"
-import { Avatar, NativeSelect, PhasePill, SeverityPill, pageWrap } from "@/components/common"
+import { ArrowLeft, ExternalLink, Pencil } from "lucide-react"
+import { Avatar, NativeSelect, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
 import { assignedReviewers, isManager, phaseOf, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
@@ -88,6 +88,15 @@ export function ReviewWorkspace({ id }: { id: string }) {
           {manager && (review.lifecycle === "completed" || review.lifecycle === "archived") ? (
             <button type="button" className={cn(solidBtn, tap)} onClick={() => act(setLifecycle(review.id, "open"))}>Reopen</button>
           ) : null}
+          <RowMenu
+            label="Review actions"
+            items={[
+              { label: "Copy review link", onClick: () => { void copyLink() } },
+              ...(manager && review.lifecycle !== "draft" && review.lifecycle !== "archived"
+                ? [{ label: "Archive", onClick: () => { void act(setLifecycle(review.id, "archived")) } }]
+                : []),
+            ]}
+          />
         </div>
       </div>
 
@@ -99,10 +108,6 @@ export function ReviewWorkspace({ id }: { id: string }) {
             <ExternalLink className="size-3.5" />
           </a>
         ))}
-        <button type="button" className={cn(quietBtn, tap)} onClick={copyLink}><Link2 className="size-3.5" />Copy review link</button>
-        {manager && review.lifecycle !== "draft" && review.lifecycle !== "archived" ? (
-          <button type="button" className={cn(quietBtn, tap)} onClick={() => act(setLifecycle(review.id, "archived"))}>Archive</button>
-        ) : null}
       </div>
 
       {links.length === 0 ? <p className="mt-4 text-[14px] text-[#717171]">No Figma link yet.</p> : null}
