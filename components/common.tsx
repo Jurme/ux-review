@@ -325,39 +325,20 @@ export function RowMenu({
   )
 }
 
-const bearMask = {
-  WebkitMaskImage: "url(/empty-bear.png)",
-  maskImage: "url(/empty-bear.png)",
-  WebkitMaskRepeat: "no-repeat",
-  maskRepeat: "no-repeat",
-  WebkitMaskPosition: "center",
-  maskPosition: "center",
-  WebkitMaskSize: "contain",
-  maskSize: "contain",
-} as const
-
-function BearLeg({ clip, origin, delay }: { clip: string; origin: string; delay?: string }) {
-  return (
-    <span
-      className="absolute inset-0 animate-bear-step bg-[#D5DCE3] motion-reduce:animate-none"
-      style={{ ...bearMask, clipPath: clip, transformOrigin: origin, animationDelay: delay }}
-    />
-  )
-}
-
 export function EmptyState({ action }: { title?: string; body?: string; action?: ReactNode }) {
   return (
     <div className="px-4 py-10 text-center">
       <div className="relative mx-auto size-[168px] overflow-hidden rounded-full bg-[#F3F5F7]">
         <div
-          className="absolute top-1/2 left-0 h-[72px] w-[104px] animate-bear-cross motion-reduce:left-1/2 motion-reduce:-translate-x-1/2 motion-reduce:-translate-y-1/2 motion-reduce:animate-none"
+          className="absolute top-1/2 left-0 h-[72px] w-[112px] animate-bear-cross motion-reduce:left-1/2 motion-reduce:-translate-x-1/2 motion-reduce:-translate-y-1/2 motion-reduce:animate-none"
           aria-hidden
         >
-          <BearLeg clip="inset(74% 85% 2% 0)" origin="7% 76%" />
-          <BearLeg clip="inset(74% 69% 8% 15%)" origin="22% 76%" delay="-0.23s" />
-          <BearLeg clip="inset(72% 44% 6% 45%)" origin="50% 74%" delay="-0.23s" />
-          <BearLeg clip="inset(72% 34% 6% 56%)" origin="61% 74%" />
-          <span className="absolute inset-0 bg-[#D5DCE3]" style={{ ...bearMask, clipPath: "inset(0 0 18% 0)" }} />
+          <div className="absolute inset-0 animate-bear-bob motion-reduce:animate-none">
+            <span
+              className="absolute inset-0 animate-bear-frames bg-no-repeat motion-reduce:animate-none"
+              style={{ backgroundImage: "url(/bear-walk.png)", backgroundSize: "896px 72px" }}
+            />
+          </div>
         </div>
       </div>
       <p className="mt-6 text-[18px] font-medium tracking-tight text-[#222]">Nothing here yet</p>

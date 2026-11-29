@@ -265,15 +265,20 @@
 }
 
 @theme {
-  --animate-bear-cross: bear-cross 4.8s linear infinite;
-  --animate-bear-step: bear-step 0.46s ease-in-out infinite;
+  --animate-bear-cross: bear-cross 13s linear infinite;
+  --animate-bear-frames: bear-frames 1.2s steps(8) infinite;
+  --animate-bear-bob: bear-bob 0.6s ease-in-out infinite;
   @keyframes bear-cross {
-    from { transform: translate3d(-120%, -50%, 0); }
+    from { transform: translate3d(-115%, -50%, 0); }
     to { transform: translate3d(250%, -50%, 0); }
   }
-  @keyframes bear-step {
-    0%, 100% { transform: rotate(22deg); }
-    50% { transform: rotate(-22deg); }
+  @keyframes bear-frames {
+    from { background-position: 0 0; }
+    to { background-position: -896px 0; }
+  }
+  @keyframes bear-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(1.5px); }
   }
   --animate-login-float: login-float 9s ease-in-out infinite;
   @keyframes login-float {
@@ -307,4 +312,6 @@
     padding-inline-end: 32px;
   }
 }
+
+
 
