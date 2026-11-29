@@ -327,23 +327,25 @@ export function RowMenu({
 
 export function EmptyState({ action }: { title?: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="px-2 py-8 text-center">
-      <div className="mx-auto inline-flex items-end gap-2">
-        <p className="font-[Georgia,'Iowan_Old_Style',Palatino,serif] text-[26px] leading-none tracking-tight text-[#222] sm:text-[34px]">Nothing here yet</p>
-        <span className="pointer-events-none relative mb-[-2px] block h-14 w-16 shrink-0 sm:h-[68px] sm:w-[76px]" aria-hidden>
-          <svg viewBox="0 0 64 72" className="bear-bob absolute inset-0 h-full w-full">
-            <circle className="bear-ball" cx="10" cy="46" r="5" fill="currentColor" />
-            <ellipse cx="40" cy="58" rx="16" ry="11" fill="currentColor" />
-            <ellipse cx="24" cy="50" rx="11" ry="5.5" transform="rotate(-24 24 50)" fill="currentColor" />
-            <circle cx="30" cy="24" r="5" fill="currentColor" />
-            <circle cx="50" cy="22" r="5" fill="currentColor" />
-            <circle cx="40" cy="34" r="14" fill="currentColor" />
-            <ellipse cx="47" cy="38" rx="6" ry="4.5" fill="var(--background)" />
-            <circle cx="50" cy="38" r="1.4" fill="currentColor" />
-            <circle cx="36" cy="30" r="1.6" fill="var(--background)" />
-          </svg>
-        </span>
+    <div className="px-4 py-10 text-center">
+      <div className="mx-auto grid size-[168px] place-items-center rounded-full bg-[#F3F5F7]">
+        <span
+          aria-hidden
+          className="block h-[78px] w-[124px] bg-[#D5DCE3]"
+          style={{
+            WebkitMaskImage: "url(/empty-bear.png)",
+            maskImage: "url(/empty-bear.png)",
+            WebkitMaskRepeat: "no-repeat",
+            maskRepeat: "no-repeat",
+            WebkitMaskPosition: "center",
+            maskPosition: "center",
+            WebkitMaskSize: "contain",
+            maskSize: "contain",
+          }}
+        />
       </div>
+      <p className="mt-6 text-[18px] font-medium tracking-tight text-[#222]">Nothing here yet</p>
+      <p className="mx-auto mt-2 max-w-[360px] text-[14px] leading-6 text-[#8A8A8A]">There is nothing to show here yet.</p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   )
