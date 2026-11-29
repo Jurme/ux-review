@@ -5,9 +5,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { ConfirmDialog, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { formatDay } from "@/lib/format"
-import { rowHover } from "@/lib/presentation"
 import { deleteReview, sweepBoard, useWorkspace } from "@/lib/store"
-import { cn } from "@/lib/utils"
 import type { Review } from "@/lib/types"
 
 export function ArchiveList() {
@@ -52,7 +50,7 @@ export function ArchiveList() {
           {archived.map((review) => {
             const owner = people.get(review.ownerId)
             return (
-              <li key={review.id} className={cn("flex items-center justify-between gap-4 py-3", rowHover)}>
+              <li key={review.id} className="flex items-center justify-between gap-4 py-3 transition-colors duration-150 hover:bg-[var(--hover)]">
                 <Link href={`/reviews/${review.id}`} className="min-w-0">
                   <span className="block font-medium">{review.title}</span>
                   <span className="mt-1 block text-[13px] text-[#717171]">
