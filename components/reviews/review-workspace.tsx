@@ -111,7 +111,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0">
-          <h2 className="text-[18px] font-semibold">Feedback</h2>
+          <h2 className="text-[18px] font-semibold">{notes.length > 0 ? `Feedback(${notes.length})` : "Feedback"}</h2>
           <ul className="mt-2">
             {notes.length === 0 ? <li><EmptyState /></li> : null}
             {notes.map((item) => (
@@ -158,12 +158,14 @@ export function ReviewWorkspace({ id }: { id: string }) {
             <ul className="mt-4 space-y-3">
               {assigned.map((assignment) => {
                 const person = users.find((entry) => entry.id === assignment.userId)
-                const reviewed = notes.some((item) => item.authorId === assignment.userId)
+                const count = notes.filter((item) => item.authorId === assignment.userId).length
+                const reviewed = count > 0
                 return (
                   <li key={assignment.userId} className="flex items-center gap-3">
                     {person ? <Avatar user={person} size={36} link /> : null}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-medium">{person?.name ?? "Reviewer"}</p>
+                      {count > 0 ? <p className="text-[12px] leading-4 text-[#717171]">Feedback({count})</p> : null}
                       <p className={cn("text-[12px] leading-4", reviewed ? "text-[#1F9D55]" : "text-[#8A8A8A]")}>{reviewed ? "Reviewed" : "Pending review"}</p>
                     </div>
                   </li>

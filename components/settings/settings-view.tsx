@@ -100,26 +100,37 @@ export function SettingsView() {
           {workspace.projects.length === 0 ? (
             <EmptyState />
           ) : (
-            <ul className="divide-y divide-[var(--border)]">
-              {workspace.projects.map((name) => {
-                const count = reviews.filter((review) => review.project === name).length
-                return (
-                  <li key={name} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <span>
-                      <span className="font-medium">{name}</span>
-                      <span className="ml-2 text-[13px] text-[#717171]">{count} review{count === 1 ? "" : "s"}</span>
-                    </span>
-                    <RowMenu
-                      label={`Actions for ${name}`}
-                      items={[
-                        { label: "Edit", onClick: () => { setEditing(name); setEditName(name) } },
-                        { label: "Remove", destructive: true, onClick: () => setPendingRemove(name) },
-                      ]}
-                    />
-                  </li>
-                )
-              })}
-            </ul>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] border-collapse text-left text-[13px]">
+                <thead className="bg-[#F7F7F7] text-[12px] text-[#717171]">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Project</th>
+                    <th className="px-3 py-2.5 font-medium">Reviews</th>
+                    <th className="w-12 px-3 py-2.5"><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {workspace.projects.map((name) => {
+                    const count = reviews.filter((review) => review.project === name).length
+                    return (
+                      <tr key={name} className="border-t border-[#EBEBEB]">
+                        <td className="px-4 py-2.5 font-medium text-[#222]">{name}</td>
+                        <td className="px-3 py-2.5 text-[#717171]">{count}</td>
+                        <td className="px-3 py-2.5 text-right">
+                          <RowMenu
+                            label={`Actions for ${name}`}
+                            items={[
+                              { label: "Edit", onClick: () => { setEditing(name); setEditName(name) } },
+                              { label: "Remove", destructive: true, onClick: () => setPendingRemove(name) },
+                            ]}
+                          />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </SettingsSection>
       ) : null}
