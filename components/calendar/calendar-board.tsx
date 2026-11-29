@@ -194,7 +194,7 @@ function Filter({
   options: { value: string; label: string }[]
 }) {
   return (
-    <NativeSelect compact prefix={label} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="min-w-[200px]">
+    <NativeSelect compact prefix={label} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="all">All</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>{option.label}</option>

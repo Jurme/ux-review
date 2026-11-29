@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
-import { ConfirmDialog, Field, NativeSelect, RowMenu } from "@/components/common"
+import { ConfirmDialog, EmptyState, Field, NativeSelect, RowMenu } from "@/components/common"
 import { SettingsSection } from "@/components/settings/section"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -72,7 +72,7 @@ export function CriteriaManager() {
         action={<Button onClick={() => open()}><Plus /> New criterion</Button>}
       >
       {shown.length === 0 ? (
-        <p className="px-4 py-8 text-[14px] text-[#717171]">No criteria yet. Add one to use when leaving feedback.</p>
+        <EmptyState />
       ) : (
         <ul className="divide-y divide-[#EBEBEB]">
           {shown.map((item, index) => {

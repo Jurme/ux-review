@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeft, ExternalLink, Pencil } from "lucide-react"
-import { Avatar, NativeSelect, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
+import { Avatar, EmptyState, NativeSelect, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
 import { REQUIRED_REVIEWS, assignedReviewers, isManager, phaseOf, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
@@ -117,7 +117,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
         <section className="min-w-0">
           <h2 className="text-[18px] font-semibold">Feedback</h2>
           <ul className="mt-2">
-            {notes.length === 0 ? <li className="py-8 text-[14px] text-[#717171]">No feedback yet.</li> : null}
+            {notes.length === 0 ? <li><EmptyState /></li> : null}
             {notes.map((item) => (
               <Note
                 key={item.id}

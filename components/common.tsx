@@ -268,21 +268,21 @@ export function NativeSelect({
           compact ? "h-10 px-3 text-[13px]" : "h-12 px-3.5 text-[15px]",
         )}
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <span className={cn("flex items-center gap-2", compact ? "whitespace-nowrap" : "min-w-0")}>
           {prefix ? <span className="shrink-0 text-[#717171]">{prefix}</span> : null}
-          <span className="truncate">{selected?.label || "Choose"}</span>
+          <span className={compact ? "whitespace-nowrap" : "truncate"}>{selected?.label || "Choose"}</span>
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-[#717171] transition-transform", open && "rotate-180")} />
       </button>
       {open ? (
-        <ul id={`${fieldId}-list`} role="listbox" className="absolute top-full left-0 z-40 mt-1 max-h-60 min-w-full overflow-auto rounded-xl border border-[#EBEBEB] bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+        <ul id={`${fieldId}-list`} role="listbox" className="absolute top-full left-0 z-40 mt-1 max-h-60 w-max min-w-full overflow-auto rounded-xl border border-[#EBEBEB] bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           {options.map((option) => (
             <li key={option.value}>
               <button
                 type="button"
                 role="option"
                 aria-selected={option.value === current}
-                className={cn("flex w-full items-center px-3.5 py-2 text-left text-[14px] hover:bg-[#F7F7F7]", option.value === current ? "font-medium text-[#222]" : "text-[#222]")}
+                className={cn("flex w-full items-center whitespace-nowrap px-3.5 py-2 text-left text-[14px] hover:bg-[#F7F7F7]", option.value === current ? "font-medium text-[#222]" : "text-[#222]")}
                 onClick={() => pick(option.value)}
               >
                 {option.label}
@@ -325,11 +325,25 @@ export function RowMenu({
   )
 }
 
-export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+export function EmptyState({ action }: { title?: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-[#F7F7F7] px-6 py-10 text-center">
-      <p className="text-[16px] font-medium text-[#222]">{title}</p>
-      <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[#717171]">{body}</p>
+    <div className="px-2 py-8 text-center">
+      <div className="mx-auto inline-flex items-end gap-2">
+        <p className="font-[Georgia,'Iowan_Old_Style',Palatino,serif] text-[26px] leading-none tracking-tight text-[#222] sm:text-[34px]">Nothing here yet</p>
+        <span className="pointer-events-none relative mb-[-2px] block h-14 w-16 shrink-0 sm:h-[68px] sm:w-[76px]" aria-hidden>
+          <svg viewBox="0 0 64 72" className="bear-bob absolute inset-0 h-full w-full">
+            <circle className="bear-ball" cx="10" cy="46" r="5" fill="currentColor" />
+            <ellipse cx="40" cy="58" rx="16" ry="11" fill="currentColor" />
+            <ellipse cx="24" cy="50" rx="11" ry="5.5" transform="rotate(-24 24 50)" fill="currentColor" />
+            <circle cx="30" cy="24" r="5" fill="currentColor" />
+            <circle cx="50" cy="22" r="5" fill="currentColor" />
+            <circle cx="40" cy="34" r="14" fill="currentColor" />
+            <ellipse cx="47" cy="38" rx="6" ry="4.5" fill="var(--background)" />
+            <circle cx="50" cy="38" r="1.4" fill="currentColor" />
+            <circle cx="36" cy="30" r="1.6" fill="var(--background)" />
+          </svg>
+        </span>
+      </div>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   )

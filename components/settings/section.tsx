@@ -26,10 +26,13 @@ export function SettingsSection({
   )
 }
 
-export function SettingsCard({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+export function SettingsCard({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn("rounded-[16px] border border-[#EBEBEB] p-5", className)}>
-      <h2 className="text-[18px] font-semibold tracking-tight">{title}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[18px] font-semibold tracking-tight">{title}</h2>
+        {action}
+      </div>
       <div className="mt-4">{children}</div>
     </section>
   )

@@ -4,8 +4,8 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { SendDesignLink } from "@/components/reviews/create-review"
 import { Flame, Plus } from "lucide-react"
-import { Avatar, pageWrap } from "@/components/common"
-import { levelFor, peerReviewIds } from "@/lib/progress"
+import { Avatar, EmptyState, pageWrap } from "@/components/common"
+import { boardColumn, levelFor, peerReviewIds, type BoardColumn } from "@/lib/progress"
 import { ReviewSummary } from "@/components/reviews/review-summary"
 import { buttonVariants } from "@/components/ui/button"
 import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
@@ -20,6 +20,12 @@ const STATUS_META: Record<ReviewListStatus, { label: string; dot: string }> = {
   in_progress: { label: "In progress", dot: "bg-[#E08A00]" },
   completed: { label: "Completed", dot: "bg-[#008A5B]" },
 }
+const COMPLETION: { id: BoardColumn; label: string; dot: string }[] = [
+  { id: "pending", label: "Pending review", dot: "bg-[#2B7FFF]" },
+  { id: "in_progress", label: "In progress", dot: "bg-[#E08A00]" },
+  { id: "reviewed", label: "Reviewed", dot: "bg-[#008A5B]" },
+  { id: "resolved", label: "Resolved", dot: "bg-[#7C5CFF]" },
+]
 const WEEK_GOAL = 4
 const WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const card = "rounded-3xl border border-[#EBEBEB] bg-white p-5"
@@ -43,7 +49,7 @@ export function DashboardView() {
   const coming = scoped
     .filter((review) => dueToday(review) && stillOpen(review))
     .sort((a, b) => a.title.localeCompare(b.title))
-  const counts = Object.fromEntries(STATUS_ORDER.map((status) => [status, scoped.filter((review) => reviewListStatus(review.id, feedback, review.ownerId) === status).length])) as Record<ReviewListStatus, number>
+  const counts = Object.fromEntries(COMPLETION.map((status) => [status.id, scoped.filter((review) => boardColumn(review, feedback) === status.id).length])) as Record<BoardColumn, number>
   const todayCounts = Object.fromEntries(STATUS_ORDER.map((status) => [status, scoped.filter((review) => dueToday(review) && reviewListStatus(review.id, feedback, review.ownerId) === status).length])) as Record<ReviewListStatus, number>
   const stats = STATUS_ORDER.map((status) => ({ label: STATUS_META[status].label, value: todayCounts[status] }))
   const peerReviews = peerReviewIds(user.id, reviews, feedback).length
@@ -56,7 +62,7 @@ export function DashboardView() {
   const daysHit = week.filter((item) => item.count > 0).length
   const weekWon = daysHit >= WEEK_GOAL
   const streak = today ? weeklyStreak(activeDays, today) : 0
-  const faces = uniquePeople(coming.flatMap((review) => review.reviewers.map((item) => people.get(item.userId))).concat(activities.slice(0, 8).map((item) => people.get(item.actorId))))
+  const faces = uniquePeople(coming.flatMap((review) => review.reviewers.map((item) => people.get(item.userId))))
 
   return (
     <div className={pageWrap()}>
@@ -135,8 +141,9 @@ export function DashboardView() {
                 ))}
               </div>
             ) : null}
+            {today !== null && coming.length === 0 ? <EmptyState /> : (
             <ul className="mt-2 divide-y divide-[var(--border)]">
-              {today !== null && coming.length === 0 ? <ClearToday /> : coming.map((review) => {
+              {coming.map((review) => {
                 const owner = people.get(review.ownerId)
                 const reviewers = review.reviewers.map((item) => people.get(item.userId)).filter((item) => item !== undefined)
                 const done = review.reviewers.filter((item) => item.status === "completed").length
@@ -158,12 +165,13 @@ export function DashboardView() {
                 )
               })}
             </ul>
+            )}
           </section>
 
           <section className={cn(card, "h-full")}>
             <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">Review activity</h2>
             {activities.length === 0 ? (
-              <p className="mt-4 text-[14px] text-[#717171]">Nothing has happened yet.</p>
+              <EmptyState />
             ) : (
               <ul className="mt-4 space-y-4">
                 {activities.slice(0, 6).map((activity) => {
@@ -203,21 +211,21 @@ export function DashboardView() {
           </Link>
           <section className={cn(card, "h-full")}>
             <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">Completion</h2>
-            <p className="mt-1 text-[13px] text-[#717171]">{scoped.length} invited review{scoped.length === 1 ? "" : "s"}. Completed after three peer reviews.</p>
+            <p className="mt-1 text-[13px] text-[#717171]">{scoped.length} invited review{scoped.length === 1 ? "" : "s"}. Reviewed after three peer reviews.</p>
             <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-[#F3F3F3]">
-              {STATUS_ORDER.map((status) => {
-                if (!counts[status] || scoped.length === 0) return null
-                return <div key={status} className={STATUS_META[status].dot} style={{ width: `${(counts[status] / scoped.length) * 100}%` }} />
+              {COMPLETION.map((status) => {
+                if (!counts[status.id] || scoped.length === 0) return null
+                return <div key={status.id} className={status.dot} style={{ width: `${(counts[status.id] / scoped.length) * 100}%` }} />
               })}
             </div>
             <ul className="mt-4 space-y-2">
-              {STATUS_ORDER.map((status) => (
-                <li key={status} className="flex items-center justify-between text-[13px]">
+              {COMPLETION.map((status) => (
+                <li key={status.id} className="flex items-center justify-between text-[13px]">
                   <span className="flex items-center gap-2 text-[#222]">
-                    <span className={cn("size-2 rounded-full", STATUS_META[status].dot)} />
-                    {STATUS_META[status].label}
+                    <span className={cn("size-2 rounded-full", status.dot)} />
+                    {status.label}
                   </span>
-                  <span className="text-[#717171]">{counts[status]}</span>
+                  <span className="text-[#717171]">{counts[status.id]}</span>
                 </li>
               ))}
             </ul>
@@ -268,12 +276,6 @@ function streakLine(streak: number, daysHit: number, weekWon: boolean, ready: bo
   const left = WEEK_GOAL - daysHit
   if (streak === 0) return `${daysHit} of ${WEEK_GOAL} days so far. ${left} more ${left === 1 ? "day" : "days"} starts the streak.`
   return `${streak} week${streak === 1 ? "" : "s"} so far. ${left} more ${left === 1 ? "day" : "days"} this week keeps it.`
-}
-
-function ClearToday() {
-  return (
-    <li className="py-6 text-[14px] text-[#717171]">No reviews waiting today.</li>
-  )
 }
 
 function reviewDays(userId: string, reviews: Review[], feedback: Feedback[], zone: string) {

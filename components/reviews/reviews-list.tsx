@@ -6,7 +6,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import { Plus } from "lucide-react"
-import { AvatarStack, NativeSelect, PageHeader, pageWrap } from "@/components/common"
+import { AvatarStack, EmptyState, NativeSelect, PageHeader, pageWrap } from "@/components/common"
 import { buttonVariants } from "@/components/ui/button"
 import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
 import { formatDay } from "@/lib/format"
@@ -43,7 +43,6 @@ export function ReviewsList() {
     .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title))
 
   const shown = filtered.filter((review) => bucket === "all" || reviewBucket(user.id, review) === bucket)
-  const narrowed = Boolean(project !== "all" || listStatus !== "all" || bucket !== "all")
 
   return (
     <div className={pageWrap()}>
@@ -89,7 +88,9 @@ export function ReviewsList() {
           </div>
       </div>
 
-      {view === "board" ? (
+      {shown.length === 0 ? (
+        <EmptyState />
+      ) : view === "board" ? (
         <ReviewBoard
           reviews={shown.filter((review) => review.lifecycle !== "draft" && review.lifecycle !== "archived").filter((review) => {
             if (listStatus === "all") return true
@@ -107,7 +108,6 @@ export function ReviewsList() {
         reviews={shown}
         people={people}
         feedback={feedback}
-        empty={listEmpty(bucket, narrowed)}
       />
       )}
     </div>
@@ -118,18 +118,16 @@ function ReviewGroup({
   reviews,
   people,
   feedback,
-  empty,
 }: {
   reviews: Review[]
   people: Map<string, User>
   feedback: Feedback[]
-  empty: string
 }) {
   const router = useRouter()
   return (
     <section className="mt-4">
       {reviews.length === 0 ? (
-        <p className="mt-4 text-[14px] text-[#717171]">{empty}</p>
+        <EmptyState />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-[#EBEBEB] bg-white">
           <table className="w-full min-w-[860px] border-collapse text-left text-[13px]">
@@ -195,12 +193,6 @@ function ReviewGroup({
       )}
     </section>
   )
-}
-
-function listEmpty(bucket: "all" | "invited" | "sent", narrowed: boolean) {
-  if (bucket === "sent") return narrowed ? "None of the reviews you sent match these filters." : "You have not sent a design yet."
-  if (bucket === "invited") return narrowed ? "No invitation matches these filters." : "Nobody has invited you to a review yet."
-  return narrowed ? "No review matches these filters." : "No reviews yet."
 }
 
 function Filter({

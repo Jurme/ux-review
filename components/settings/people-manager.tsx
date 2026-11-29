@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
-import { Avatar, ConfirmDialog, RowMenu } from "@/components/common"
+import { Avatar, ConfirmDialog, EmptyState, RowMenu } from "@/components/common"
 import { SettingsSection } from "@/components/settings/section"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -78,7 +78,7 @@ export function PeopleManager() {
       ) : null}
     >
       {shown.length === 0 ? (
-        <p className="px-4 py-8 text-[14px] text-[#717171]">No signed-in reviewers yet. People appear here after they sign in.</p>
+        <EmptyState />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-[14px]">

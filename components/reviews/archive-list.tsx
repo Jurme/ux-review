@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { ConfirmDialog, PageHeader, RowMenu, pageWrap } from "@/components/common"
+import { ConfirmDialog, EmptyState, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { formatDay } from "@/lib/format"
 import { deleteReview, sweepBoard, useWorkspace } from "@/lib/store"
 import type { Review } from "@/lib/types"
@@ -44,7 +44,7 @@ export function ArchiveList() {
       />
 
       {archived.length === 0 ? (
-        <p className="mt-8 text-[14px] text-[#717171]">Nothing has been archived yet.</p>
+        <EmptyState />
       ) : (
         <ul className="mt-6 divide-y divide-[#EBEBEB]">
           {archived.map((review) => {
