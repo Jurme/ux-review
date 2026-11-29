@@ -31,7 +31,12 @@ function csrfToken() {
   return csrfPromise
 }
 
-async function postCredentials(email: string, password: string, token: string) {
+function safeNext(value: string | null) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard"
+  return value
+}
+
+async function postCredentials(email: string, password: string, token: string, callbackUrl: string) {
   const response = await fetch("/api/auth/callback/credentials", {
     method: "POST",
     headers: {
@@ -42,7 +47,7 @@ async function postCredentials(email: string, password: string, token: string) {
       email,
       password,
       csrfToken: token,
-      callbackUrl: "/dashboard",
+      callbackUrl,
     }),
   })
   const body = (await response.json().catch(() => null)) as { url?: string } | null
@@ -56,10 +61,11 @@ export function LoginScreen() {
   const { gate, inviteEmail } = useWorkspace()
   const router = useRouter()
   const params = useSearchParams()
-  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in")
+  const invitedEmail = params.get("email")?.trim().toLowerCase() ?? ""
+  const [mode, setMode] = useState<"sign-in" | "sign-up">(params.get("mode") === "sign-up" ? "sign-up" : "sign-in")
   const [name, setName] = useState("")
   const storedEmail = useSyncExternalStore(subscribeEmail, rememberedEmail, () => "")
-  const [email, setEmail] = useState<string | null>(null)
+  const [email, setEmail] = useState<string | null>(invitedEmail || null)
   const emailValue = email ?? storedEmail
   const [password, setPassword] = useState("")
   const [pending, setPending] = useState(false)
@@ -71,12 +77,13 @@ export function LoginScreen() {
   }, [router])
 
   const error = params.get("error")
+  const nextPath = safeNext(params.get("next"))
 
   async function finishSignIn() {
     try {
       const token = await csrfToken()
       csrfPromise = null
-      const outcome = await postCredentials(emailValue, password, token)
+      const outcome = await postCredentials(emailValue, password, token, nextPath)
       if (outcome !== "ok") {
         void csrfToken().catch(() => undefined)
         return outcome
@@ -87,7 +94,7 @@ export function LoginScreen() {
     }
     const warmed = openFromCache(emailValue)
     void refreshWorkspace({ quiet: warmed })
-    router.replace("/dashboard")
+    router.replace(nextPath)
     return "ok" as const
   }
 

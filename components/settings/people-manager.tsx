@@ -31,7 +31,7 @@ export function PeopleManager() {
   }, [adding, pending])
   if (!user) return null
 
-  const shown = users.filter((person) => person.accountStatus === "active")
+  const shown = users.filter((person) => person.accountStatus === "active" || person.accountStatus === "invited")
 
   async function addPerson() {
     setPending(true)
@@ -69,7 +69,7 @@ export function PeopleManager() {
     <>
     <SettingsSection
       title="People"
-      description="People who have signed in. Open a name to see their level."
+      description="Invite someone by email. They get a link to sign in."
       action={user.role === "admin" ? (
         <Button type="button" onClick={() => setAdding(true)}>
           <Plus />
@@ -109,7 +109,7 @@ export function PeopleManager() {
                     <td className="px-4 py-3">{person.role === "admin" ? "Admin" : "Reviewer"}</td>
                     <td className="px-4 py-3">{sent.length}</td>
                     <td className="px-4 py-3 text-[13px] text-[#717171]">
-                      {sent.length === 0 ? "—" : `${counts.pending} pending · ${counts.in_progress} in progress · ${counts.completed} completed`}
+                      {person.accountStatus === "invited" ? "Waiting to sign in" : sent.length === 0 ? "—" : `${counts.pending} pending · ${counts.in_progress} in progress · ${counts.completed} completed`}
                     </td>
                     {user.role === "admin" ? (
                       <td className="px-4 py-3 text-right">
@@ -117,6 +117,9 @@ export function PeopleManager() {
                           <RowMenu
                             label={`Actions for ${person.name}`}
                             items={[
+                              ...(person.accountStatus === "invited"
+                                ? [{ label: "Resend invite", onClick: () => { void inviteMember({ name: person.name, email: person.email }).then((result) => { if (result.message) { if (result.ok) toast.success(result.message); else toast.error(result.message) } }) } }]
+                                : []),
                               {
                                 label: person.role === "admin" ? "Make reviewer" : "Make admin",
                                 onClick: () => {
@@ -156,7 +159,7 @@ export function PeopleManager() {
             }}
           >
             <h2 id="add-person-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Add someone</h2>
-            <p className="mt-2 text-[14px] leading-6 text-[#717171]">Use the email of someone who has already signed in.</p>
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">They’ll get an email with a link to sign in.</p>
             <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" aria-label="Email" className="mt-5" autoFocus />
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={closeAdd}>Cancel</Button>

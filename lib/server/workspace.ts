@@ -2,6 +2,7 @@ import { auth } from "@/auth"
 import { bindSession, emptyWorkspace, isState, type Profile } from "@/lib/access"
 import { findCredential } from "@/lib/credentials"
 import { sql } from "@/lib/db"
+import { sendInvite, signInLink } from "@/lib/mail"
 import * as mutations from "@/lib/mutations"
 import type { AppState, Mutation } from "@/lib/types"
 
@@ -121,30 +122,60 @@ export function isAction(value: unknown): value is ActionName {
   return typeof value === "string" && value in actions
 }
 
-export async function mutateWorkspace(profile: Profile, action: ActionName, args: unknown[], expected: number) {
+export async function mutateWorkspace(profile: Profile, action: ActionName, args: unknown[], expected: number, origin: string) {
   const opened = await openWorkspace(profile)
   if (!opened.ok) return opened
   if (opened.revision !== expected) return { ok: false as const, error: "conflict" as const }
   let nextArgs = args
   if (action === "inviteMember") {
-    const input = (args[0] ?? {}) as { email?: unknown }
+    const input = (args[0] ?? {}) as { name?: unknown; email?: unknown }
     const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : ""
     const account = email ? await findCredential(email) : null
-    if (!account) {
-      return {
-        ok: false as const,
-        error: "rejected" as const,
-        message: "Only people who have signed in can be added. Ask them to create an account first.",
-        state: opened.state,
-        revision: opened.revision,
-      }
-    }
-    nextArgs = [{ name: account.name, email: account.email }]
+    nextArgs = [{ name: account?.name || (typeof input.name === "string" ? input.name : ""), email }]
   }
   const run = actions[action] as (state: AppState, ...rest: unknown[]) => Mutation | Promise<Mutation>
   const result = await run(opened.state, ...nextArgs)
   if (!result.ok) return { ok: false as const, error: "rejected" as const, message: result.message, state: opened.state, revision: opened.revision }
   const revision = await updateRow(result.state, opened.revision)
   if (!revision) return { ok: false as const, error: "conflict" as const }
-  return { ok: true as const, message: result.message, id: result.id, state: result.state, revision }
+  const note = await deliverInvites(opened.state, result.state, action, result.id, origin, profile.name)
+  return { ok: true as const, message: note ? `${result.message} ${note}` : result.message, id: result.id, state: result.state, revision }
+}
+
+async function deliverInvites(before: AppState, after: AppState, action: ActionName, id: string | undefined, origin: string, senderName: string) {
+  const targets: { email: string; name: string; reviewTitle?: string; next?: string }[] = []
+  if (action === "inviteMember" && id) {
+    const person = after.users.find((user) => user.id === id)
+    if (person?.accountStatus === "invited") targets.push({ email: person.email, name: person.name })
+  }
+  if ((action === "saveReview" || action === "publishReview") && id) {
+    const review = after.reviews.find((item) => item.id === id)
+    const previous = before.reviews.find((item) => item.id === id)
+    if (review && review.lifecycle !== "draft") {
+      const already = new Set(previous && previous.lifecycle !== "draft" ? previous.reviewers.map((item) => item.userId) : [])
+      for (const reviewer of review.reviewers) {
+        if (already.has(reviewer.userId)) continue
+        const person = after.users.find((user) => user.id === reviewer.userId)
+        if (!person) continue
+        targets.push({ email: person.email, name: person.name, reviewTitle: review.title, next: `/reviews/${review.id}` })
+      }
+    }
+  }
+  if (targets.length === 0) return ""
+  const results = []
+  for (const target of targets) {
+    const account = await findCredential(target.email)
+    results.push(await sendInvite({
+      to: target.email,
+      recipientName: target.name,
+      senderName,
+      workspaceName: after.workspace.name,
+      reviewTitle: target.reviewTitle,
+      link: signInLink(origin, target.email, account ? "sign-in" : "sign-up", target.next),
+    }))
+  }
+  if (results.every((item) => item === "sent")) return "A sign-in link was emailed."
+  if (results.every((item) => item === "unconfigured")) return "The sign-in email isn’t set up yet."
+  if (results.some((item) => item === "limited")) return "Too many emails were sent just now. Try again later."
+  return "The sign-in email did not send."
 }

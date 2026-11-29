@@ -119,9 +119,6 @@ function reviewersFrom(
     const member = state.users.find((user) => user.id === reviewer.userId)
     if (!member) return "One of the reviewers is no longer in the workspace."
     const previous = existing?.reviewers.find((item) => item.userId === reviewer.userId)
-    if (member.accountStatus !== "active" && !previous) {
-      return "Only people who have signed in can be added as reviewers."
-    }
     seen.add(reviewer.userId)
     reviewers.push({
       userId: reviewer.userId,
@@ -718,11 +715,14 @@ export function deleteTemplate(state: AppState, id: string): Mutation {
 }
 
 export function inviteMember(state: AppState, input: { name: string; email: string }): Mutation {
-  if (!actor(state)) return same(state, "Sign in to invite someone.")
+  const actorUser = actor(state)
+  if (!actorUser) return same(state, "Sign in to invite someone.")
+  if (actorUser.role !== "admin") return same(state, "Only an admin can invite someone.")
   const email = clip(input.email, 120).toLowerCase()
   if (!isEmail(email)) return same(state, "Enter a valid email address.")
   const existing = state.users.find((user) => user.email.toLowerCase() === email)
-  if (existing) return done(state, `${existing.name} is already in the workspace.`, existing.id)
+  if (existing && existing.accountStatus !== "invited") return done(state, `${existing.name} is already in the workspace.`, existing.id)
+  if (existing) return done(state, `${existing.name} is already invited.`, existing.id)
   const local = email.split("@")[0] ?? "Reviewer"
   const fallback = local.charAt(0).toUpperCase() + local.slice(1)
   const user = {
@@ -731,12 +731,12 @@ export function inviteMember(state: AppState, input: { name: string; email: stri
     email,
     role: "member" as const,
     title: "",
-    accountStatus: "active" as const,
+    accountStatus: "invited" as const,
     theme: "light" as const,
   }
   return done(
     { ...state, users: [...state.users, user] },
-    `${user.name} is in the workspace.`,
+    `${user.name} was added.`,
     user.id,
   )
 }
