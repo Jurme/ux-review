@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeft, ExternalLink, Pencil } from "lucide-react"
-import { Avatar, EmptyState, NativeSelect, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
+import { Avatar, EmptyState, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
 import { REQUIRED_REVIEWS, assignedReviewers, isManager, phaseOf, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
@@ -14,14 +14,11 @@ import {
   remindReviewer,
   respondToFeedback,
   saveFeedback,
-  setFeedbackStatus,
   setLifecycle,
   useWorkspace,
 } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import type { Feedback, FeedbackStatus, Severity } from "@/lib/types"
-
-const STATUSES: Exclude<FeedbackStatus, "draft">[] = ["open", "acknowledged", "resolved"]
+import type { Feedback, Severity } from "@/lib/types"
 
 export function ReviewWorkspace({ id }: { id: string }) {
   const router = useRouter()
@@ -122,7 +119,6 @@ export function ReviewWorkspace({ id }: { id: string }) {
               <Note
                 key={item.id}
                 item={item}
-                manager={manager}
                 canEdit={review.lifecycle === "open" && item.authorId === user.id && !ownsDesign}
                 canComment={review.lifecycle === "open" && ownsDesign}
                 criteriaName={criteria.find((entry) => entry.id === item.criterionId)?.name ?? "Criterion"}
@@ -193,7 +189,6 @@ const linkPill = "inline-flex h-7 items-center gap-1 rounded-full border border-
 
 function Note({
   item,
-  manager,
   canEdit,
   canComment,
   criteriaName,
@@ -201,7 +196,6 @@ function Note({
   criteria,
 }: {
   item: Feedback
-  manager: boolean
   canEdit: boolean
   canComment: boolean
   criteriaName: string
@@ -247,7 +241,7 @@ function Note({
   }
 
   return (
-    <li className="border-b border-[#EFEFEF] py-6">
+    <li className="group/note border-b border-[#EFEFEF] py-6">
       {editing ? (
         <div>
           <p className="field-label mt-0">Criterion</p>
@@ -284,31 +278,19 @@ function Note({
               <p className="text-[18px] font-semibold leading-6">{item.observation}</p>
               <p className="mt-1 text-[13px] text-[#717171]">{author} · {criteriaName}</p>
             </div>
-            <span className="flex shrink-0 items-center gap-1">
-          {!editing && manager && item.status !== "draft" ? (
-            <NativeSelect
-              compact
-              className="min-w-[140px]"
-              aria-label="Feedback status"
-              value={item.status}
-              onChange={(event) => {
-                void setFeedbackStatus(item.id, event.target.value as Exclude<FeedbackStatus, "draft">).then((result) => {
-                  if (!result.ok) toast.error(result.message)
-                })
-              }}
-            >
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>
-              ))}
-            </NativeSelect>
-          ) : null}
-          {!editing && !manager ? <span className="text-[12px] capitalize text-[#717171]">{item.status}</span> : null}
-          {canEdit && !editing ? (
-            <button type="button" className={cn("grid size-8 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Edit feedback" onClick={startEdit}>
-              <Pencil className="size-4" />
-            </button>
-          ) : null}
-            </span>
+            {canEdit ? (
+              <button
+                type="button"
+                className={cn(
+                  "grid size-8 shrink-0 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7] focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/note:opacity-100",
+                  tap,
+                )}
+                aria-label="Edit feedback"
+                onClick={startEdit}
+              >
+                <Pencil className="size-4" />
+              </button>
+            ) : null}
           </div>
           {item.recommendation ? <p className="mt-3 max-w-[68ch] text-[14px] leading-6 text-[#3C3C3C]">{item.recommendation}</p> : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
