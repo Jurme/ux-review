@@ -2,8 +2,10 @@
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import { Pencil } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar, pageWrap } from "@/components/common"
+import { Button } from "@/components/ui/button"
 import { FACE_COLORS, FACE_IDS, Face } from "@/components/profile/faces"
 import { levelFor, LEVELS, peerReviewIds, rankPeople } from "@/lib/progress"
 import { updateProfile, useWorkspace } from "@/lib/store"
@@ -15,6 +17,7 @@ export function ProfileView({ personId }: { personId: string }) {
   const person = users.find((item) => item.id === personId)
   const [avatar, setAvatar] = useState<string | null>(null)
   const [color, setColor] = useState<string | null>(null)
+  const [lookOpen, setLookOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [now, setNow] = useState<number | null>(null)
   useEffect(() => {
@@ -39,18 +42,40 @@ export function ProfileView({ personId }: { personId: string }) {
   const tone = color ?? profile.avatarColor ?? FACE_COLORS[0]
   const board = now === null ? [] : rankPeople(users, reviews, feedback, now).filter((row) => row.week > 0).slice(0, 8)
 
+  function closeLook() {
+    setAvatar(null)
+    setColor(null)
+    setLookOpen(false)
+  }
+
   async function saveLook() {
     setSaving(true)
     const result = await updateProfile({ name: profile.name, title: profile.title, avatar: face, avatarColor: tone })
     setSaving(false)
-    if (result.ok) toast.success("Look saved.")
-    else toast.error(result.message || "Could not save that look.")
+    if (result.ok) {
+      toast.success("Look saved.")
+      setAvatar(null)
+      setColor(null)
+      setLookOpen(false)
+    } else toast.error(result.message || "Could not save that look.")
   }
 
   return (
     <div className={pageWrap()}>
       <div className="flex flex-wrap items-center gap-4">
-        <Avatar user={{ ...profile, avatar: face, avatarColor: tone }} size={72} />
+        <div className="relative">
+          <Avatar user={{ ...profile, avatar: face, avatarColor: tone }} size={72} />
+          {mine ? (
+            <button
+              type="button"
+              aria-label="Edit avatar"
+              className={cn("absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border border-[#EBEBEB] bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]", tap)}
+              onClick={() => setLookOpen(true)}
+            >
+              <Pencil className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
         <div>
           <p className="text-[13px] text-[#717171]">Level {progress.level} · {progress.title}</p>
           <h1 className="text-[28px] font-semibold tracking-tight text-[#222]">{profile.name}</h1>
@@ -82,7 +107,7 @@ export function ProfileView({ personId }: { personId: string }) {
         </ol>
       </section>
 
-      <section className="mt-10 grid gap-10 lg:grid-cols-2">
+      <section className="mt-10">
         <div>
           <h2 className="text-[18px] font-semibold tracking-tight">This week</h2>
           <p className="mt-1 text-[13px] text-[#717171]">Peer reviews finished in the last 7 days.</p>
@@ -103,29 +128,35 @@ export function ProfileView({ personId }: { personId: string }) {
             </ol>
           )}
         </div>
-
-        {mine ? (
-          <div>
-            <h2 className="text-[18px] font-semibold tracking-tight">Your look</h2>
-            <p className="mt-1 text-[13px] text-[#717171]">Pick a face and a color. It shows wherever your name does.</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+      </section>
+      {lookOpen ? (
+        <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
+          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={closeLook} />
+          <div role="dialog" aria-modal="true" aria-labelledby="look-title" className="relative w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
+            <h2 id="look-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Change avatar</h2>
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">Pick a face and a color. It shows wherever your name does.</p>
+            <div className="mt-5 flex justify-center">
+              <Face id={face} color={tone} size={72} />
+            </div>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
               {FACE_IDS.map((id) => (
                 <button key={id} type="button" aria-label={id} className={cn("rounded-full p-0.5", face === id ? "ring-2 ring-[#222]" : "", tap)} onClick={() => setAvatar(id)}>
                   <Face id={id} color={tone} size={44} />
                 </button>
               ))}
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
               {FACE_COLORS.map((item) => (
                 <button key={item} type="button" aria-label={item} className={cn("size-7 rounded-full", tone === item ? "ring-2 ring-[#222] ring-offset-2" : "", tap)} style={{ background: item }} onClick={() => setColor(item)} />
               ))}
             </div>
-            <button type="button" className={cn("btn btn-primary mt-4", tap)} disabled={saving} onClick={() => void saveLook()}>
-              {saving ? "Saving…" : "Save look"}
-            </button>
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={closeLook}>Cancel</Button>
+              <Button type="button" disabled={saving} onClick={() => void saveLook()}>{saving ? "Saving…" : "Save"}</Button>
+            </div>
           </div>
-        ) : null}
-      </section>
+        </div>
+      ) : null}
     </div>
   )
 }

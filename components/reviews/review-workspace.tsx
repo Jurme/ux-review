@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeft, ExternalLink, Link2, Pencil } from "lucide-react"
-import { Avatar, PhasePill, SeverityPill, pageWrap } from "@/components/common"
+import { Avatar, NativeSelect, PhasePill, SeverityPill, pageWrap } from "@/components/common"
 import { assignedReviewers, isManager, phaseOf, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
@@ -281,8 +281,9 @@ function Note({
             </div>
             <span className="flex shrink-0 items-center gap-1">
           {!editing && manager && item.status !== "draft" ? (
-            <select
-              className="h-8 rounded-full border border-[#E6E6E6] bg-white pl-3 text-[13px]"
+            <NativeSelect
+              compact
+              className="min-w-[140px]"
               aria-label="Feedback status"
               value={item.status}
               onChange={(event) => {
@@ -294,7 +295,7 @@ function Note({
               {STATUSES.map((status) => (
                 <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>
               ))}
-            </select>
+            </NativeSelect>
           ) : null}
           {!editing && !manager ? <span className="text-[12px] capitalize text-[#717171]">{item.status}</span> : null}
           {canEdit && !editing ? (

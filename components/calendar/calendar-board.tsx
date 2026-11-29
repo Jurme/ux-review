@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 import { toast } from "sonner"
-import { EmptyState, PageHeader, pageWrap } from "@/components/common"
+import { EmptyState, NativeSelect, PageHeader, pageWrap } from "@/components/common"
 import { buttonVariants } from "@/components/ui/button"
 import { SendDesignLink } from "@/components/reviews/create-review"
 import { ReviewRoleToggle, type ReviewBucket } from "@/components/reviews/role-toggle"
@@ -193,15 +193,12 @@ function Filter({
   options: { value: string; label: string }[]
 }) {
   return (
-    <label className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#EBEBEB] bg-white px-3 text-[13px]">
-      <span className="text-[#717171]">{label}</span>
-      <select className="bg-transparent outline-none" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label}>
-        <option value="all">All</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
-    </label>
+    <NativeSelect compact prefix={label} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="min-w-[200px]">
+      <option value="all">All</option>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>{option.label}</option>
+      ))}
+    </NativeSelect>
   )
 }
 

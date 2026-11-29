@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Plus, X } from "lucide-react"
 import { toast } from "sonner"
-import { Avatar, Spinner } from "@/components/common"
+import { Avatar, NativeSelect, Spinner } from "@/components/common"
 import { DEFAULT_REMINDER_MINUTES, REMINDER_OPTIONS } from "@/lib/constants"
 import { dateInTimeZone, formatDay } from "@/lib/format"
 import { tap } from "@/lib/presentation"
@@ -151,12 +151,12 @@ function SendForm() {
       </p>
       <form className="mt-6" autoComplete="off" onSubmit={(event) => event.preventDefault()}>
         <label className="mt-1 block text-[13px] font-semibold">Project</label>
-        <select className="field" name="ux-review-project" autoComplete="off" value={project} onChange={(event) => setProject(event.target.value)}>
+        <NativeSelect className="mt-1" name="ux-review-project" aria-label="Project" value={project} onChange={(event) => setProject(event.target.value)}>
           <option value="">Choose a project</option>
           {projects.map((item) => (
-            <option key={item}>{item}</option>
+            <option key={item} value={item}>{item}</option>
           ))}
-        </select>
+        </NativeSelect>
         {projects.length === 0 ? (
           <p className="mt-2 text-[13px] text-[#717171]">
             Add a project in <Link href="/settings?tab=projects" className="font-medium text-[#222] underline">Settings</Link> before sending.
@@ -196,11 +196,11 @@ function SendForm() {
           ))}
         </div>
         <label className="field-label">Remind reviewers</label>
-        <select className="field" value={reminder} onChange={(event) => setReminder(Number(event.target.value))}>
+        <NativeSelect className="mt-1" aria-label="Remind reviewers" value={String(reminder)} onChange={(event) => setReminder(Number(event.target.value))}>
           {REMINDER_OPTIONS.map((item) => (
             <option key={item.value} value={item.value}>{item.label}</option>
           ))}
-        </select>
+        </NativeSelect>
         <label className="field-label">Reviewers</label>
         <p className="text-[13px] text-[#717171]">Everyone who has signed in is included. Remove anyone who should sit this one out, then add them back from the field.</p>
         {signedIn.length === 0 ? (

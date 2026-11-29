@@ -2,12 +2,11 @@
 
 import { SendDesignLink } from "@/components/reviews/create-review"
 import { ReviewBoard } from "@/components/reviews/review-board"
-import { ReviewRoleToggle, type ReviewBucket } from "@/components/reviews/role-toggle"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
-import { AvatarStack, PageHeader, pageWrap } from "@/components/common"
+import { AvatarStack, NativeSelect, PageHeader, pageWrap } from "@/components/common"
 import { buttonVariants } from "@/components/ui/button"
 import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
 import { addDaysISO, dateInTimeZone, formatDay, formatWeekday, parseISODate } from "@/lib/format"
@@ -27,11 +26,11 @@ export function ReviewsList() {
   const { user, users, reviews, feedback, workspace } = useWorkspace()
   const [listStatus, setListStatus] = useState<ReviewListStatus | "all">("all")
   const [project, setProject] = useState("all")
-  const [bucket, setBucket] = useState<ReviewBucket>("invited")
+  const [bucket, setBucket] = useState<"all" | "invited" | "sent">("all")
   const [day, setDay] = useState<string | null>(null)
   const [today, setToday] = useState<string | null>(null)
   const [allDays, setAllDays] = useState(false)
-  const [view, setView] = useState<"list" | "board">("list")
+  const [view, setView] = useState<"list" | "board">("board")
   const zone = workspace?.timezone
   useEffect(() => {
     void sweepBoard()
@@ -59,10 +58,8 @@ export function ReviewsList() {
     .filter((review) => view === "board" || allDays || (day !== null && review.deadline === day))
     .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title))
 
-  const sent = filtered.filter((review) => reviewBucket(user.id, review) === "sent")
-  const invited = filtered.filter((review) => reviewBucket(user.id, review) === "invited")
-  const shown = bucket === "sent" ? sent : invited
-  const narrowed = Boolean(project !== "all" || listStatus !== "all" || !allDays)
+  const shown = filtered.filter((review) => bucket === "all" || reviewBucket(user.id, review) === bucket)
+  const narrowed = Boolean(project !== "all" || listStatus !== "all" || bucket !== "all" || !allDays)
   const dayLabel = !day || !today || day === today ? (day ? `Today, ${formatDay(day)}` : "Today") : formatWeekday(parseISODate(day))
 
   return (
@@ -70,7 +67,7 @@ export function ReviewsList() {
       <PageHeader
         eyebrow="Workspace"
         title="All reviews"
-        description="Opens on reviews due today. Switch between designs you sent and designs you were invited to review."
+        description="The board is the default. Switch to the list for one day at a time, and filter by review type, project, and status."
         action={
           <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>
             <Plus />
@@ -79,10 +76,9 @@ export function ReviewsList() {
         }
       />
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <ReviewRoleToggle value={bucket} onChange={setBucket} sent={sent.length} invited={invited.length} />
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
         <div className="flex rounded-full bg-[#F7F7F7] p-1">
-          {(["list", "board"] as const).map((item) => (
+          {(["board", "list"] as const).map((item) => (
             <button
               key={item}
               type="button"
@@ -142,6 +138,15 @@ export function ReviewsList() {
           <span className="px-1 text-[14px] font-medium">{allDays ? "All days" : dayLabel}</span>
           </>
           ) : null}
+          <Filter
+            label="Type"
+            value={bucket}
+            onChange={(value) => setBucket(value as "all" | "invited" | "sent")}
+            options={[
+              { value: "invited", label: "Invited to review" },
+              { value: "sent", label: "Sent for review" },
+            ]}
+          />
           <Filter label="Project" value={project} onChange={setProject} options={projects.map((item) => ({ value: item, label: item }))} />
           <Filter
             label="Status"
@@ -169,7 +174,7 @@ export function ReviewsList() {
         reviews={shown}
         people={people}
         feedback={feedback}
-        empty={waitingForDay ? "" : bucket === "sent" ? sentEmpty(narrowed, showingToday, allDays) : invitedEmpty(narrowed, showingToday, allDays)}
+        empty={waitingForDay ? "" : listEmpty(bucket, narrowed, showingToday, allDays)}
       />
       )}
     </div>
@@ -259,18 +264,23 @@ function ReviewGroup({
   )
 }
 
-function sentEmpty(narrowed: boolean, showingToday: boolean, allDays: boolean) {
-  if (showingToday) return "Nothing you sent is due today."
-  if (!allDays) return "Nothing you sent is due on this day."
-  if (narrowed) return "None of the reviews you sent match these filters."
-  return "You have not sent a design yet."
-}
-
-function invitedEmpty(narrowed: boolean, showingToday: boolean, allDays: boolean) {
-  if (showingToday) return "Nobody invited you to a review due today."
-  if (!allDays) return "Nobody invited you to a review due on this day."
-  if (narrowed) return "No invitation matches these filters."
-  return "Nobody has invited you to a review yet."
+function listEmpty(bucket: "all" | "invited" | "sent", narrowed: boolean, showingToday: boolean, allDays: boolean) {
+  if (bucket === "sent") {
+    if (showingToday) return "Nothing you sent is due today."
+    if (!allDays) return "Nothing you sent is due on this day."
+    if (narrowed) return "None of the reviews you sent match these filters."
+    return "You have not sent a design yet."
+  }
+  if (bucket === "invited") {
+    if (showingToday) return "Nobody invited you to a review due today."
+    if (!allDays) return "Nobody invited you to a review due on this day."
+    if (narrowed) return "No invitation matches these filters."
+    return "Nobody has invited you to a review yet."
+  }
+  if (showingToday) return "Nothing is due today."
+  if (!allDays) return "Nothing is due on this day."
+  if (narrowed) return "No review matches these filters."
+  return "No reviews yet."
 }
 
 function Filter({
@@ -285,15 +295,12 @@ function Filter({
   options: { value: string; label: string }[]
 }) {
   return (
-    <label className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#EBEBEB] bg-white px-3 text-[13px]">
-      <span className="text-[#717171]">{label}</span>
-      <select className="bg-transparent outline-none" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label}>
-        <option value="all">All</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
-    </label>
+    <NativeSelect compact prefix={label} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="min-w-[200px]">
+      <option value="all">All</option>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>{option.label}</option>
+      ))}
+    </NativeSelect>
   )
 }
 

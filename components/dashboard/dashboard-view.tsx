@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { SendDesignLink } from "@/components/reviews/create-review"
-import { ReviewRoleToggle, type ReviewBucket } from "@/components/reviews/role-toggle"
 import { Plus } from "lucide-react"
 import { PageHeader, pageWrap } from "@/components/common"
 import { ReviewSummary } from "@/components/reviews/review-summary"
@@ -22,7 +21,6 @@ const STATUS_META: Record<ReviewListStatus, { label: string; dot: string }> = {
 
 export function DashboardView() {
   const { user, users, reviews, feedback, activities, workspace, criteria } = useWorkspace()
-  const [bucket, setBucket] = useState<ReviewBucket>("invited")
   const [today, setToday] = useState<string | null>(null)
   const zone = workspace?.timezone
   useEffect(() => {
@@ -35,9 +33,7 @@ export function DashboardView() {
   const visible = reviews.filter((review) => canSeeReview(user, review) && review.lifecycle !== "draft" && review.lifecycle !== "archived")
   const dueToday = (review: { deadline: string }) => today !== null && review.deadline === today
   const stillOpen = (review: { id: string; ownerId: string }) => reviewListStatus(review.id, feedback, review.ownerId) !== "completed"
-  const sentCount = visible.filter((review) => reviewBucket(user.id, review) === "sent" && dueToday(review) && stillOpen(review)).length
-  const invitedCount = visible.filter((review) => reviewBucket(user.id, review) === "invited" && dueToday(review) && stillOpen(review)).length
-  const scoped = visible.filter((review) => reviewBucket(user.id, review) === bucket)
+  const scoped = visible.filter((review) => reviewBucket(user.id, review) === "invited")
   const coming = scoped
     .filter((review) => dueToday(review) && stillOpen(review))
     .sort((a, b) => a.title.localeCompare(b.title))
@@ -58,11 +54,7 @@ export function DashboardView() {
         }
       />
 
-      <div className="mt-6">
-        <ReviewRoleToggle value={bucket} onChange={setBucket} sent={sentCount} invited={invitedCount} />
-      </div>
-
-      {scoped.length === 0 && visible.length === 0 ? (
+      {visible.length === 0 ? (
         <section className="mt-8 rounded-2xl border border-[#EBEBEB] p-5">
           <h2 className="text-[16px] font-semibold">Set up this workspace</h2>
           <p className="mt-1 text-[14px] text-[#717171]">
@@ -94,7 +86,7 @@ export function DashboardView() {
               All reviews
             </Link>
           </div>
-          <p className="mt-1 text-[13px] text-[#717171]">{bucket === "sent" ? "Designs you sent that are due today." : "Reviews you were invited to that are due today."}</p>
+          <p className="mt-1 text-[13px] text-[#717171]">Reviews you were invited to that are due today.</p>
           <ul className="mt-1 divide-y divide-[var(--border)]">
             {today !== null && coming.length === 0 ? (
               <ClearToday />
@@ -150,7 +142,7 @@ export function DashboardView() {
           <section>
             <h2 className="text-[18px] font-semibold tracking-tight">Completion</h2>
             <p className="mt-1 text-[13px] text-[#717171]">
-              {scoped.length} review{scoped.length === 1 ? "" : "s"}. Pending until someone responds. In progress after the first response. Completed after three.
+              {scoped.length} invited review{scoped.length === 1 ? "" : "s"}. Pending until someone responds. In progress after the first response. Completed after three.
             </p>
             <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-[#F7F7F7]">
               {STATUS_ORDER.map((status) => {

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
-import { Avatar, ConfirmDialog, EmptyState, PageHeader, pageWrap } from "@/components/common"
+import { Avatar, ConfirmDialog, EmptyState, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { Input } from "@/components/ui/input"
 import { reviewListStatus } from "@/lib/domain"
 import { tap } from "@/lib/presentation"
@@ -13,18 +13,13 @@ import type { Role } from "@/lib/types"
 
 export function ReviewerDirectory() {
   const { user, users, reviews, feedback } = useWorkspace()
-  const [query, setQuery] = useState("")
   const [email, setEmail] = useState("")
   const [pending, setPending] = useState(false)
   const [removing, setRemoving] = useState<{ id: string; name: string; role: Role } | null>(null)
   const [busy, setBusy] = useState(false)
   if (!user) return null
 
-  const signedIn = users.filter((person) => person.accountStatus === "active")
-  const shown = signedIn.filter((person) => {
-    const haystack = `${person.name} ${person.email} ${person.title}`.toLowerCase()
-    return haystack.includes(query.trim().toLowerCase())
-  })
+  const shown = users.filter((person) => person.accountStatus === "active")
 
   async function addPerson() {
     setPending(true)
@@ -70,7 +65,6 @@ export function ReviewerDirectory() {
           </button>
         </form>
       ) : null}
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name or email" aria-label="Search reviewers" className="mt-4 max-w-md" />
       {shown.length === 0 ? (
         <div className="mt-6">
           <EmptyState title="No signed-in reviewers" body="People appear here after they sign in. You can add an email once they have an account." />
@@ -102,42 +96,31 @@ export function ReviewerDirectory() {
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-[#717171]">{person.email}</td>
-                    <td className="px-4 py-3">
-                      {user.role === "admin" ? (
-                        <select
-                          className="h-9 rounded-lg border border-[#EBEBEB] bg-white pl-2"
-                          value={person.role}
-                          aria-label={`Role for ${person.name}`}
-                          onChange={(event) => {
-                            void updateMember(person.id, { role: event.target.value as Role }).then((result) => {
-                              if (result.message) {
-                                if (result.ok) toast.success(result.message)
-                                else toast.error(result.message)
-                              }
-                            })
-                          }}
-                        >
-                          <option value="member">Reviewer</option>
-                          <option value="admin">Admin</option>
-                        </select>
-                      ) : (
-                        person.role === "admin" ? "Admin" : "Reviewer"
-                      )}
-                    </td>
+                    <td className="px-4 py-3">{person.role === "admin" ? "Admin" : "Reviewer"}</td>
                     <td className="px-4 py-3">{sent.length}</td>
                     <td className="px-4 py-3 text-[13px] text-[#717171]">
                       {sent.length === 0 ? "—" : `${counts.pending} pending · ${counts.in_progress} in progress · ${counts.completed} completed`}
                     </td>
                     {user.role === "admin" ? (
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-right">
                         {person.id !== user.id ? (
-                          <button
-                            type="button"
-                            className={cn("text-[13px] text-[#D93B3B]", tap)}
-                            onClick={() => setRemoving({ id: person.id, name: person.name, role: person.role })}
-                          >
-                            Remove
-                          </button>
+                          <RowMenu
+                            label={`Actions for ${person.name}`}
+                            items={[
+                              {
+                                label: person.role === "admin" ? "Make reviewer" : "Make admin",
+                                onClick: () => {
+                                  void updateMember(person.id, { role: person.role === "admin" ? "member" : "admin" }).then((result) => {
+                                    if (result.message) {
+                                      if (result.ok) toast.success(result.message)
+                                      else toast.error(result.message)
+                                    }
+                                  })
+                                },
+                              },
+                              { label: "Remove", destructive: true, onClick: () => setRemoving({ id: person.id, name: person.name, role: person.role }) },
+                            ]}
+                          />
                         ) : null}
                       </td>
                     ) : null}

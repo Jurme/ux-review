@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { CriteriaManager } from "@/components/criteria/criteria-manager"
-import { ConfirmDialog, Field, NativeSelect, PageHeader, pageWrap } from "@/components/common"
+import { ConfirmDialog, Field, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { REMINDER_OPTIONS, TIMEZONES } from "@/lib/constants"
@@ -109,10 +109,13 @@ export function SettingsView() {
                       <span className="font-medium">{name}</span>
                       <span className="ml-2 text-[13px] text-[#717171]">{count} review{count === 1 ? "" : "s"}</span>
                     </span>
-                    <span className="flex gap-1">
-                      <Button variant="ghost" type="button" onClick={() => { setEditing(name); setEditName(name) }}>Edit</Button>
-                      <Button variant="ghost" type="button" className="text-[#D93B3B]" onClick={() => setPendingRemove(name)}>Remove</Button>
-                    </span>
+                    <RowMenu
+                      label={`Actions for ${name}`}
+                      items={[
+                        { label: "Edit", onClick: () => { setEditing(name); setEditName(name) } },
+                        { label: "Remove", destructive: true, onClick: () => setPendingRemove(name) },
+                      ]}
+                    />
                   </li>
                 )
               })}

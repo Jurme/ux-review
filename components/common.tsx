@@ -1,6 +1,14 @@
-import { ChevronDown } from "lucide-react"
+"use client"
+
+import { ChevronDown, MoreHorizontal } from "lucide-react"
 import Link from "next/link"
-import { useEffect, type ComponentProps, type ReactNode } from "react"
+import { Children, isValidElement, useEffect, useId, useRef, useState, type ChangeEvent, type ComponentProps, type ReactNode } from "react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Face } from "@/components/profile/faces"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -193,20 +201,132 @@ export function Field({
   )
 }
 
-export function NativeSelect({ className, children, ...props }: ComponentProps<"select">) {
+function optionList(children: ReactNode) {
+  const options: { value: string; label: string }[] = []
+  Children.forEach(children, (child) => {
+    if (!isValidElement<{ value?: string; children?: ReactNode }>(child)) return
+    const value = child.props.value ?? (typeof child.props.children === "string" ? child.props.children : "")
+    const label = typeof child.props.children === "string" || typeof child.props.children === "number" ? String(child.props.children) : String(value)
+    options.push({ value: String(value), label })
+  })
+  return options
+}
+
+export function NativeSelect({
+  className,
+  children,
+  value,
+  defaultValue,
+  onChange,
+  name,
+  disabled,
+  prefix,
+  compact,
+  id,
+  "aria-label": ariaLabel,
+}: ComponentProps<"select"> & { prefix?: string; compact?: boolean }) {
+  const generatedId = useId()
+  const fieldId = id ?? generatedId
+  const options = optionList(children)
+  const controlled = value !== undefined
+  const [inner, setInner] = useState(String(defaultValue ?? ""))
+  const current = controlled ? String(value ?? "") : inner
+  const selected = options.find((option) => option.value === current)
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function onPointer(event: MouseEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false)
+    }
+    window.addEventListener("mousedown", onPointer)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("mousedown", onPointer)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [open])
+
+  function pick(next: string) {
+    if (!controlled) setInner(next)
+    onChange?.({ target: { value: next } } as ChangeEvent<HTMLSelectElement>)
+    setOpen(false)
+  }
+
   return (
-    <div className="relative">
-      <select
-        {...props}
+    <div ref={root} className={cn("relative", compact ? "w-auto" : "w-full", className)}>
+      {name ? <input type="hidden" name={name} value={current} /> : null}
+      <button
+        id={fieldId}
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((value) => !value)}
         className={cn(
-          "h-12 w-full appearance-none rounded-xl border border-[#EBEBEB] bg-white px-3.5 pr-10 text-[15px] text-[#222] outline-none focus:border-[#222]",
-          className,
+          "flex w-full items-center justify-between gap-3 rounded-xl border border-[#EBEBEB] bg-white text-left text-[#222] outline-none focus:border-[#222] disabled:opacity-60",
+          compact ? "h-10 px-3 text-[13px]" : "h-12 px-3.5 text-[15px]",
         )}
       >
-        {children}
-      </select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-[#717171]" />
+        <span className="flex min-w-0 items-center gap-2">
+          {prefix ? <span className="shrink-0 text-[#717171]">{prefix}</span> : null}
+          <span className="truncate">{selected?.label || "Choose"}</span>
+        </span>
+        <ChevronDown className={cn("size-4 shrink-0 text-[#717171] transition-transform", open && "rotate-180")} />
+      </button>
+      {open ? (
+        <ul id={`${fieldId}-list`} role="listbox" className="absolute top-full left-0 z-40 mt-1 max-h-60 min-w-full overflow-auto rounded-xl border border-[#EBEBEB] bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
+          {options.map((option) => (
+            <li key={option.value}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={option.value === current}
+                className={cn("flex w-full items-center px-3.5 py-2 text-left text-[14px] hover:bg-[#F7F7F7]", option.value === current ? "font-medium text-[#222]" : "text-[#222]")}
+                onClick={() => pick(option.value)}
+              >
+                {option.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
+  )
+}
+
+export function RowMenu({
+  label,
+  items,
+}: {
+  label: string
+  items: { label: string; onClick: () => void; destructive?: boolean; disabled?: boolean }[]
+}) {
+  if (items.length === 0) return null
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cn("grid size-8 place-items-center rounded-full text-[#717171] hover:bg-[#F7F7F7] hover:text-[#222]", tap)} aria-label={label}>
+        <MoreHorizontal className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="bottom" sideOffset={4} className="min-w-[168px] rounded-xl p-1">
+        {items.map((item) => (
+          <DropdownMenuItem
+            key={item.label}
+            disabled={item.disabled}
+            variant={item.destructive ? "destructive" : "default"}
+            className="cursor-pointer rounded-lg px-2.5 py-2 text-[13px]"
+            onClick={item.onClick}
+          >
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

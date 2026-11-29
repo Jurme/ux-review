@@ -1,9 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowDown, ArrowUp, Copy, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { toast } from "sonner"
-import { ConfirmDialog, EmptyState, Field, NativeSelect, PageHeader, pageWrap } from "@/components/common"
+import { ConfirmDialog, EmptyState, Field, NativeSelect, PageHeader, RowMenu, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -89,13 +89,16 @@ export function CriteriaManager() {
                   <span className="mt-1 block text-[14px] leading-6 text-[#717171]">{item.description}</span>
                   <span className="mt-1 block text-[12px] text-[#717171]">Used by {used} review{used === 1 ? "" : "s"}</span>
                 </button>
-                <span className="flex flex-wrap items-center gap-1">
-                  <IconButton label="Move up" disabled={index === 0} onClick={() => act(reorderCriterion(item.id, -1))}><ArrowUp className="size-4" /></IconButton>
-                  <IconButton label="Move down" disabled={index === shown.length - 1} onClick={() => act(reorderCriterion(item.id, 1))}><ArrowDown className="size-4" /></IconButton>
-                  <IconButton label="Duplicate" onClick={() => act(duplicateCriterion(item.id))}><Copy className="size-4" /></IconButton>
-                  <Button variant="ghost" size="sm" type="button" onClick={() => open(item)}>Edit</Button>
-                  <Button variant="ghost" size="sm" type="button" className="text-[#D93B3B]" onClick={() => setRemoveId(item.id)}>Remove</Button>
-                </span>
+                <RowMenu
+                  label={`Actions for ${item.name}`}
+                  items={[
+                    { label: "Move up", disabled: index === 0, onClick: () => act(reorderCriterion(item.id, -1)) },
+                    { label: "Move down", disabled: index === shown.length - 1, onClick: () => act(reorderCriterion(item.id, 1)) },
+                    { label: "Duplicate", onClick: () => act(duplicateCriterion(item.id)) },
+                    { label: "Edit", onClick: () => open(item) },
+                    { label: "Remove", destructive: true, onClick: () => setRemoveId(item.id) },
+                  ]}
+                />
               </li>
             )
           })}
@@ -158,13 +161,5 @@ export function CriteriaManager() {
         }}
       />
     </div>
-  )
-}
-
-function IconButton({ label, children, ...props }: React.ComponentProps<"button"> & { label: string }) {
-  return (
-    <button type="button" aria-label={label} {...props} className={cn("grid size-8 place-items-center rounded-full hover:bg-[#F7F7F7] disabled:opacity-30", tap)}>
-      {children}
-    </button>
   )
 }

@@ -24,7 +24,7 @@ Accounts and the workspace are stored in Supabase. On this machine, with no Supa
 ## What you can do
 
 - Add projects and criteria in Settings. People who have already signed in are added from Teams.
-- Reviews can be shown as a list or a board. Pending, In progress, and Reviewed move on their own. Only the author can move a card to Resolved.
+- Reviews open on the board. Switch to the list for one day at a time, and filter by All, Invited to review, or Sent for review. Pending, In progress, and Reviewed move on their own. Only the author can move a card to Resolved.
 - See what is due on the dashboard, including reviews that need you.
 - Move a review on the calendar. Dropping it sets a new deadline.
 - Send a design: project, title, Figma link, send date, how long reviewers have, optional reviewers and criteria.
