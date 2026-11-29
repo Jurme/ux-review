@@ -15,7 +15,7 @@ const COLUMNS: { id: BoardColumn; label: string; hint: string }[] = [
   { id: "pending", label: "Pending", hint: "Waiting for the first review" },
   { id: "in_progress", label: "In progress", hint: "A peer review has started" },
   { id: "reviewed", label: "Reviewed", hint: "Three peer reviews are in" },
-  { id: "resolved", label: "Resolved", hint: "Only the author can move a card here" },
+  { id: "resolved", label: "Resolved", hint: "The author resolves a completed review" },
 ]
 
 export function ReviewBoard({
@@ -51,6 +51,10 @@ export function ReviewBoard({
       toast.error("Only the author can resolve this review.")
       return
     }
+    if (column === "resolved" && current !== "reviewed") {
+      toast.error("Resolve a review after three peer reviews are in.")
+      return
+    }
     if (column !== "resolved" && current !== "resolved") return
     const result = await setResolved(review.id, column === "resolved")
     if (result.message) {
@@ -70,6 +74,7 @@ export function ReviewBoard({
             const review = reviews.find((item) => item.id === dragging)
             if (!review || review.ownerId !== userId) return
             const current = boardColumn(review, feedback)
+            if (column.id === "resolved" && current !== "reviewed") return
             if (column.id !== "resolved" && current !== "resolved") return
             event.preventDefault()
             setOver(column.id)
@@ -95,34 +100,42 @@ export function ReviewBoard({
               const count = peerCount(review, feedback)
               const warning = column.id === "resolved" ? archiveWarning(review.resolvedAt || review.completedAt) : null
               const author = review.ownerId === userId
+              const movable = author && (column.id === "reviewed" || column.id === "resolved")
               return (
                 <li
                   key={review.id}
-                  draggable={author}
+                  draggable={movable}
                   onDragStart={(event) => {
+                    if (!movable) return
                     event.dataTransfer.setData("text/plain", review.id)
                     event.dataTransfer.effectAllowed = "move"
                     setDragging(review.id)
                   }}
                   onDragEnd={() => { setDragging(null); setOver(null) }}
-                  className={cn("rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]", author && "cursor-grab")}
+                  className={cn(
+                    "group relative rounded-xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(0,0,0,0.08)]",
+                    movable && "cursor-grab",
+                  )}
                 >
-                  <Link href={`/reviews/${review.id}`} className="block text-[14px] font-semibold tracking-tight text-[#222]">{review.title}</Link>
-                  {review.project ? <p className="mt-1 text-[12px] text-[#717171]">{review.project}</p> : null}
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <AvatarStack users={reviewers} size={22} link />
-                    <span className="text-[12px] font-medium text-[#222] tabular-nums">{Math.min(count, 3)}/3</span>
+                  <Link href={`/reviews/${review.id}`} aria-label={review.title} className="absolute inset-0 z-0 rounded-xl" />
+                  <div className="pointer-events-none relative z-10">
+                    <p className="text-[14px] font-semibold tracking-tight text-[#222] group-hover:underline">{review.title}</p>
+                    {review.project ? <p className="mt-1 text-[12px] text-[#717171]">{review.project}</p> : null}
+                    <div className="pointer-events-auto mt-3 flex items-center justify-between gap-2">
+                      <AvatarStack users={reviewers} size={22} link />
+                      <span className="pointer-events-none text-[12px] font-medium text-[#222] tabular-nums">{Math.min(count, 3)}/3</span>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[#717171]">
+                      <span>{reviewAge(review.createdAt)}</span>
+                      {warning ? <span className="font-medium text-[#C2410C]">{warning}</span> : null}
+                    </div>
+                    {author && column.id === "reviewed" ? (
+                      <button type="button" className={cn("pointer-events-auto mt-2 text-[12px] font-medium text-[#222]", tap)} onClick={() => void dropDirect(review.id, true)}>Resolve</button>
+                    ) : null}
+                    {author && column.id === "resolved" ? (
+                      <button type="button" className={cn("pointer-events-auto mt-2 text-[12px] font-medium text-[#222]", tap)} onClick={() => void dropDirect(review.id, false)}>Move back</button>
+                    ) : null}
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[#717171]">
-                    <span>{reviewAge(review.createdAt)}</span>
-                    {warning ? <span className="font-medium text-[#C2410C]">{warning}</span> : null}
-                  </div>
-                  {author && column.id !== "resolved" ? (
-                    <button type="button" className={cn("mt-2 text-[12px] font-medium text-[#222]", tap)} onClick={() => void dropDirect(review.id, true)}>Resolve</button>
-                  ) : null}
-                  {author && column.id === "resolved" ? (
-                    <button type="button" className={cn("mt-2 text-[12px] font-medium text-[#222]", tap)} onClick={() => void dropDirect(review.id, false)}>Move back</button>
-                  ) : null}
                 </li>
               )
             })}

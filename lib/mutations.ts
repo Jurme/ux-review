@@ -350,6 +350,9 @@ export function setResolved(state: AppState, id: string, resolved: boolean): Mut
   const now = stamp()
   if (resolved) {
     if (review.resolvedAt || review.lifecycle === "completed") return done(state)
+    if (boardColumn(review, state.feedback) !== "reviewed") {
+      return same(state, "Resolve a review after three peer reviews are in.")
+    }
     let next = replaceReview(state, { ...review, resolvedAt: now, updatedAt: now })
     next = withActivity(next, { type: "resolved", message: `${user.name} resolved ${review.title}.`, reviewId: review.id })
     return done(next, "Marked resolved.")
