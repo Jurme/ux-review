@@ -1,12 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { ConfirmDialog, PageHeader, pageWrap } from "@/components/common"
+import { isManager } from "@/lib/domain"
 import { formatDay } from "@/lib/format"
 import { rowHover, tap } from "@/lib/presentation"
-import { deleteReview, useWorkspace } from "@/lib/store"
+import { deleteReview, restoreReview, sweepBoard, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { Review } from "@/lib/types"
 
@@ -14,6 +15,9 @@ export function ArchiveList() {
   const { user, users, reviews } = useWorkspace()
   const [pending, setPending] = useState<Review | null>(null)
   const [removing, setRemoving] = useState(false)
+  useEffect(() => {
+    void sweepBoard()
+  }, [])
   if (!user) return null
 
   const people = new Map(users.map((person) => [person.id, person]))
@@ -39,7 +43,7 @@ export function ArchiveList() {
       <PageHeader
         eyebrow="Workspace"
         title="Archive"
-        description="A shared repository of archived designs. Everyone in the workspace sees the same list."
+        description="Resolved reviews land here five days after they are resolved. Restore one if it was closed by mistake."
       />
 
       {archived.length === 0 ? (
@@ -57,13 +61,29 @@ export function ArchiveList() {
                     {owner ? ` · ${owner.name}` : ""} · Archived {formatDay(review.updatedAt.slice(0, 10))}
                   </span>
                 </Link>
-                <button
-                  type="button"
-                  className={cn("shrink-0 rounded-lg px-2 py-1 text-[13px] font-medium text-[#FF385C] transition-colors hover:bg-[#FFE3E8]", tap)}
-                  onClick={() => setPending(review)}
-                >
-                  Delete
-                </button>
+                <span className="flex shrink-0 items-center gap-1">
+                  {isManager(user, review) ? (
+                    <button
+                      type="button"
+                      className={cn("rounded-lg px-2 py-1 text-[13px] font-medium text-[#222] transition-colors hover:bg-[#F7F7F7]", tap)}
+                      onClick={() => {
+                        void restoreReview(review.id).then((result) => {
+                          if (result.ok) toast.success(result.message || "Review restored.")
+                          else toast.error(result.message)
+                        })
+                      }}
+                    >
+                      Restore
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={cn("rounded-lg px-2 py-1 text-[13px] font-medium text-[#FF385C] transition-colors hover:bg-[#FFE3E8]", tap)}
+                    onClick={() => setPending(review)}
+                  >
+                    Delete
+                  </button>
+                </span>
               </li>
             )
           })}

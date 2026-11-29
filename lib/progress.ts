@@ -1,0 +1,94 @@
+import { reviewListStatus } from "@/lib/domain"
+import type { Feedback, Review, User } from "@/lib/types"
+
+export const LEVELS = [
+  { level: 1, need: 0, title: "New" },
+  { level: 2, need: 1, title: "Starter" },
+  { level: 3, need: 3, title: "Contributor" },
+  { level: 4, need: 6, title: "Reviewer" },
+  { level: 5, need: 10, title: "Critic" },
+  { level: 6, need: 16, title: "Mentor" },
+  { level: 7, need: 24, title: "Guide" },
+  { level: 8, need: 34, title: "Editor" },
+  { level: 9, need: 46, title: "Director" },
+  { level: 10, need: 60, title: "Master" },
+] as const
+
+const DAY = 24 * 60 * 60 * 1000
+export const RESOLVE_ARCHIVE_DAYS = 5
+export const PENDING_REMIND_MS = 48 * 60 * 60 * 1000
+
+export type BoardColumn = "pending" | "in_progress" | "reviewed" | "resolved"
+
+export function peerReviewIds(userId: string, reviews: Review[], feedback: Feedback[], sinceMs?: number) {
+  const byId = new Map(reviews.map((review) => [review.id, review]))
+  const ids = new Set<string>()
+  for (const item of feedback) {
+    if (item.authorId !== userId || item.status === "draft") continue
+    if (sinceMs !== undefined && Date.parse(item.createdAt) < sinceMs) continue
+    const review = byId.get(item.reviewId)
+    if (!review || review.ownerId === userId) continue
+    ids.add(review.id)
+  }
+  return [...ids]
+}
+
+export function levelFor(count: number) {
+  let current: (typeof LEVELS)[number] = LEVELS[0]
+  for (const step of LEVELS) {
+    if (count >= step.need) current = step
+  }
+  const next = LEVELS.find((step) => step.level === current.level + 1) ?? null
+  return { ...current, next, count }
+}
+
+export function peerCount(review: Review, feedback: Feedback[]) {
+  return new Set(
+    feedback
+      .filter((item) => item.reviewId === review.id && item.status !== "draft" && item.authorId !== review.ownerId)
+      .map((item) => item.authorId),
+  ).size
+}
+
+export function boardColumn(review: Review, feedback: Feedback[]): BoardColumn | null {
+  if (review.lifecycle === "draft" || review.lifecycle === "archived") return null
+  if (review.resolvedAt || review.lifecycle === "completed") return "resolved"
+  const status = reviewListStatus(review.id, feedback, review.ownerId)
+  if (status === "completed") return "reviewed"
+  if (status === "in_progress") return "in_progress"
+  return "pending"
+}
+
+export function reviewAge(iso: string, now = Date.now()) {
+  const hours = Math.floor(Math.max(0, now - Date.parse(iso)) / (60 * 60 * 1000))
+  if (hours < 1) return "Just now"
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  return days === 1 ? "1 day" : `${days} days`
+}
+
+export function archiveWarning(resolvedAt: string | undefined, now = Date.now()) {
+  if (!resolvedAt) return null
+  const left = Date.parse(resolvedAt) + RESOLVE_ARCHIVE_DAYS * DAY - now
+  if (left <= 0) return "Archiving"
+  const days = Math.ceil(left / DAY)
+  if (days > 2) return null
+  if (days <= 1) return "Archives tomorrow"
+  return "Archives in 2 days"
+}
+
+export function weekStart(now = Date.now()) {
+  return now - 7 * DAY
+}
+
+export function rankPeople(users: User[], reviews: Review[], feedback: Feedback[], now: number) {
+  const since = weekStart(now)
+  return users
+    .filter((person) => person.accountStatus === "active")
+    .map((person) => ({
+      person,
+      week: peerReviewIds(person.id, reviews, feedback, since).length,
+      total: peerReviewIds(person.id, reviews, feedback).length,
+    }))
+    .sort((a, b) => b.week - a.week || b.total - a.total || a.person.name.localeCompare(b.person.name))
+}

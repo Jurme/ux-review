@@ -33,14 +33,17 @@ export function DashboardView() {
   if (!user || !workspace) return null
   const people = new Map(users.map((person) => [person.id, person]))
   const visible = reviews.filter((review) => canSeeReview(user, review) && review.lifecycle !== "draft" && review.lifecycle !== "archived")
-  const sentCount = visible.filter((review) => reviewBucket(user.id, review) === "sent").length
-  const invitedCount = visible.filter((review) => reviewBucket(user.id, review) === "invited").length
+  const dueToday = (review: { deadline: string }) => today !== null && review.deadline === today
+  const stillOpen = (review: { id: string; ownerId: string }) => reviewListStatus(review.id, feedback, review.ownerId) !== "completed"
+  const sentCount = visible.filter((review) => reviewBucket(user.id, review) === "sent" && dueToday(review) && stillOpen(review)).length
+  const invitedCount = visible.filter((review) => reviewBucket(user.id, review) === "invited" && dueToday(review) && stillOpen(review)).length
   const scoped = visible.filter((review) => reviewBucket(user.id, review) === bucket)
   const coming = scoped
-    .filter((review) => today !== null && review.deadline === today && reviewListStatus(review.id, feedback, review.ownerId) !== "completed")
+    .filter((review) => dueToday(review) && stillOpen(review))
     .sort((a, b) => a.title.localeCompare(b.title))
   const counts = Object.fromEntries(STATUS_ORDER.map((status) => [status, scoped.filter((review) => reviewListStatus(review.id, feedback, review.ownerId) === status).length])) as Record<ReviewListStatus, number>
-  const stats = STATUS_ORDER.map((status) => ({ label: STATUS_META[status].label, value: counts[status] }))
+  const todayCounts = Object.fromEntries(STATUS_ORDER.map((status) => [status, scoped.filter((review) => dueToday(review) && reviewListStatus(review.id, feedback, review.ownerId) === status).length])) as Record<ReviewListStatus, number>
+  const stats = STATUS_ORDER.map((status) => ({ label: STATUS_META[status].label, value: todayCounts[status] }))
 
   return (
     <div className={pageWrap()}>
@@ -67,13 +70,14 @@ export function DashboardView() {
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href="/settings?tab=projects" className="chip">{workspace.projects.length} project{workspace.projects.length === 1 ? "" : "s"}</Link>
-            <Link href="/settings?tab=people" className="chip">{Math.max(users.length - 1, 0)} reviewer{users.length - 1 === 1 ? "" : "s"} invited</Link>
+            <Link href="/teams" className="chip">{Math.max(users.length - 1, 0)} reviewer{users.length - 1 === 1 ? "" : "s"} invited</Link>
             <Link href="/settings?tab=criteria" className="chip">{criteria.filter((item) => item.active).length} active criteria</Link>
           </div>
         </section>
       ) : null}
 
-      <section className="mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-[#EBEBEB] sm:grid-cols-3">
+      <p className="mt-6 text-[13px] text-[#717171]">Due today</p>
+      <section className="mt-2 grid grid-cols-1 overflow-hidden rounded-2xl border border-[#EBEBEB] sm:grid-cols-3">
         {stats.map((stat, index) => (
           <div key={stat.label} className={cn("bg-white px-5 py-4", index > 0 && "border-t border-[#EBEBEB] sm:border-t-0 sm:border-l")}>
             <p className="text-[13px] text-[#717171]">{stat.label}</p>

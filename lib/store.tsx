@@ -254,6 +254,18 @@ export function setLifecycle(...args: unknown[]) {
   return run("setLifecycle", args)
 }
 
+export function setResolved(id: string, resolved: boolean) {
+  return run("setResolved", [id, resolved])
+}
+
+export function restoreReview(id: string) {
+  return run("restoreReview", [id])
+}
+
+export function sweepBoard() {
+  return run("sweepBoard", [])
+}
+
 export function remindReviewer(reviewId: string, userId: string) {
   return run("remindReviewer", [reviewId, userId])
 }
@@ -314,7 +326,7 @@ export function removeMember(id: string) {
   return run("removeMember", [id])
 }
 
-export function updateProfile(patch: { name: string; title: string }) {
+export function updateProfile(patch: { name: string; title: string; avatar?: string; avatarColor?: string }) {
   return run("updateProfile", [patch])
 }
 

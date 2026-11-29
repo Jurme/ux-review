@@ -1,6 +1,7 @@
 "use client"
 
 import { SendDesignLink } from "@/components/reviews/create-review"
+import { ReviewBoard } from "@/components/reviews/review-board"
 import { ReviewRoleToggle, type ReviewBucket } from "@/components/reviews/role-toggle"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -11,7 +12,8 @@ import { buttonVariants } from "@/components/ui/button"
 import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
 import { addDaysISO, dateInTimeZone, formatDay, formatWeekday, parseISODate } from "@/lib/format"
 import { tap } from "@/lib/presentation"
-import { useWorkspace } from "@/lib/store"
+import { boardColumn } from "@/lib/progress"
+import { sweepBoard, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { Feedback, Review, User } from "@/lib/types"
 
@@ -29,7 +31,11 @@ export function ReviewsList() {
   const [day, setDay] = useState<string | null>(null)
   const [today, setToday] = useState<string | null>(null)
   const [allDays, setAllDays] = useState(false)
+  const [view, setView] = useState<"list" | "board">("list")
   const zone = workspace?.timezone
+  useEffect(() => {
+    void sweepBoard()
+  }, [])
   useEffect(() => {
     if (!zone) return
     const id = window.setTimeout(() => {
@@ -50,7 +56,7 @@ export function ReviewsList() {
     .filter((review) => review.lifecycle !== "archived" && review.lifecycle !== "draft")
     .filter((review) => (listStatus === "all" ? true : reviewListStatus(review.id, feedback, review.ownerId) === listStatus))
     .filter((review) => (project === "all" ? true : review.project === project))
-    .filter((review) => allDays || (day !== null && review.deadline === day))
+    .filter((review) => view === "board" || allDays || (day !== null && review.deadline === day))
     .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title))
 
   const sent = filtered.filter((review) => reviewBucket(user.id, review) === "sent")
@@ -73,11 +79,25 @@ export function ReviewsList() {
         }
       />
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <ReviewRoleToggle value={bucket} onChange={setBucket} sent={sent.length} invited={invited.length} />
+        <div className="flex rounded-full bg-[#F7F7F7] p-1">
+          {(["list", "board"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={cn("h-8 rounded-full px-3 text-[13px] font-medium capitalize", view === item ? "bg-white text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-[#717171]", tap)}
+              onClick={() => setView(item)}
+            >
+              {item === "list" ? "List" : "Board"}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
+          {view === "list" ? (
+          <>
           <button
             type="button"
             className={cn(buttonVariants({ variant: "outline" }), "h-10 rounded-xl", showingToday && "border-[#222]")}
@@ -120,6 +140,8 @@ export function ReviewsList() {
             All days
           </button>
           <span className="px-1 text-[14px] font-medium">{allDays ? "All days" : dayLabel}</span>
+          </>
+          ) : null}
           <Filter label="Project" value={project} onChange={setProject} options={projects.map((item) => ({ value: item, label: item }))} />
           <Filter
             label="Status"
@@ -129,12 +151,27 @@ export function ReviewsList() {
           />
       </div>
 
+      {view === "board" ? (
+        <ReviewBoard
+          reviews={shown.filter((review) => review.lifecycle !== "draft" && review.lifecycle !== "archived").filter((review) => {
+            if (listStatus === "all") return true
+            const column = boardColumn(review, feedback)
+            if (listStatus === "pending") return column === "pending"
+            if (listStatus === "in_progress") return column === "in_progress"
+            return column === "reviewed" || column === "resolved"
+          })}
+          feedback={feedback}
+          people={people}
+          userId={user.id}
+        />
+      ) : (
       <ReviewGroup
         reviews={shown}
         people={people}
         feedback={feedback}
         empty={waitingForDay ? "" : bucket === "sent" ? sentEmpty(narrowed, showingToday, allDays) : invitedEmpty(narrowed, showingToday, allDays)}
       />
+      )}
     </div>
   )
 }
@@ -195,7 +232,7 @@ function ReviewGroup({
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", meta.chip)}>
                         <span className={cn("size-1.5 rounded-full", meta.dot)} />
-                        {meta.label}
+                        {review.resolvedAt || review.lifecycle === "completed" ? "Resolved" : meta.label}
                       </span>
                     </td>
                     <td className="px-3 py-2.5">
@@ -209,7 +246,7 @@ function ReviewGroup({
                     </td>
                     <td className="px-3 py-2.5 text-[#222]">{owner?.name || "Unknown"}</td>
                     <td className="px-4 py-2.5">
-                      <AvatarStack users={reviewers} size={22} />
+                      <AvatarStack users={reviewers} size={22} link />
                     </td>
                   </tr>
                 )

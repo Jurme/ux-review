@@ -32,6 +32,8 @@ export type User = {
   title: string
   accountStatus: AccountStatus
   theme?: "light" | "dark"
+  avatar?: string
+  avatarColor?: string
 }
 
 export type Workspace = {
@@ -88,6 +90,8 @@ export type Review = {
   createdAt: string
   updatedAt: string
   completedAt?: string
+  resolvedAt?: string
+  staleRemindedAt?: string
 }
 
 export type Feedback = {
@@ -131,6 +135,7 @@ export type Activity = {
     | "reminder"
     | "archived"
     | "reopened"
+    | "resolved"
   message: string
   reviewId?: string
   actorId: string

@@ -1,5 +1,7 @@
 import { ChevronDown } from "lucide-react"
+import Link from "next/link"
 import { useEffect, type ComponentProps, type ReactNode } from "react"
+import { Face } from "@/components/profile/faces"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { avatarColor, initials, PHASE_META, REVIEWER_META, SEVERITY_META, tap } from "@/lib/presentation"
@@ -36,34 +38,45 @@ export function Mark({ className }: { className?: string }) {
 export function Avatar({
   user,
   size = 32,
+  link = false,
 }: {
-  user: Pick<User, "name">
+  user: Pick<User, "name"> & Partial<Pick<User, "id" | "avatar" | "avatarColor">>
   size?: number
+  link?: boolean
 }) {
-  return (
+  const color = user.avatarColor || avatarColor(user.name)
+  const face = (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-medium text-white ring-2 ring-white"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium text-white ring-2 ring-white"
       style={{
         width: size,
         height: size,
-        background: avatarColor(user.name),
+        background: user.avatar ? undefined : color,
         fontSize: size < 28 ? 10 : 12,
       }}
       title={user.name}
     >
-      {initials(user.name)}
+      {user.avatar ? <Face id={user.avatar} color={color} size={size} /> : initials(user.name)}
     </span>
   )
+  if (link && user.id) {
+    return (
+      <Link href={`/people/${user.id}`} className="inline-flex rounded-full" aria-label={`${user.name} profile`} onClick={(event) => event.stopPropagation()}>
+        {face}
+      </Link>
+    )
+  }
+  return face
 }
 
-export function AvatarStack({ users, size = 28 }: { users: Pick<User, "name">[]; size?: number }) {
+export function AvatarStack({ users, size = 28, link = false }: { users: (Pick<User, "name"> & Partial<Pick<User, "id" | "avatar" | "avatarColor">>)[]; size?: number; link?: boolean }) {
   const shown = users.slice(0, 4)
   const extra = users.length - shown.length
   return (
     <div className="flex items-center pl-0.5" aria-label={users.map((user) => user.name).join(", ")}>
       <div className="flex -space-x-2">
         {shown.map((user) => (
-          <Avatar key={user.name} user={user} size={size} />
+          <Avatar key={user.id || user.name} user={user} size={size} link={link} />
         ))}
       </div>
       {extra > 0 && (

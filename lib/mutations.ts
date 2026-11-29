@@ -6,6 +6,7 @@ import {
   validateFeedback,
   validateReview,
 } from "@/lib/domain"
+import { boardColumn, PENDING_REMIND_MS, RESOLVE_ARCHIVE_DAYS } from "@/lib/progress"
 import { addDaysISO, clip, dateInTimeZone, diffDays, formatDay, isEmail, normalizeHttpUrl, timeInTimeZone, uid } from "@/lib/format"
 import type {
   Activity,
@@ -336,6 +337,93 @@ export function setLifecycle(
     reviewId: review.id,
   })
   return done(next, "Review reopened.")
+}
+
+export function setResolved(state: AppState, id: string, resolved: boolean): Mutation {
+  const user = actor(state)
+  const review = state.reviews.find((item) => item.id === id)
+  if (!user || !review) return same(state, "That review is no longer here.")
+  if (user.id !== review.ownerId) return same(state, "Only the author can resolve this review.")
+  if (review.lifecycle === "draft" || review.lifecycle === "archived") {
+    return same(state, "Resolve an open review. Restore it from the archive first.")
+  }
+  const now = stamp()
+  if (resolved) {
+    if (review.resolvedAt || review.lifecycle === "completed") return done(state)
+    let next = replaceReview(state, { ...review, resolvedAt: now, updatedAt: now })
+    next = withActivity(next, { type: "resolved", message: `${user.name} resolved ${review.title}.`, reviewId: review.id })
+    return done(next, "Marked resolved.")
+  }
+  if (review.lifecycle === "completed") {
+    let next = replaceReview(state, { ...review, lifecycle: "open", completedAt: undefined, resolvedAt: undefined, updatedAt: now })
+    next = withActivity(next, { type: "reopened", message: `${user.name} moved ${review.title} back.`, reviewId: review.id })
+    return done(next, "Moved back.")
+  }
+  if (!review.resolvedAt) return done(state)
+  let next = replaceReview(state, { ...review, resolvedAt: undefined, updatedAt: now })
+  next = withActivity(next, { type: "reopened", message: `${user.name} moved ${review.title} back.`, reviewId: review.id })
+  return done(next, "Moved back.")
+}
+
+export function restoreReview(state: AppState, id: string): Mutation {
+  const user = actor(state)
+  const review = state.reviews.find((item) => item.id === id)
+  if (!user || !review) return same(state, "That review is no longer here.")
+  if (!isManager(user, review)) return same(state, "Only the author or an admin can restore this review.")
+  if (review.lifecycle !== "archived") return same(state, "This review is not archived.")
+  const now = stamp()
+  let next = replaceReview(state, { ...review, lifecycle: "open", completedAt: undefined, updatedAt: now })
+  next = withActivity(next, { type: "reopened", message: `${user.name} restored ${review.title} from the archive.`, reviewId: review.id })
+  return done(next, "Review restored.")
+}
+
+export function sweepBoard(state: AppState): Mutation {
+  const nowMs = Date.now()
+  const now = new Date(nowMs).toISOString()
+  let next = state
+  let changed = false
+  for (const review of state.reviews) {
+    if (review.lifecycle === "draft") continue
+    if (review.resolvedAt && review.lifecycle !== "archived") {
+      const age = nowMs - Date.parse(review.resolvedAt)
+      if (age >= RESOLVE_ARCHIVE_DAYS * 24 * 60 * 60 * 1000) {
+        next = replaceReview(next, { ...review, lifecycle: "archived", updatedAt: now })
+        next = withActivity(next, { type: "archived", message: `${review.title} was archived 5 days after it was resolved.`, reviewId: review.id })
+        changed = true
+        continue
+      }
+    }
+    const current = next.reviews.find((item) => item.id === review.id) ?? review
+    if (current.lifecycle !== "open" || current.resolvedAt || current.staleRemindedAt) continue
+    if (boardColumn(current, next.feedback) !== "pending") continue
+    if (nowMs - Date.parse(current.createdAt) < PENDING_REMIND_MS) continue
+    const waiting = current.reviewers.filter((reviewer) => reviewer.userId !== current.ownerId && reviewer.status !== "completed").map((reviewer) => reviewer.userId)
+    if (waiting.length === 0) continue
+    const createdAt = now
+    const seen = new Set<string>()
+    const additions: Notification[] = []
+    for (const userId of waiting) {
+      if (seen.has(userId)) continue
+      seen.add(userId)
+      additions.push({
+        id: uid("ntf"),
+        userId,
+        title: "Review still pending",
+        body: `${current.title} has been waiting for a review for more than 48 hours.`,
+        reviewId: current.id,
+        kind: "reminder",
+        read: false,
+        createdAt,
+      })
+    }
+    next = {
+      ...next,
+      notifications: [...additions, ...next.notifications].slice(0, 40),
+      reviews: next.reviews.map((item) => (item.id === current.id ? { ...item, staleRemindedAt: now } : item)),
+    }
+    changed = true
+  }
+  return changed ? done(next) : done(state)
 }
 
 export function remindReviewer(state: AppState, reviewId: string, userId: string): Mutation {
@@ -681,15 +769,20 @@ export function removeMember(state: AppState, id: string): Mutation {
   return done({ ...state, users: state.users.filter((item) => item.id !== id) }, "Member removed.")
 }
 
-export function updateProfile(state: AppState, patch: { name: string; title: string }): Mutation {
+const AVATAR_IDS = new Set(["smile", "wink", "calm", "grin", "star", "spark"])
+const AVATAR_COLORS = new Set(["#FF385C", "#7C5CFF", "#008A5B", "#E08A00", "#2B7FFF", "#C2410C", "#222222"])
+
+export function updateProfile(state: AppState, patch: { name: string; title: string; avatar?: string; avatarColor?: string }): Mutation {
   const user = actor(state)
   if (!user) return same(state, "Sign in to edit your profile.")
   const name = clip(patch.name, 80)
   if (!name) return same(state, "Your name cannot be empty.")
+  const avatar = patch.avatar && AVATAR_IDS.has(patch.avatar) ? patch.avatar : user.avatar
+  const avatarColor = patch.avatarColor && AVATAR_COLORS.has(patch.avatarColor.toUpperCase()) ? patch.avatarColor.toUpperCase() : patch.avatarColor && AVATAR_COLORS.has(patch.avatarColor) ? patch.avatarColor : user.avatarColor
   return done({
     ...state,
     users: state.users.map((item) =>
-      item.id === user.id ? { ...item, name, title: clip(patch.title, 80) } : item,
+      item.id === user.id ? { ...item, name, title: clip(patch.title, 80), avatar, avatarColor } : item,
     ),
   }, "Profile saved.")
 }

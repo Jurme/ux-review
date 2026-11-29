@@ -1,8 +1,9 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
-import { ConfirmDialog, EmptyState, PageHeader, pageWrap } from "@/components/common"
+import { Avatar, ConfirmDialog, EmptyState, PageHeader, pageWrap } from "@/components/common"
 import { Input } from "@/components/ui/input"
 import { reviewListStatus } from "@/lib/domain"
 import { tap } from "@/lib/presentation"
@@ -52,8 +53,8 @@ export function ReviewerDirectory() {
     <div className={pageWrap()}>
       <PageHeader
         eyebrow="Workspace"
-        title="Reviewers"
-        description="People who have signed in. Add someone only after they have created an account."
+        title="Teams"
+        description="The people in this workspace. Open a profile to see their level, or add someone after they have signed in."
       />
       {user.role === "admin" ? (
         <form
@@ -94,7 +95,12 @@ export function ReviewerDirectory() {
                 for (const review of sent) counts[reviewListStatus(review.id, feedback, review.ownerId)] += 1
                 return (
                   <tr key={person.id} className="border-t border-[#EBEBEB] align-top">
-                    <td className="px-4 py-3 font-medium">{person.name}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <Link href={`/people/${person.id}`} className="inline-flex items-center gap-2">
+                        <Avatar user={person} size={28} />
+                        {person.name}
+                      </Link>
+                    </td>
                     <td className="px-4 py-3 text-[#717171]">{person.email}</td>
                     <td className="px-4 py-3">
                       {user.role === "admin" ? (

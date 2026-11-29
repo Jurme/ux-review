@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { CriteriaManager } from "@/components/criteria/criteria-manager"
-import { ReviewerDirectory } from "@/components/reviewers/reviewer-directory"
 import { ConfirmDialog, Field, NativeSelect, PageHeader, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,7 +16,6 @@ import { cn } from "@/lib/utils"
 
 const TABS = [
   { id: "projects", label: "Projects" },
-  { id: "people", label: "Reviewers" },
   { id: "criteria", label: "Criteria" },
   { id: "general", label: "General" },
 ] as const
@@ -39,7 +37,7 @@ export function SettingsView() {
       <PageHeader
         eyebrow="Workspace"
         title="Settings"
-        description="Projects, reviewers, and criteria live here. Active criteria are included in every new review until you turn one off."
+        description="Projects and criteria live here. The people who review are in Teams. Active criteria are included in every new review until you turn one off."
       />
       <div className="mt-6 flex flex-wrap gap-2">
         {TABS.map((item) => (
@@ -139,7 +137,6 @@ export function SettingsView() {
           />
         </section>
       ) : null}
-      {tab === "people" ? <div className="-mx-5 md:-mx-10"><ReviewerDirectory /></div> : null}
       {tab === "criteria" ? <div className="-mx-5 md:-mx-10"><CriteriaManager /></div> : null}
       {tab === "general" ? <General confirm={confirm} setConfirm={setConfirm} /> : null}
     </div>
