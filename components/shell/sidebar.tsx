@@ -53,8 +53,8 @@ export function Sidebar({
     { href: "/reviews", label: "All reviews", icon: FolderOpen },
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
     { href: "/teams", label: "Teams", icon: Users },
-    { href: "/archive", label: "Archive", icon: Archive },
     { href: `/people/${user.id}`, label: "Profile", icon: CircleUser },
+    { href: "/archive", label: "Archive", icon: Archive },
     { href: "/settings", label: "Settings", icon: Settings },
   ]
 

@@ -193,8 +193,10 @@ function WeekBoard({
   rows: ReturnType<typeof rankPeople> | null
   you: string
 }) {
-  const played = rows?.some((row) => row.week > 0) ?? false
-  const board = rows?.filter((row) => row.week > 0 || row.person.id === you) ?? []
+  const ranked = (rows ?? []).map((row, index) => ({ ...row, place: index + 1 }))
+  const top = ranked.slice(0, 3)
+  const rest = ranked.slice(3)
+  const podium = [top[1], top[0], top[2]].filter((row) => row !== undefined)
   return (
     <section className="mt-8">
       <div className="flex items-end justify-between">
@@ -202,43 +204,46 @@ function WeekBoard({
         <span className="text-[13px] font-extrabold text-[#FF9600]">7 days</span>
       </div>
       <p className="mt-1 text-[13px] text-[#717171]">Peer reviews finished in the last 7 days.</p>
-      {rows === null ? null : !played ? (
-        <p className="mt-4 text-[14px] text-[#717171]">No peer reviews this week yet. Finish one to take the lead.</p>
-      ) : (
-        <ol className="mt-3 overflow-hidden rounded-2xl border border-[#EBEBEB]">
-          {board.map((row, index) => {
-            const place = index + 1
-            const mine = row.person.id === you
-            return (
-              <li key={row.person.id} className={cn(index > 0 && "border-t border-[#EBEBEB]", mine && "bg-[#F7F7F7]")}>
-                <Link href={`/people/${row.person.id}`} className="flex items-center gap-3 px-3 py-3 sm:px-4">
-                  <span className="grid w-9 shrink-0 place-items-center">
-                    {place <= 3 ? <Medal place={place as 1 | 2 | 3} /> : <span className="text-[15px] font-extrabold text-[#AFAFAF]">{place}</span>}
+      {rows === null || ranked.length === 0 ? null : (
+        <>
+          <div className="mt-6 flex items-end justify-center gap-2 sm:gap-10">
+            {podium.map((row) => {
+              const first = row.place === 1
+              return (
+                <Link key={row.person.id} href={`/people/${row.person.id}`} className={cn("flex min-w-0 flex-1 flex-col items-center sm:w-[150px] sm:flex-none", first && "mb-4")}>
+                  <span className="relative">
+                    <Avatar user={row.person} size={first ? 96 : 72} />
+                    <span className={cn(
+                      "absolute -bottom-1 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full text-[13px] font-extrabold ring-2 ring-white",
+                      row.place === 1 && "bg-[#F0C431] text-white",
+                      row.place === 2 && "bg-[#D5DDE4] text-[#3C3C3C]",
+                      row.place === 3 && "bg-[#C48A5A] text-white",
+                    )}>
+                      {row.place}
+                    </span>
                   </span>
-                  <Avatar user={row.person} size={40} />
-                  <span className={cn("min-w-0 flex-1 truncate text-[16px]", mine ? "font-extrabold text-[#222]" : "font-bold text-[#3C3C3C]")}>{row.person.name}</span>
-                  <span className="shrink-0 text-right">
-                    <span className={cn("text-[16px] font-extrabold tabular-nums", mine ? "text-[#222]" : "text-[#AFAFAF]")}>{row.week}</span>
-                    <span className="ml-1 text-[13px] font-bold text-[#AFAFAF]">{row.week === 1 ? "review" : "reviews"}</span>
-                  </span>
+                  <span className={cn("mt-3 line-clamp-2 text-center text-[15px] leading-5", first || row.person.id === you ? "font-extrabold text-[#222]" : "font-bold text-[#222]")}>{row.person.name}</span>
+                  <span className="text-[13px] text-[#717171]">{row.week} {row.week === 1 ? "review" : "reviews"}</span>
                 </Link>
-              </li>
-            )
-          })}
-        </ol>
+              )
+            })}
+          </div>
+          {rest.length > 0 ? (
+            <ol className="mt-8 divide-y divide-[var(--border)]">
+              {rest.map((row) => (
+                <li key={row.person.id}>
+                  <Link href={`/people/${row.person.id}`} className={cn("flex items-center gap-3 py-3", row.person.id === you && "font-extrabold")}>
+                    <span className="w-6 text-center text-[15px] font-extrabold text-[#AFAFAF]">{row.place}</span>
+                    <Avatar user={row.person} size={40} />
+                    <span className="min-w-0 flex-1 truncate text-[15px]">{row.person.name}</span>
+                    <span className="text-[14px] font-bold text-[#717171]">{row.week} {row.week === 1 ? "review" : "reviews"}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </>
       )}
     </section>
-  )
-}
-
-function Medal({ place }: { place: 1 | 2 | 3 }) {
-  const tone = place === 1 ? ["#F4C534", "#E0A106"] : place === 2 ? ["#D5DDE6", "#9AA6B2"] : ["#E7B07A", "#C4844A"]
-  return (
-    <svg width="28" height="34" viewBox="0 0 28 34" aria-hidden>
-      <path d="M7 1h14v18l-7 7-7-7z" fill={tone[1]} />
-      <circle cx="14" cy="12" r="9" fill={tone[0]} />
-      <circle cx="14" cy="12" r="7" fill="none" stroke="white" strokeWidth="1.4" opacity="0.85" />
-      <text x="14" y="16" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff">{place}</text>
-    </svg>
   )
 }

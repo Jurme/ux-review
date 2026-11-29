@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { SendDesignLink } from "@/components/reviews/create-review"
 import { Plus } from "lucide-react"
 import { PageHeader, pageWrap } from "@/components/common"
+import { levelFor, peerReviewIds } from "@/lib/progress"
 import { ReviewSummary } from "@/components/reviews/review-summary"
 import { buttonVariants } from "@/components/ui/button"
 import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
@@ -40,6 +41,10 @@ export function DashboardView() {
   const counts = Object.fromEntries(STATUS_ORDER.map((status) => [status, scoped.filter((review) => reviewListStatus(review.id, feedback, review.ownerId) === status).length])) as Record<ReviewListStatus, number>
   const todayCounts = Object.fromEntries(STATUS_ORDER.map((status) => [status, scoped.filter((review) => dueToday(review) && reviewListStatus(review.id, feedback, review.ownerId) === status).length])) as Record<ReviewListStatus, number>
   const stats = STATUS_ORDER.map((status) => ({ label: STATUS_META[status].label, value: todayCounts[status] }))
+  const peerReviews = peerReviewIds(user.id, reviews, feedback).length
+  const level = levelFor(peerReviews)
+  const span = level.next ? level.next.need - level.need : 1
+  const into = level.next ? peerReviews - level.need : span
 
   return (
     <div className={pageWrap()}>
@@ -53,6 +58,24 @@ export function DashboardView() {
           </SendDesignLink>
         }
       />
+
+      <Link href={`/people/${user.id}`} className="mt-6 block rounded-3xl border border-[#EBEBEB] bg-white p-5 transition duration-150 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
+        <h2 className="text-[18px] font-semibold tracking-tight">Your progress</h2>
+        <div className="mt-4 flex items-center gap-4">
+          <span className="grid size-[76px] shrink-0 place-items-center rounded-[22px] bg-gradient-to-br from-[#8B7CFF] to-[#2F6BFF] text-[34px] font-bold text-white shadow-[0_12px_28px_rgba(47,107,255,0.35)]">{level.level}</span>
+          <span>
+            <span className="block text-[22px] font-semibold tracking-tight">Level {level.level}</span>
+            <span className="mt-0.5 block text-[14px] text-[#717171]">{level.title} · {peerReviews} peer review{peerReviews === 1 ? "" : "s"}</span>
+          </span>
+        </div>
+        <div className="mt-5 flex items-center justify-between gap-3 text-[13px]">
+          <span className="text-[#717171]">{level.title}</span>
+          <span className="font-semibold text-[#3D4BFF]">{level.next ? `${into} / ${span} reviews` : "All levels done"}</span>
+        </div>
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#EEF1F6]">
+          <div className="h-full rounded-full bg-gradient-to-r from-[#7C6CFF] to-[#2F6BFF]" style={{ width: `${Math.round((into / span) * 100)}%` }} />
+        </div>
+      </Link>
 
       {visible.length === 0 ? (
         <section className="mt-8 rounded-2xl border border-[#EBEBEB] p-5">

@@ -1,14 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Pencil } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { FACE_COLORS, FACE_IDS, Face } from "@/components/profile/faces"
 import { LevelPath } from "@/components/profile/level-path"
-import { levelFor, peerReviewIds, rankPeople } from "@/lib/progress"
+import { levelFor, peerReviewIds } from "@/lib/progress"
 import { updateProfile, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { tap } from "@/lib/presentation"
@@ -20,11 +20,6 @@ export function ProfileView({ personId }: { personId: string }) {
   const [color, setColor] = useState<string | null>(null)
   const [lookOpen, setLookOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [now, setNow] = useState<number | null>(null)
-  useEffect(() => {
-    const id = window.setTimeout(() => setNow(Date.now()), 0)
-    return () => window.clearTimeout(id)
-  }, [])
   if (!user) return null
   if (!person) {
     return (
@@ -41,7 +36,6 @@ export function ProfileView({ personId }: { personId: string }) {
   const mine = profile.id === user.id
   const face = avatar ?? profile.avatar ?? "smile"
   const tone = color ?? profile.avatarColor ?? FACE_COLORS[0]
-  const board = now === null ? [] : rankPeople(users, reviews, feedback, now).filter((row) => row.week > 0).slice(0, 8)
 
   function closeLook() {
     setAvatar(null)
@@ -89,29 +83,6 @@ export function ProfileView({ personId }: { personId: string }) {
           {progress.next ? `${progress.next.need - total} more peer review${progress.next.need - total === 1 ? "" : "s"} to reach Level ${progress.next.level}, ${progress.next.title}.` : "Every level on the path is done."}
         </p>
         <LevelPath total={total} level={progress.level} face={face} color={tone} />
-      </section>
-
-      <section className="mt-10">
-        <div>
-          <h2 className="text-[18px] font-semibold tracking-tight">This week</h2>
-          <p className="mt-1 text-[13px] text-[#717171]">Peer reviews finished in the last 7 days.</p>
-          {now === null ? null : board.length === 0 ? (
-            <p className="mt-4 text-[14px] text-[#717171]">No peer reviews this week yet.</p>
-          ) : (
-            <ol className="mt-4 divide-y divide-[var(--border)]">
-              {board.map((row, index) => (
-                <li key={row.person.id}>
-                  <Link href={`/people/${row.person.id}`} className={cn("flex items-center gap-3 py-3", row.person.id === profile.id && "font-medium")}>
-                    <span className="w-5 text-[13px] text-[#717171]">{index + 1}</span>
-                    <Avatar user={row.person} size={28} />
-                    <span className="min-w-0 flex-1 truncate text-[14px]">{row.person.name}</span>
-                    <span className="text-[13px] text-[#717171]">{row.week}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
       </section>
       {lookOpen ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
