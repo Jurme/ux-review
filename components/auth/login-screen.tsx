@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import { signOut } from "next-auth/react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -241,48 +242,16 @@ function Shell({ children }: { children: ReactNode }) {
 
 function LoginArt() {
   return (
-    <svg viewBox="0 0 640 760" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMax meet" aria-hidden>
-      <g transform="translate(372 92) rotate(10)">
-        <rect width="180" height="208" rx="14" fill="#fff" />
-        <rect x="28" y="32" width="118" height="12" rx="4" fill="#ECECEC" />
-        <rect x="28" y="54" width="84" height="12" rx="4" fill="#F3F3F3" />
-        <rect x="32" y="126" width="18" height="48" rx="4" fill="#E7E7E7" />
-        <rect x="58" y="106" width="18" height="68" rx="4" fill="#DCDCDC" />
-        <rect x="84" y="90" width="18" height="84" rx="4" fill="#D0D0D0" />
-        <rect x="110" y="68" width="18" height="106" rx="4" fill="#F3B7C5" />
-      </g>
-      <g fill="#CDB8F3">
-        <circle cx="292" cy="236" r="8" />
-        <circle cx="292" cy="266" r="8" />
-      </g>
-      <g fill="#B9A4E8">
-        <rect x="314" y="230" width="52" height="12" rx="6" />
-        <rect x="314" y="260" width="38" height="12" rx="6" />
-      </g>
-      <path d="M128 560c22-86 92-128 184-130 104-2 188 36 220 112 20 48 16 160-20 218H156c-48-56-48-140-28-200z" fill="#6B62E2" />
-      <rect x="276" y="456" width="48" height="42" rx="18" fill="#F6C9B8" />
-      <ellipse cx="300" cy="338" rx="108" ry="74" fill="#2EBEB8" />
-      <ellipse cx="206" cy="392" rx="24" ry="42" fill="#2EBEB8" />
-      <ellipse cx="394" cy="390" rx="22" ry="38" fill="#2EBEB8" />
-      <ellipse cx="300" cy="404" rx="82" ry="90" fill="#F6C9B8" />
-      <path d="M232 372c18-46 46-62 74-56 8 18-8 28-24 26 22-8 40 2 48 16-22 4-36 16-52 12 8-22-20-18-46 2z" fill="#2EBEB8" />
-      <path d="M214 330c28-72 150-84 196-22 4 8-16 22-40 18-8 16-34 16-52 6-16 14-42 16-62 4-10-8-28-12-42-6z" fill="#F3C34E" />
-      <ellipse cx="248" cy="318" rx="16" ry="9" fill="#E3A83A" />
-      <ellipse cx="268" cy="416" rx="11" ry="13" fill="#2A2A2A" />
-      <circle cx="272" cy="412" r="3.4" fill="#fff" />
-      <path d="M324 412c16-12 32-8 40 4" stroke="#2A2A2A" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <path d="M274 454c16 18 42 18 58 2" stroke="#E48492" strokeWidth="5" fill="none" strokeLinecap="round" />
-      <ellipse cx="240" cy="442" rx="12" ry="7" fill="#F3A8B2" opacity="0.8" />
-      <ellipse cx="360" cy="438" rx="12" ry="7" fill="#F3A8B2" opacity="0.8" />
-      <g fill="#F6C9B8">
-        <ellipse cx="456" cy="612" rx="78" ry="62" transform="rotate(-16 456 612)" />
-        <rect x="392" y="520" width="24" height="72" rx="12" transform="rotate(-28 404 556)" />
-        <rect x="424" y="502" width="24" height="82" rx="12" />
-        <rect x="456" y="510" width="24" height="76" rx="12" transform="rotate(16 468 548)" />
-        <rect x="484" y="534" width="22" height="60" rx="11" transform="rotate(34 495 564)" />
-      </g>
-      <path d="M268 578h40a10 10 0 0 1 10 10v12a10 10 0 0 1-10 10h-16l-10 10v-10h-14a10 10 0 0 1-10-10v-12a10 10 0 0 1 10-10z" fill="#fff" />
-    </svg>
+    <div className="absolute inset-x-4 top-14 bottom-3 flex items-center justify-center md:inset-8 md:top-20">
+      <Image
+        src="/login-astronaut.png"
+        alt=""
+        width={150}
+        height={150}
+        preload
+        className="h-auto w-[168px] max-h-full object-contain animate-login-float motion-reduce:animate-none sm:w-[220px] md:max-h-[440px] md:w-[360px]"
+      />
+    </div>
   )
 }
 

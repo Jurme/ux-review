@@ -275,6 +275,11 @@
     0%, 100% { transform: rotate(22deg); }
     50% { transform: rotate(-22deg); }
   }
+  --animate-login-float: login-float 9s ease-in-out infinite;
+  @keyframes login-float {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-18px) rotate(2deg); }
+  }
 }
 
 .review-track {
@@ -302,3 +307,4 @@
     padding-inline-end: 32px;
   }
 }
+
