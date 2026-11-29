@@ -7,7 +7,8 @@ import { toast } from "sonner"
 import { Avatar, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { FACE_COLORS, FACE_IDS, Face } from "@/components/profile/faces"
-import { levelFor, LEVELS, peerReviewIds, rankPeople } from "@/lib/progress"
+import { LevelPath } from "@/components/profile/level-path"
+import { levelFor, peerReviewIds, rankPeople } from "@/lib/progress"
 import { updateProfile, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { tap } from "@/lib/presentation"
@@ -83,28 +84,11 @@ export function ProfileView({ personId }: { personId: string }) {
         </div>
       </div>
 
-      <section className="mt-10">
-        <h2 className="text-[18px] font-semibold tracking-tight">Level path</h2>
-        <p className="mt-1 text-[13px] text-[#717171]">
-          {progress.next ? `${progress.next.need - total} more peer review${progress.next.need - total === 1 ? "" : "s"} to reach Level ${progress.next.level}.` : "Every level on the path is done."}
+      <section className="mt-8">
+        <p className="text-center text-[14px] font-medium text-[#717171]">
+          {progress.next ? `${progress.next.need - total} more peer review${progress.next.need - total === 1 ? "" : "s"} to reach Level ${progress.next.level}, ${progress.next.title}.` : "Every level on the path is done."}
         </p>
-        <ol className="mt-5 flex items-start gap-0 overflow-x-auto pb-2">
-          {LEVELS.map((step, index) => {
-            const reached = total >= step.need
-            const current = step.level === progress.level
-            return (
-              <li key={step.level} className="flex items-start">
-                {index > 0 ? <span className={cn("mt-5 h-1 w-6 shrink-0 sm:w-10", reached ? "bg-[#FF385C]" : "bg-[#EBEBEB]")} /> : null}
-                <span className="flex w-14 flex-col items-center">
-                  <span className={cn("grid place-items-center rounded-full text-[13px] font-semibold", current ? "size-12 bg-[#FF385C] text-white shadow-[0_6px_16px_rgba(255,56,92,0.28)]" : reached ? "size-10 bg-[#FF385C] text-white" : "size-10 bg-[#F7F7F7] text-[#717171]")}>
-                    {step.level}
-                  </span>
-                  <span className={cn("mt-2 text-center text-[11px]", current ? "font-medium text-[#222]" : "text-[#717171]")}>{step.title}</span>
-                </span>
-              </li>
-            )
-          })}
-        </ol>
+        <LevelPath total={total} level={progress.level} face={face} color={tone} />
       </section>
 
       <section className="mt-10">

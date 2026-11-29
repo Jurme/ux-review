@@ -8,7 +8,6 @@ import { toast } from "sonner"
 import { EmptyState, NativeSelect, PageHeader, pageWrap } from "@/components/common"
 import { buttonVariants } from "@/components/ui/button"
 import { SendDesignLink } from "@/components/reviews/create-review"
-import { ReviewRoleToggle, type ReviewBucket } from "@/components/reviews/role-toggle"
 import { canSeeReview, isManager, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
 import { addDays, dateInTimeZone, formatDay, formatLongDate, formatMonth, parseISODate, startOfWeek, toISODate } from "@/lib/format"
 import { cardHover, tap } from "@/lib/presentation"
@@ -43,7 +42,7 @@ export function CalendarBoard() {
   const [view, setView] = useState<View>("week")
   const [project, setProject] = useState("all")
   const [status, setStatus] = useState<ReviewListStatus | "all">("all")
-  const [bucket, setBucket] = useState<ReviewBucket>("invited")
+  const [bucket, setBucket] = useState<"all" | "invited" | "sent">("all")
   const [dragging, setDragging] = useState<string | null>(null)
   const [dropDate, setDropDate] = useState<string | null>(null)
 
@@ -60,7 +59,7 @@ export function CalendarBoard() {
     if (status !== "all" && reviewListStatus(review.id, feedback, review.ownerId) !== status) return false
     return true
   })
-  const visible = matched.filter((review) => reviewBucket(user.id, review) === bucket)
+  const visible = matched.filter((review) => bucket === "all" || reviewBucket(user.id, review) === bucket)
 
   function shift(direction: number) {
     const next = new Date(focus)
@@ -129,11 +128,14 @@ export function CalendarBoard() {
         <button type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-xl")} onClick={() => shift(1)} aria-label="Next">
           <ChevronRight />
         </button>
-        <ReviewRoleToggle
+        <Filter
+          label="Type"
           value={bucket}
-          onChange={setBucket}
-          sent={matched.filter((review) => reviewBucket(user.id, review) === "sent").length}
-          invited={matched.filter((review) => reviewBucket(user.id, review) === "invited").length}
+          onChange={(value) => setBucket(value as "all" | "invited" | "sent")}
+          options={[
+            { value: "invited", label: "Invited to review" },
+            { value: "sent", label: "Sent for review" },
+          ]}
         />
         <Filter label="Project" value={project} onChange={setProject} options={projects.map((item) => ({ value: item, label: item }))} />
         <Filter
@@ -173,7 +175,7 @@ export function CalendarBoard() {
         )}
         {visible.length === 0 ? (
           <div className="mt-4">
-            <EmptyState title="Nothing due in this view" body={bucket === "sent" ? "Nothing you sent is due in this view." : "Nothing you were invited to is due in this view."} />
+            <EmptyState title="Nothing due in this view" body={bucket === "sent" ? "Nothing you sent is due in this view." : bucket === "invited" ? "Nothing you were invited to is due in this view." : "Nothing is due in this view."} />
           </div>
         ) : null}
       </div>

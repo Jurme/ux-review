@@ -3,15 +3,15 @@ import type { Feedback, Review, User } from "@/lib/types"
 
 export const LEVELS = [
   { level: 1, need: 0, title: "New" },
-  { level: 2, need: 1, title: "Starter" },
-  { level: 3, need: 3, title: "Contributor" },
-  { level: 4, need: 6, title: "Reviewer" },
-  { level: 5, need: 10, title: "Critic" },
-  { level: 6, need: 16, title: "Mentor" },
-  { level: 7, need: 24, title: "Guide" },
-  { level: 8, need: 34, title: "Editor" },
-  { level: 9, need: 46, title: "Director" },
-  { level: 10, need: 60, title: "Master" },
+  { level: 2, need: 10, title: "Starter" },
+  { level: 3, need: 25, title: "Contributor" },
+  { level: 4, need: 50, title: "Reviewer" },
+  { level: 5, need: 80, title: "Critic" },
+  { level: 6, need: 120, title: "Mentor" },
+  { level: 7, need: 170, title: "Guide" },
+  { level: 8, need: 230, title: "Editor" },
+  { level: 9, need: 300, title: "Director" },
+  { level: 10, need: 400, title: "Master" },
 ] as const
 
 const DAY = 24 * 60 * 60 * 1000
