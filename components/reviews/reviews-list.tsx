@@ -68,32 +68,46 @@ export function ReviewsList() {
         eyebrow="Workspace"
         title="All reviews"
         description="The board is the default. Switch to the list for one day at a time, and filter by review type, project, and status."
-        action={
-          <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>
-            <Plus />
-            Send a design
-          </SendDesignLink>
-        }
       />
 
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-        <div className="flex rounded-full bg-[#F7F7F7] p-1">
-          {(["board", "list"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={cn("h-8 rounded-full px-3 text-[13px] font-medium capitalize", view === item ? "bg-white text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-[#717171]", tap)}
-              onClick={() => setView(item)}
-            >
-              {item === "list" ? "List" : "Board"}
-            </button>
-          ))}
-        </div>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Filter
+            label="Type"
+            value={bucket}
+            onChange={(value) => setBucket(value as "all" | "invited" | "sent")}
+            options={[
+              { value: "invited", label: "Invited to review" },
+              { value: "sent", label: "Sent for review" },
+            ]}
+          />
+          <Filter label="Project" value={project} onChange={setProject} options={projects.map((item) => ({ value: item, label: item }))} />
+          <Filter
+            label="Status"
+            value={listStatus}
+            onChange={(value) => setListStatus(value as ReviewListStatus | "all")}
+            options={(Object.keys(LIST_STATUS) as ReviewListStatus[]).map((item) => ({ value: item, label: LIST_STATUS[item].label }))}
+          />
+          <div className="ml-auto flex items-center gap-2">
+            <div className="flex rounded-full bg-[#F7F7F7] p-1">
+              {(["board", "list"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={cn("h-8 rounded-full px-3 text-[13px] font-medium capitalize", view === item ? "bg-white text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-[#717171]", tap)}
+                  onClick={() => setView(item)}
+                >
+                  {item === "list" ? "List" : "Board"}
+                </button>
+              ))}
+            </div>
+            <SendDesignLink className={cn(buttonVariants({ size: "lg" }), "h-10")}>
+              <Plus />
+              Send a design
+            </SendDesignLink>
+          </div>
       </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-          {view === "list" ? (
-          <>
+      {view === "list" ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
             className={cn(buttonVariants({ variant: "outline" }), "h-10 rounded-xl", showingToday && "border-[#222]")}
@@ -136,25 +150,8 @@ export function ReviewsList() {
             All days
           </button>
           <span className="px-1 text-[14px] font-medium">{allDays ? "All days" : dayLabel}</span>
-          </>
-          ) : null}
-          <Filter
-            label="Type"
-            value={bucket}
-            onChange={(value) => setBucket(value as "all" | "invited" | "sent")}
-            options={[
-              { value: "invited", label: "Invited to review" },
-              { value: "sent", label: "Sent for review" },
-            ]}
-          />
-          <Filter label="Project" value={project} onChange={setProject} options={projects.map((item) => ({ value: item, label: item }))} />
-          <Filter
-            label="Status"
-            value={listStatus}
-            onChange={(value) => setListStatus(value as ReviewListStatus | "all")}
-            options={(Object.keys(LIST_STATUS) as ReviewListStatus[]).map((item) => ({ value: item, label: LIST_STATUS[item].label }))}
-          />
-      </div>
+        </div>
+      ) : null}
 
       {view === "board" ? (
         <ReviewBoard
@@ -295,7 +292,7 @@ function Filter({
   options: { value: string; label: string }[]
 }) {
   return (
-    <NativeSelect compact prefix={label} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="min-w-[200px]">
+    <NativeSelect compact prefix={label} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="all">All</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>{option.label}</option>

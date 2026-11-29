@@ -30,8 +30,8 @@ import { tap } from "@/lib/presentation"
 
 const items = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/reviews", label: "All reviews", icon: FolderOpen },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/teams", label: "Teams", icon: Users },
   { href: "/archive", label: "Archive", icon: Archive },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -53,7 +53,7 @@ export function Sidebar({
 }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, workspace: studio, unread, provider } = useWorkspace()
+  const { user, workspace: studio, unread } = useWorkspace()
   if (!user || !studio) return null
 
   return (
@@ -139,7 +139,7 @@ export function Sidebar({
               </span>
             )}
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="top" className="w-72">
+          <DropdownMenuContent align="start" side="top" className="!w-max">
             <DropdownMenuGroup>
               <DropdownMenuItem className="cursor-pointer" onClick={() => { onNavigate?.(); router.push(`/people/${user.id}`) }}>
                 <Users className="size-4" />
@@ -155,7 +155,6 @@ export function Sidebar({
               >
                 <LogOut className="size-4" />
                 Log out
-                {provider ? <span className="ml-auto text-[11px] text-[#717171]">{provider === "microsoft" ? "Microsoft" : provider === "email" ? "Email" : "Google"}</span> : null}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
