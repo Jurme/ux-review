@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { SendDesignLink } from "@/components/reviews/create-review"
-import { Plus } from "lucide-react"
+import { Flame, Plus } from "lucide-react"
 import { Avatar, pageWrap } from "@/components/common"
 import { levelFor, peerReviewIds } from "@/lib/progress"
 import { ReviewSummary } from "@/components/reviews/review-summary"
@@ -56,12 +56,10 @@ export function DashboardView() {
   const daysHit = week.filter((item) => item.count > 0).length
   const weekWon = daysHit >= WEEK_GOAL
   const streak = today ? weeklyStreak(activeDays, today) : 0
-  const tallest = Math.max(1, ...week.map((item) => item.count))
   const faces = uniquePeople(coming.flatMap((review) => review.reviewers.map((item) => people.get(item.userId))).concat(activities.slice(0, 8).map((item) => people.get(item.actorId))))
 
   return (
-    <div className="min-h-full bg-[var(--canvas)]">
-      <div className={pageWrap()}>
+    <div className={pageWrap()}>
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-[32px] font-semibold tracking-tight text-[#222] md:text-[40px]">{greeting(user.name)}</h1>
@@ -117,43 +115,12 @@ export function DashboardView() {
               </ul>
             </div>
           </div>
-          <div className="mt-8 flex h-24 items-end gap-2 border-b border-[#222]">
-            {week.map((item, index) => (
-              <div key={item.day} className="flex h-full min-w-0 flex-1 items-end">
-                <div
-                  className={cn("w-full rounded-t-md", item.count > 0 ? "bg-[#222]" : "bg-[#E6E6E6]")}
-                  style={{ height: item.count > 0 ? `${Math.max(18, Math.round((item.count / tallest) * 100))}%` : "8%" }}
-                  title={WEEKDAY[index]}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 grid grid-cols-7 text-center text-[12px] text-[#717171]">
-            {WEEKDAY.map((label, index) => (
-              <span key={label} className={cn(week[index]?.count ? "font-medium text-[#222]" : undefined)}>{label}</span>
-            ))}
-          </div>
-          <p className="mt-4 text-[14px] text-[#717171]">{streakLine(streak, daysHit, weekWon, today !== null)}</p>
+          <WeekMarks week={week} today={today} />
+          <p className="mt-4 text-center text-[14px] text-[#717171]">{streakLine(streak, daysHit, weekWon, today !== null)}</p>
         </section>
 
-        <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
-          <section className={card}>
-            <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">This week</h2>
-            <p className="mt-1 text-[13px] text-[#717171]">A week counts after peer reviews on {WEEK_GOAL} different days.</p>
-            <ul className="mt-4 space-y-2">
-              {WEEKDAY.map((label, index) => {
-                const hit = (week[index]?.count ?? 0) > 0
-                return (
-                  <li key={label} className="flex items-center justify-between text-[14px]">
-                    <span className="text-[#222]">{label}</span>
-                    <span className={cn("text-[13px]", hit ? "font-medium text-[#222]" : "text-[#717171]")}>{hit ? `${week[index].count} review${week[index].count === 1 ? "" : "s"}` : "—"}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-
-          <section className={card}>
+        <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
+          <section className={cn(card, "h-full")}>
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">Upcoming reviews</h2>
               <Link href="/reviews" className="text-[13px] font-medium text-[#222] underline-offset-4 hover:underline">All</Link>
@@ -193,7 +160,7 @@ export function DashboardView() {
             </ul>
           </section>
 
-          <section className={card}>
+          <section className={cn(card, "h-full")}>
             <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">Review activity</h2>
             {activities.length === 0 ? (
               <p className="mt-4 text-[14px] text-[#717171]">Nothing has happened yet.</p>
@@ -217,8 +184,8 @@ export function DashboardView() {
           </section>
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <Link href={`/people/${user.id}`} className={cn(card, "block")}>
+        <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
+          <Link href={`/people/${user.id}`} className={cn(card, "block h-full")}>
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[13px] text-[#717171]">Level</p>
@@ -234,7 +201,7 @@ export function DashboardView() {
               {level.next ? `${Math.max(span - into, 0)} more peer review${span - into === 1 ? "" : "s"} to reach Level ${level.next.level}, ${level.next.title}.` : "Every level is done."}
             </p>
           </Link>
-          <section className={card}>
+          <section className={cn(card, "h-full")}>
             <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">Completion</h2>
             <p className="mt-1 text-[13px] text-[#717171]">{scoped.length} invited review{scoped.length === 1 ? "" : "s"}. Completed after three peer reviews.</p>
             <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-[#F3F3F3]">
@@ -256,7 +223,40 @@ export function DashboardView() {
             </ul>
           </section>
         </div>
-      </div>
+    </div>
+  )
+}
+
+const DAY_MARK = ["M", "T", "W", "T", "F", "S", "S"]
+
+function WeekMarks({ week, today }: { week: { day: string; count: number }[]; today: string | null }) {
+  return (
+    <div className="mt-8 flex items-end justify-between gap-1 sm:justify-center sm:gap-5">
+      {week.map((item, index) => {
+        const hit = item.count > 0
+        const isToday = today !== null && item.day === today
+        const ahead = today !== null && item.day > today
+        return (
+          <div key={`${item.day}-${index}`} className="flex w-11 flex-col items-center">
+            <span className="mb-1 flex h-3 items-end justify-center">
+              {isToday && !hit ? <span className="block size-0 border-x-[6px] border-t-[7px] border-x-transparent border-t-[#FF385C]" /> : null}
+            </span>
+            <span
+              className={cn(
+                "grid size-11 place-items-center rounded-full",
+                hit && "bg-[#FF385C] text-white",
+                !hit && isToday && "border-2 border-dashed border-[#FF385C] bg-white",
+                !hit && !isToday && ahead && "border border-[#E5E5E5] bg-white",
+                !hit && !isToday && !ahead && "bg-[#F3F3F3]",
+              )}
+              aria-label={`${WEEKDAY[index]}${hit ? ", reviewed" : isToday ? ", today" : ""}`}
+            >
+              {hit ? <Flame className="size-5 fill-white" /> : null}
+            </span>
+            <span className={cn("mt-2 text-[12px] font-semibold", isToday ? "text-[#FF385C]" : "text-[#717171]")}>{DAY_MARK[index]}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }
