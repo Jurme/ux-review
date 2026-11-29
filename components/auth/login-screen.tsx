@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
 import { Eye, Mail, UserRound } from "lucide-react"
 import { toast } from "sonner"
-import { Spinner } from "@/components/common"
+import { Mark, Spinner } from "@/components/common"
 import { rememberedEmail } from "@/lib/local-workspace"
 import { leaveWorkspace, openFromCache, refreshWorkspace, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -227,8 +227,11 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-[#F4F1EF] px-3 py-6 sm:px-6">
       <div className="grid w-full max-w-[1040px] overflow-hidden rounded-[28px] bg-white shadow-[0_18px_50px_rgba(40,24,20,0.08)] md:grid-cols-2">
-        <aside className="relative h-[250px] overflow-hidden bg-[#F8E4E0] sm:h-[300px] md:h-auto md:min-h-[680px]">
-          <p className="absolute top-6 left-7 z-10 text-[22px] font-bold tracking-tight text-[#FF4D6A] sm:top-8 sm:left-8">UX Review.</p>
+        <aside className="relative h-[250px] overflow-hidden bg-white sm:h-[300px] md:h-auto md:min-h-[680px]">
+          <div className="absolute top-6 left-7 z-10 flex items-center gap-2.5 sm:top-8 sm:left-8">
+            <Mark />
+            <span className="text-[20px] font-bold tracking-tight text-[#1C2434]">UX Review</span>
+          </div>
           <LoginArt />
         </aside>
         <section className="flex items-center px-6 py-10 sm:px-12">
