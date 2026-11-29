@@ -64,11 +64,11 @@ export function ReviewBoard({
   }
 
   return (
-    <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mt-4 grid min-h-0 flex-1 gap-3 sm:grid-cols-2 md:auto-rows-fr xl:grid-cols-4">
       {COLUMNS.map((column) => (
         <section
           key={column.id}
-          className={cn("flex min-w-0 flex-col rounded-2xl bg-[#F7F7F7] p-3", over === column.id && dragging && "ring-2 ring-[#222]")}
+          className={cn("flex min-w-0 flex-col rounded-2xl bg-[#F7F7F7] p-3 md:min-h-0 md:overflow-hidden", over === column.id && dragging && "ring-2 ring-[#222]")}
           onDragOver={(event) => {
             if (!dragging) return
             const review = reviews.find((item) => item.id === dragging)
@@ -85,14 +85,14 @@ export function ReviewBoard({
             void drop(column.id)
           }}
         >
-          <header className="px-1">
+          <header className="shrink-0 px-1">
             <div className="flex items-baseline justify-between">
               <h2 className="text-[14px] font-semibold">{column.label}</h2>
               <span className="text-[12px] text-[#717171]">{grouped[column.id].length}</span>
             </div>
             <p className="mt-0.5 text-[12px] text-[#717171]">{column.hint}</p>
           </header>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 space-y-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
             {grouped[column.id].map((review) => {
               const reviewers = review.reviewers
                 .map((item) => people.get(item.userId))

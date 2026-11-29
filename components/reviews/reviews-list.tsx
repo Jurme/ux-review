@@ -44,14 +44,18 @@ export function ReviewsList() {
 
   const shown = filtered.filter((review) => bucket === "all" || reviewBucket(user.id, review) === bucket)
 
-  return (
-    <div className={pageWrap()}>
-      <PageHeader
-        eyebrow="Workspace"
-        title="All reviews"
-      />
+  const board = view === "board" && shown.length > 0
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+  return (
+    <div className={pageWrap(board ? "md:flex md:min-h-0 md:flex-1 md:flex-col md:pb-6" : undefined)}>
+      <div className="shrink-0">
+        <PageHeader
+          eyebrow="Workspace"
+          title="All reviews"
+        />
+      </div>
+
+      <div className="mt-6 flex shrink-0 flex-wrap items-center gap-2">
           <Filter
             label="Type"
             value={bucket}
