@@ -1,4 +1,5 @@
 import "server-only"
+import { createClient } from "@supabase/supabase-js"
 import { sql } from "@/lib/db"
 
 type SupabaseUser = {
@@ -9,10 +10,23 @@ type SupabaseUser = {
 
 type AuthResponse = { user?: SupabaseUser; msg?: string; message?: string }
 
+function projectUrl() {
+  const configuredUrl = process.env.SUPABASE_URL?.trim()
+  if (!configuredUrl) throw new Error("Supabase Auth is not configured.")
+  let projectUrl: URL
+  try {
+    projectUrl = new URL(configuredUrl)
+  } catch {
+    throw new Error("SUPABASE_URL must be the Supabase project URL.")
+  }
+  projectUrl.pathname = projectUrl.pathname.replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "")
+  return projectUrl.origin + projectUrl.pathname
+}
+
 function config() {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/$/, "")
+  const url = projectUrl()
   const anonKey = process.env.SUPABASE_ANON_KEY?.trim()
-  if (!url || !anonKey) throw new Error("Supabase Auth is not configured.")
+  if (!anonKey) throw new Error("Supabase Auth is not configured.")
   return { url, anonKey }
 }
 
@@ -20,6 +34,16 @@ function serviceRoleKey() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
   if (!key) throw new Error("Supabase Auth admin access is not configured.")
   return key
+}
+
+function supabaseAdmin() {
+  return createClient(projectUrl(), serviceRoleKey(), {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  })
 }
 
 async function authRequest<T>(path: string, key: string, options: { method?: string; body?: unknown; token?: string } = {}) {
@@ -80,10 +104,12 @@ export async function clearLegacyCredentials() {
 }
 
 export async function inviteSupabaseUser(email: string, name: string, redirectTo: string) {
-  const serviceKey = serviceRoleKey()
-  return authRequest<SupabaseUser>(`invite?redirect_to=${encodeURIComponent(redirectTo)}`, serviceKey, {
-    body: { email, data: { full_name: name } },
+  const { data, error } = await supabaseAdmin().auth.admin.inviteUserByEmail(email, {
+    redirectTo,
+    data: { full_name: name },
   })
+  if (error) throw error
+  return data.user as SupabaseUser
 }
 
 export async function deleteSupabaseAuthUser(email: string) {
