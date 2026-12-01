@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeft, ExternalLink, Pencil } from "lucide-react"
 import { Avatar, EmptyState, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
-import { REQUIRED_REVIEWS, assignedReviewers, isManager, phaseOf, visibleFeedback } from "@/lib/domain"
+import { assignedReviewers, isManager, phaseOf, reviewProgress, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
 import {
@@ -39,10 +39,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
   const displayNotes = groupFeedbackNotes(notes, criteria)
   const activeCriteria = criteria.filter((item) => item.active).sort((a, b) => a.order - b.order)
   const assigned = assignedReviewers(review)
-  const reviewedIds = new Set(notes.map((item) => item.authorId))
-  const reviewedCount = assigned.filter((item) => reviewedIds.has(item.userId)).length
-  const counted = Math.min(reviewedCount, REQUIRED_REVIEWS)
-  const percent = Math.round((counted / REQUIRED_REVIEWS) * 100)
+  const progress = reviewProgress(review)
   const ownsDesign = user.id === review.ownerId
   const links = [review.figmaUrl, ...review.referenceUrls].filter(Boolean)
 
@@ -126,7 +123,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
                 criteriaNames={criteriaNames}
                 author={users.find((person) => person.id === item.authorId)?.name ?? "Someone"}
                 criteria={criteria
-                  .filter((entry) => entry.active || entry.id === item.criterionId)
+                  .filter((entry) => entry.active || groupedItems.some((groupedItem) => groupedItem.criterionId === entry.id || groupedItem.criterionIds?.includes(entry.id)))
                   .sort((a, b) => a.order - b.order)
                   .map((entry) => ({ id: entry.id, name: entry.name }))}
               />
@@ -143,26 +140,26 @@ export function ReviewWorkspace({ id }: { id: string }) {
         <aside className="rounded-3xl bg-[#F6F7F8] p-5 lg:sticky lg:top-6">
           <div className="flex items-end justify-between gap-3">
             <h2 className="text-[15px] font-semibold">Progress</h2>
-            <p className="text-[28px] font-semibold leading-none tracking-tight">{percent}%</p>
+            <p className="text-[28px] font-semibold leading-none tracking-tight">{progress.percent}%</p>
           </div>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white" role="meter" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${percent}% complete`}>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white" role="meter" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${progress.percent}% complete`}>
             <div
               className="h-full rounded-full"
               style={{
-                width: `${Math.max(0, Math.min(100, percent))}%`,
-                background: percent >= 100 ? "#1F9D55" : "linear-gradient(90deg, #F6D365, #F5A524)",
+                width: `${Math.max(0, Math.min(100, progress.percent))}%`,
+                background: progress.percent >= 100 ? "#1F9D55" : "linear-gradient(90deg, #F6D365, #F5A524)",
               }}
             />
           </div>
           <p className="mt-2 text-[12px] text-[#717171]">
-            {`${counted} of ${REQUIRED_REVIEWS} reviewed`}
+            {`${progress.done} of ${progress.total} reviewers completed`}
           </p>
           {assigned.length > 0 ? (
             <ul className="mt-4 space-y-3">
               {assigned.map((assignment) => {
                 const person = users.find((entry) => entry.id === assignment.userId)
                 const count = notes.filter((item) => item.authorId === assignment.userId).length
-                const reviewed = count > 0
+                const reviewed = assignment.status === "completed"
                 return (
                   <li key={assignment.userId} className="flex items-center gap-3">
                     {person ? <Avatar user={person} size={36} link /> : null}
@@ -190,6 +187,10 @@ function groupFeedbackNotes(notes: Feedback[], criteria: { id: string; name: str
   const groups: { item: Feedback; groupedItems: Feedback[] }[] = []
   const signatures = new Map<string, number[]>()
   for (const item of notes) {
+    if (item.criterionIds?.length) {
+      groups.push({ item, groupedItems: [item] })
+      continue
+    }
     const signature = JSON.stringify([
       item.reviewId,
       item.authorId,
@@ -220,7 +221,7 @@ function groupFeedbackNotes(notes: Feedback[], criteria: { id: string; name: str
   }
   return groups.map((group) => ({
     ...group,
-    criteriaNames: [...new Set(group.groupedItems.map((item) => item.criterionId))]
+    criteriaNames: [...new Set(group.groupedItems.flatMap((item) => item.criterionIds?.length ? item.criterionIds : [item.criterionId]))]
       .sort((left, right) => (criteria.find((item) => item.id === left)?.order ?? 0) - (criteria.find((item) => item.id === right)?.order ?? 0))
       .map((id) => criteria.find((item) => item.id === id)?.name ?? "Criterion"),
   }))
@@ -244,14 +245,14 @@ function Note({
   criteria: { id: string; name: string }[]
 }) {
   const [editing, setEditing] = useState(false)
-  const [criterionId, setCriterionId] = useState(item.criterionId)
+  const [criterionIds, setCriterionIds] = useState(() => [...new Set(groupedItems.flatMap((entry) => entry.criterionIds?.length ? entry.criterionIds : [entry.criterionId]))])
   const [observation, setObservation] = useState(item.observation)
   const [recommendation, setRecommendation] = useState(item.recommendation)
   const [severity, setSeverity] = useState<Severity>(item.severity)
   const [figmaLink, setFigmaLink] = useState(item.figmaLink)
 
   function startEdit() {
-    setCriterionId(item.criterionId)
+    setCriterionIds([...new Set(groupedItems.flatMap((entry) => entry.criterionIds?.length ? entry.criterionIds : [entry.criterionId]))])
     setObservation(item.observation)
     setRecommendation(item.recommendation)
     setSeverity(item.severity)
@@ -260,11 +261,16 @@ function Note({
   }
 
   async function save() {
+    if (!criterionIds.length) {
+      toast.error("Choose at least one criterion.")
+      return
+    }
     const result = await saveFeedback(
       {
         id: item.id,
         reviewId: item.reviewId,
-        criterionId,
+        criterionId: criterionIds[0],
+        criterionIds,
         observation,
         feedback: item.feedback,
         recommendation,
@@ -293,10 +299,10 @@ function Note({
     <li className="group/note border-b border-[#EFEFEF] py-6">
       {editing ? (
         <div>
-          <p className="field-label mt-0">Criterion</p>
+          <p className="field-label mt-0">Criteria tags</p>
           <div className="flex flex-wrap gap-2">
             {criteria.map((entry) => (
-              <button key={entry.id} type="button" className={cn("chip", criterionId === entry.id && "chip-on", tap)} onClick={() => setCriterionId(entry.id)}>
+              <button key={entry.id} type="button" className={cn("chip", criterionIds.includes(entry.id) && "chip-on", tap)} onClick={() => setCriterionIds((current) => current.includes(entry.id) ? current.filter((id) => id !== entry.id) : [...current, entry.id])}>
                 {entry.name}
               </button>
             ))}
@@ -377,7 +383,7 @@ function OwnerComment({ item, canComment }: { item: Feedback; canComment: boolea
         <p className="text-[14px] leading-5"><span className="font-medium">Comment. </span>{item.ownerResponse}</p>
       ) : null}
       {canComment && !open ? (
-        <button type="button" className={cn("mt-2 text-[13px] font-semibold", tap)} onClick={() => { setText(item.ownerResponse); setOpen(true) }}>
+        <button type="button" className={cn("flex min-h-10 w-full items-center text-left text-[13px] font-semibold leading-5", tap)} onClick={() => { setText(item.ownerResponse); setOpen(true) }}>
           {item.ownerResponse ? "Edit comment" : "Leave a comment"}
         </button>
       ) : null}
@@ -397,22 +403,23 @@ function OwnerComment({ item, canComment }: { item: Feedback; canComment: boolea
 
 function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false)
-  const [criterionId, setCriterionId] = useState(criteria[0]?.id ?? "")
+  const [criterionIds, setCriterionIds] = useState<string[]>(criteria[0] ? [criteria[0].id] : [])
   const [observation, setObservation] = useState("")
   const [recommendation, setRecommendation] = useState("")
   const [severity, setSeverity] = useState<Severity>("major")
   const [figmaLink, setFigmaLink] = useState("")
 
   async function submit() {
-    const selectedCriterionId = criteria.some((item) => item.id === criterionId) ? criterionId : criteria[0]?.id
-    if (!selectedCriterionId) {
+    const selectedCriterionIds = criterionIds.filter((id) => criteria.some((item) => item.id === id))
+    if (!selectedCriterionIds.length) {
       toast.error("Add a criterion in Settings before leaving feedback.")
       return
     }
     const result = await saveFeedback(
       {
         reviewId,
-        criterionId: selectedCriterionId,
+        criterionId: selectedCriterionIds[0],
+        criterionIds: selectedCriterionIds,
         observation,
         feedback: "",
         recommendation,
@@ -440,11 +447,15 @@ function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: s
 
   return (
     <div className="mt-2 rounded-3xl bg-[#F6F7F8] p-5">
-      <label className="field-label mt-0" htmlFor="feedback-criterion">Which criterion is this about?</label>
+      <p className="field-label mt-0">Criteria tags</p>
       {criteria.length === 0 ? <p className="mt-2 text-[13px] text-[#717171]">No active criteria yet. Add them in Settings.</p> : null}
-      <select id="feedback-criterion" className="field mt-2" value={criterionId} onChange={(event) => setCriterionId(event.target.value)} disabled={criteria.length === 0}>
-        {criteria.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {criteria.map((item) => (
+          <button key={item.id} type="button" className={cn("chip", criterionIds.includes(item.id) && "chip-on", tap)} onClick={() => setCriterionIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])}>
+            {item.name}
+          </button>
+        ))}
+      </div>
       <label className="field-label">What you noticed</label>
       <textarea className="field min-h-[72px]" value={observation} onChange={(event) => setObservation(event.target.value)} />
       <label className="field-label">Recommendation</label>

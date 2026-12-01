@@ -34,11 +34,15 @@ export function assignedReviewers(review: Review) {
   return review.reviewers.filter((reviewer) => reviewer.userId !== review.ownerId)
 }
 
-export function completionOf(review: Review) {
+export function reviewProgress(review: Review) {
   const reviewers = assignedReviewers(review)
-  if (reviewers.length === 0) return 0
   const done = reviewers.filter((reviewer) => reviewer.status === "completed").length
-  return Math.round((done / reviewers.length) * 100)
+  const total = reviewers.length
+  return { done, total, percent: total ? Math.round((done / total) * 100) : 0 }
+}
+
+export function completionOf(review: Review) {
+  return reviewProgress(review).percent
 }
 
 export function readyToClose(review: Review) {

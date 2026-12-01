@@ -99,6 +99,7 @@ export type Feedback = {
   id: string
   reviewId: string
   criterionId: string
+  criterionIds?: string[]
   authorId: string
   observation: string
   feedback: string
@@ -181,6 +182,7 @@ export type FeedbackDraft = {
   id?: string
   reviewId: string
   criterionId: string
+  criterionIds?: string[]
   observation: string
   feedback: string
   recommendation: string

@@ -511,22 +511,28 @@ export function saveFeedback(state: AppState, draft: FeedbackDraft, mode: "draft
   if (review.lifecycle !== "open") return same(state, "This review is closed.")
   if (user.id === review.ownerId) return same(state, "You can comment on your own design, not review it.")
   if (user.accountStatus !== "active" && user.accountStatus !== "invited") return same(state, "Sign in to leave feedback.")
-  const activeCriteria = state.criteria.filter((item) => item.active)
-  if (!activeCriteria.length) return same(state, "Add a criterion in Settings before leaving feedback.")
-  if (!activeCriteria.some((item) => item.id === draft.criterionId)) {
-    return same(state, "Choose a criterion.")
-  }
-  const errors = validateFeedback(draft, mode)
-  if (errors.length) return same(state, errors[0])
   const existing = draft.id ? state.feedback.find((item) => item.id === draft.id) : undefined
   if (draft.id && !existing) return same(state, "That note is no longer here.")
   if (existing && existing.authorId !== user.id) return same(state, "You can edit your own notes.")
   if (existing && existing.reviewId !== review.id) return same(state, "That note belongs to another review.")
+  const activeCriteria = state.criteria.filter((item) => item.active)
+  if (!activeCriteria.length && !existing) return same(state, "Add a criterion in Settings before leaving feedback.")
+  const retainedCriterionIds = existing?.criterionIds?.length ? existing.criterionIds : existing ? [existing.criterionId] : []
+  const allowedCriterionIds = new Set([...activeCriteria.map((item) => item.id), ...retainedCriterionIds])
+  const requestedCriterionIds = [...new Set(draft.criterionIds?.length ? draft.criterionIds : [draft.criterionId])]
+  if (requestedCriterionIds.some((id) => !allowedCriterionIds.has(id))) return same(state, "Choose active criteria.")
+  const criterionIds = requestedCriterionIds
+  if (!criterionIds.length || !criterionIds.includes(draft.criterionId)) {
+    return same(state, "Choose a criterion.")
+  }
+  const errors = validateFeedback(draft, mode)
+  if (errors.length) return same(state, errors[0])
   const now = stamp()
   const record: Feedback = {
     id: existing?.id ?? uid("fb"),
     reviewId: review.id,
     criterionId: draft.criterionId,
+    criterionIds,
     authorId: user.id,
     observation: clip(draft.observation, 800),
     feedback: clip(draft.feedback, 1200),

@@ -8,7 +8,7 @@ import { Avatar, EmptyState, pageWrap } from "@/components/common"
 import { boardColumn, levelFor, peerReviewIds, type BoardColumn } from "@/lib/progress"
 import { ReviewSummary } from "@/components/reviews/review-summary"
 import { buttonVariants } from "@/components/ui/button"
-import { canSeeReview, completionOf, reviewBucket, reviewListStatus, type ReviewListStatus } from "@/lib/domain"
+import { assignedReviewers, canSeeReview, reviewBucket, reviewListStatus, reviewProgress, type ReviewListStatus } from "@/lib/domain"
 import { dateInTimeZone, formatDay, formatLongDate, greeting, timeAgo } from "@/lib/format"
 import { useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -123,8 +123,8 @@ export function DashboardView() {
             <ul className="mt-4 divide-y divide-[var(--border)]">
               {coming.map((review) => {
                 const owner = people.get(review.ownerId)
-                const reviewers = review.reviewers.map((item) => people.get(item.userId)).filter((item) => item !== undefined)
-                const done = review.reviewers.filter((item) => item.status === "completed").length
+                const reviewers = assignedReviewers(review).map((item) => people.get(item.userId)).filter((item) => item !== undefined)
+                const progress = reviewProgress(review)
                 return (
                   <li key={review.id}>
                     <ReviewSummary
@@ -132,9 +132,9 @@ export function DashboardView() {
                       title={review.title}
                       project={review.project}
                       sent={formatDay(review.startDate)}
-                      done={done}
-                      total={review.reviewers.length}
-                      progress={completionOf(review)}
+                      done={progress.done}
+                      total={progress.total}
+                      progress={progress.percent}
                       owner={owner?.name || "Unknown"}
                       users={reviewers}
                       status={reviewListStatus(review.id, feedback, review.ownerId)}
