@@ -30,8 +30,10 @@ export async function POST(request: Request) {
   const result = await adminProfile()
   if (result.response) return result.response
 
-  const body = (await request.json().catch(() => null)) as { email?: unknown } | null
+  const body = (await request.json().catch(() => null)) as { email?: unknown; name?: unknown; title?: unknown } | null
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : ""
+  const name = typeof body?.name === "string" ? body.name.trim().slice(0, 80) : ""
+  const title = typeof body?.title === "string" ? body.title.trim().slice(0, 80) : ""
   if (!isEmail(email)) return Response.json({ ok: false, message: "Enter a valid email address." }, { status: 400 })
   if (email === PRIMARY_ADMIN_EMAIL) return Response.json({ ok: false, message: "That address is the administrator account." }, { status: 409 })
 
@@ -44,8 +46,8 @@ export async function POST(request: Request) {
     if (!created) return Response.json({ ok: false, message: "An invitation or account already exists for that email." }, { status: 409 })
     try {
       const local = email.split("@")[0] || "Reviewer"
-      const name = local.charAt(0).toUpperCase() + local.slice(1)
-      await inviteSupabaseUser(email, name, `${appOrigin(request)}/setup-password?flow=invite`)
+      const displayName = name || local.charAt(0).toUpperCase() + local.slice(1)
+      await inviteSupabaseUser(email, displayName, `${appOrigin(request)}/setup-password?flow=invite`, title)
     } catch (error) {
       await revokePortalInvitation(email)
       throw error

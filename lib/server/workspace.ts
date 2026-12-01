@@ -93,20 +93,20 @@ export async function openWorkspace(profile: Profile, attempt = 0) {
   return { ok: true as const, state: next, revision }
 }
 
-export async function addAcceptedMember(email: string, name: string) {
+export async function addAcceptedMember(email: string, name: string, title = "") {
   const normalized = email.trim().toLowerCase()
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const row = await readRow()
     if (!row) return false
     const existing = row.state.users.find((user) => user.email.toLowerCase() === normalized)
     const added: User = existing
-      ? { ...existing, role: "member", accountStatus: "active" }
+      ? { ...existing, name: name.trim() || existing.name, title: title.trim() || existing.title, role: "member", accountStatus: "active" }
       : {
           id: uid("user"),
           name: name.trim() || normalized,
           email: normalized,
           role: "member",
-          title: "",
+          title: title.trim(),
           accountStatus: "active",
           theme: "light",
         }

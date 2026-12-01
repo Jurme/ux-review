@@ -5,7 +5,7 @@ import { sql } from "@/lib/db"
 type SupabaseUser = {
   id: string
   email?: string
-  user_metadata?: { full_name?: string; name?: string }
+  user_metadata?: { full_name?: string; name?: string; title?: string }
 }
 
 type AuthResponse = { user?: SupabaseUser; msg?: string; message?: string }
@@ -103,10 +103,10 @@ export async function clearLegacyCredentials() {
   await sql("delete from account_credentials").catch(() => [])
 }
 
-export async function inviteSupabaseUser(email: string, name: string, redirectTo: string) {
+export async function inviteSupabaseUser(email: string, name: string, redirectTo: string, title = "") {
   const { data, error } = await supabaseAdmin().auth.admin.inviteUserByEmail(email, {
     redirectTo,
-    data: { full_name: name },
+    data: { full_name: name, title },
   })
   if (error) throw error
   return data.user as SupabaseUser

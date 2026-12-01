@@ -17,6 +17,8 @@ type PendingInvitation = { email: string; expiresAt: string }
 export function PeopleManager() {
   const { user, users, reviews, feedback } = useWorkspace()
   const [email, setEmail] = useState("")
+  const [inviteName, setInviteName] = useState("")
+  const [inviteTitle, setInviteTitle] = useState("")
   const [adding, setAdding] = useState(false)
   const [pending, setPending] = useState(false)
   const [invitations, setInvitations] = useState<PendingInvitation[]>([])
@@ -50,13 +52,15 @@ export function PeopleManager() {
       const response = await fetch("/api/admin/invitations", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, name: inviteName, title: inviteTitle }),
       })
       const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null
       if (!response.ok || !body?.ok) throw new Error(body?.message || "Could not send the invitation.")
       setInvitations((current) => [...current, { email: email.trim().toLowerCase(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() }])
       toast.success("Invitation email sent.")
       setEmail("")
+      setInviteName("")
+      setInviteTitle("")
       setAdding(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not send the invitation.")
@@ -80,6 +84,8 @@ export function PeopleManager() {
   function closeAdd() {
     if (pending) return
     setEmail("")
+    setInviteName("")
+    setInviteTitle("")
     setAdding(false)
   }
 
@@ -132,7 +138,10 @@ export function PeopleManager() {
                     <td className="px-4 py-3 font-medium">
                       <Link href={`/people/${person.id}`} className="inline-flex items-center gap-2">
                         <Avatar user={person} size={28} />
-                        {person.name}
+                        <span>
+                          <span className="block">{person.name}</span>
+                          {person.title ? <span className="block text-[12px] font-normal text-[#717171]">{person.title}</span> : null}
+                        </span>
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-[#717171]">{person.email}</td>
@@ -190,8 +199,10 @@ export function PeopleManager() {
             }}
           >
             <h2 id="add-person-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Invite someone</h2>
-            <p className="mt-2 text-[14px] leading-6 text-[#717171]">They’ll receive a secure email link to set a password. The link expires after seven days.</p>
-            <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" aria-label="Email" className="mt-5" autoFocus />
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">They’ll accept using this email, create and confirm a password, then be signed in to their own account.</p>
+            <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" aria-label="Email" type="email" className="mt-5" autoFocus required />
+            <Input value={inviteName} onChange={(event) => setInviteName(event.target.value)} placeholder="Name (for example, Jurme)" aria-label="Invitee name" className="mt-3" />
+            <Input value={inviteTitle} onChange={(event) => setInviteTitle(event.target.value)} placeholder="Title (for example, QA Manager)" aria-label="Invitee title" className="mt-3" />
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={closeAdd}>Cancel</Button>
               <Button type="submit" disabled={pending}>{pending ? "Inviting…" : "Invite"}</Button>

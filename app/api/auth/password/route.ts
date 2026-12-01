@@ -27,7 +27,8 @@ export async function POST(request: Request) {
       await updateSupabasePassword(accessToken, password)
       if (flow === "invite") {
         const name = user.user_metadata?.full_name || user.user_metadata?.name || email
-        if (!(await addAcceptedMember(email, name))) throw new Error("Workspace membership could not be activated.")
+        const title = user.user_metadata?.title || ""
+        if (!(await addAcceptedMember(email, name, title))) throw new Error("Workspace membership could not be activated.")
       }
     } catch (error) {
       if (flow === "invite") await reopenPortalInvitation(email)
