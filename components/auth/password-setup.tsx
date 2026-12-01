@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { LockKeyhole } from "lucide-react"
 import { Mark, Spinner } from "@/components/common"
+import { openFromCache, refreshWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { tap } from "@/lib/presentation"
 
@@ -71,6 +72,8 @@ export function PasswordSetup() {
         setPending(false)
         return
       }
+      const warmed = openFromCache(address)
+      await refreshWorkspace({ quiet: warmed })
       router.replace("/dashboard")
       router.refresh()
     } catch (error) {
