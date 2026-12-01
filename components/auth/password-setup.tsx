@@ -87,9 +87,12 @@ export function PasswordSetup() {
           <span className="text-[18px] font-bold text-[#1C2434]">UX Review</span>
         </div>
         <h1 className="text-center text-[28px] font-semibold tracking-tight text-[#1B2437]">
-          {flow === "invite" ? "Set your password" : "Reset your password"}
+          {flow === "invite" ? "Create your password" : "Reset your password"}
         </h1>
         {email ? <p className="mt-2 text-center text-[14px] text-[#717171]">{email}</p> : null}
+        <p className="mt-3 text-center text-[14px] leading-6 text-[#717171]">
+          {flow === "invite" ? "Enter your new password twice. We’ll sign you in after it’s saved." : "Choose and confirm your new password. We’ll sign you in after it’s saved."}
+        </p>
         <form className="mt-7" onSubmit={(event) => void submit(event)}>
           <label className="block text-[14px] font-medium text-[#1C2434]">
             New password
@@ -105,7 +108,7 @@ export function PasswordSetup() {
           {displayedMessage ? <p role="status" className="mt-4 rounded-lg bg-[#FDECEC] px-3 py-2 text-[13px] text-[#D93B3B]">{displayedMessage}</p> : null}
           <button type="submit" className={cn("mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF385C] text-[15px] font-semibold text-white hover:bg-[#E31C5F] disabled:opacity-60", tap)} disabled={pending || !accessToken}>
             {pending ? <Spinner className="size-4" /> : null}
-            {pending ? "Saving password…" : "Save password"}
+            {pending ? "Saving password…" : flow === "invite" ? "Create password & continue" : "Save password & continue"}
           </button>
         </form>
       </section>
