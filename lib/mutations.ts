@@ -9,7 +9,8 @@ import {
   validateReview,
 } from "@/lib/domain"
 import { boardColumn, PENDING_REMIND_MS, RESOLVE_ARCHIVE_DAYS } from "@/lib/progress"
-import { addDaysISO, clip, dateInTimeZone, diffDays, formatDay, isEmail, normalizeHttpUrl, timeInTimeZone, uid } from "@/lib/format"
+import { addDaysISO, clip, dateInTimeZone, diffDays, formatDay, normalizeHttpUrl, timeInTimeZone, uid } from "@/lib/format"
+import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
 import type {
   Activity,
   AppState,
@@ -714,40 +715,6 @@ export function deleteTemplate(state: AppState, id: string): Mutation {
   return done({ ...state, templates: state.templates.filter((item) => item.id !== id) }, "Template removed.")
 }
 
-export function inviteMember(state: AppState, input: { name: string; email: string }): Mutation {
-  const actorUser = actor(state)
-  if (!actorUser) return same(state, "Sign in to invite someone.")
-  if (actorUser.role !== "admin") return same(state, "Only an admin can invite someone.")
-  const email = clip(input.email, 120).toLowerCase()
-  if (!isEmail(email)) return same(state, "Enter a valid email address.")
-  const existing = state.users.find((user) => user.email.toLowerCase() === email)
-  if (existing?.accountStatus === "pending") {
-    const name = clip(input.name, 80) || existing.name
-    return done({
-      ...state,
-      users: state.users.map((user) => (user.id === existing.id ? { ...user, name, accountStatus: "active" } : user)),
-    }, `${name} can sign in now.`, existing.id)
-  }
-  if (existing?.accountStatus === "invited") return done(state, `${existing.name} can sign in after they create an account.`, existing.id)
-  if (existing) return done(state, `${existing.name} is already in the workspace.`, existing.id)
-  const local = email.split("@")[0] ?? "Reviewer"
-  const fallback = local.charAt(0).toUpperCase() + local.slice(1)
-  const user = {
-    id: uid("user"),
-    name: clip(input.name, 80) || fallback,
-    email,
-    role: "member" as const,
-    title: "",
-    accountStatus: "invited" as const,
-    theme: "light" as const,
-  }
-  return done(
-    { ...state, users: [...state.users, user] },
-    `${user.name} can sign in after they create an account.`,
-    user.id,
-  )
-}
-
 export function updateMember(
   state: AppState,
   id: string,
@@ -757,6 +724,8 @@ export function updateMember(
   if (!user || user.role !== "admin") return same(state, "Only an admin can change roles.")
   const target = state.users.find((item) => item.id === id)
   if (!target) return same(state, "That person is no longer here.")
+  if (patch.role === "admin" && target.email.toLowerCase() !== PRIMARY_ADMIN_EMAIL) return same(state, "Only the primary administrator can hold the admin role.")
+  if (patch.role === "member" && target.email.toLowerCase() === PRIMARY_ADMIN_EMAIL) return same(state, "The primary administrator must remain an admin.")
   if (patch.role && patch.role !== "admin" && target.role === "admin") {
     if (isSuperAdmin(target, state.workspace, state.users)) return same(state, "The workspace owner stays an admin.")
     const admins = state.users.filter((item) => item.role === "admin")
@@ -779,7 +748,10 @@ export function removeMember(state: AppState, id: string): Mutation {
   const owns = state.reviews.some((review) => review.ownerId === id && review.lifecycle !== "archived")
   const assigned = state.reviews.some((review) => review.reviewers.some((reviewer) => reviewer.userId === id) && review.lifecycle !== "archived")
   if (owns || assigned) return same(state, "Remove them from open reviews before removing them from the workspace.")
-  return done({ ...state, users: state.users.filter((item) => item.id !== id) }, "Member removed.")
+  return done({
+    ...state,
+    users: state.users.map((item) => item.id === id ? { ...item, role: "member", accountStatus: "disabled" } : item),
+  }, "Access removed. Review history is retained.")
 }
 
 const AVATAR_IDS = new Set(["smile", "wink", "calm", "grin", "star", "spark"])

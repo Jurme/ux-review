@@ -3,7 +3,7 @@
 import { signOut } from "next-auth/react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
-import { Eye, Mail, UserRound } from "lucide-react"
+import { Eye, Mail } from "lucide-react"
 import { toast } from "sonner"
 import { Mark, Spinner } from "@/components/common"
 import { rememberedEmail } from "@/lib/local-workspace"
@@ -37,9 +37,9 @@ function safeNext(value: string | null) {
 }
 
 function messageFor(code: string) {
-  if (code === "needs_approval") return "An admin needs to approve your account before you can sign in."
+  if (code === "needs_approval") return "This account has no active invitation. Ask the administrator to invite you."
   if (code === "wrong_password") return "That password is wrong."
-  if (code === "no_account") return "No account for that email. Choose Sign up."
+  if (code === "no_account") return "No account for that email. Ask the administrator for an invitation."
   if (code) return "Sign-in didn’t finish. Try again."
   return ""
 }
@@ -70,13 +70,12 @@ export function LoginScreen() {
   const router = useRouter()
   const params = useSearchParams()
   const invitedEmail = params.get("email")?.trim().toLowerCase() ?? ""
-  const [mode, setMode] = useState<"sign-in" | "sign-up">(params.get("mode") === "sign-up" ? "sign-up" : "sign-in")
-  const [name, setName] = useState("")
   const storedEmail = useSyncExternalStore(subscribeEmail, rememberedEmail, () => "")
   const [email, setEmail] = useState<string | null>(invitedEmail || null)
   const emailValue = email ?? storedEmail
   const [password, setPassword] = useState("")
   const [pending, setPending] = useState(false)
+  const [recoveryPending, setRecoveryPending] = useState(false)
   const [notice, setNotice] = useState(messageFor(params.get("code") || ""))
 
   useEffect(() => {
@@ -111,59 +110,17 @@ export function LoginScreen() {
       setNotice("Enter your email and password.")
       return
     }
-    if (mode === "sign-up" && !name.trim()) {
-      setNotice("Enter your name.")
-      return
-    }
     setNotice("")
     setPending(true)
     let stayPending = false
     try {
-      if (mode === "sign-in") {
-        const outcome = await finishSignIn()
-        if (outcome === "no_account") {
-          const message = "No account for that email. Choose Sign up."
-          setNotice(message)
-          toast.error(message)
-        } else if (outcome === "needs_approval") {
-          const message = "An admin needs to approve your account before you can sign in."
-          setNotice(message)
-          toast.error(message)
-        } else if (outcome !== "ok") {
-          const message = outcome === "wrong_password" ? "That password is wrong." : "Sign-in didn’t finish. Try again."
-          setNotice(message)
-          toast.error(message)
-        } else stayPending = true
-        return
-      }
-      const response = await fetch("/api/register", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email: emailValue, password }),
-      })
-      const body = (await response.json().catch(() => null)) as { ok?: boolean; pending?: boolean; message?: string } | null
-      if (response.status === 409) {
-        const message = "An account with that email already exists. Sign in instead."
-        setNotice(message)
-        toast.error(message)
-        return
-      }
-      if (!response.ok || !body?.ok) {
-        const message = body?.message || "Could not create the account."
-        setNotice(message)
-        toast.error(message)
-        return
-      }
-      if (body.pending) {
-        const message = "Account created. An admin needs to approve it before you can sign in."
-        setNotice(message)
-        toast.success(message)
-        setMode("sign-in")
-        return
-      }
       const outcome = await finishSignIn()
-      if (outcome !== "ok") {
-        const message = "Account created, but sign-in did not finish. Try again."
+      if (outcome === "no_account" || outcome === "needs_approval") {
+        const message = messageFor(outcome)
+        setNotice(message)
+        toast.error(message)
+      } else if (outcome !== "ok") {
+        const message = outcome === "wrong_password" ? "That password is wrong." : "Sign-in didn’t finish. Try again."
         setNotice(message)
         toast.error(message)
       } else stayPending = true
@@ -172,12 +129,38 @@ export function LoginScreen() {
     }
   }
 
+  async function sendRecovery() {
+    if (!emailValue.trim()) {
+      setNotice("Enter your email address first.")
+      return
+    }
+    setRecoveryPending(true)
+    setNotice("")
+    try {
+      const response = await fetch("/api/auth/recovery", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: emailValue }),
+      })
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null
+      if (!response.ok || !body?.ok) throw new Error(body?.message || "Password recovery is temporarily unavailable.")
+      setNotice(body.message || "If that account can reset its password, a secure link will arrive by email.")
+      toast.success("Check your email for a password reset link.")
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Password recovery is temporarily unavailable."
+      setNotice(message)
+      toast.error(message)
+    } finally {
+      setRecoveryPending(false)
+    }
+  }
+
   if (gate === "invite") {
     return (
       <Shell>
         <h1 className="text-[32px] font-semibold tracking-tight">Waiting for approval</h1>
         <p className="mt-3 text-[16px] leading-7 text-[#717171]">
-          You’re signed in as {inviteEmail || "this account"}. An admin needs to approve it before you can use the portal.
+          You’re signed in as {inviteEmail || "this account"}, but it does not have an active invitation. Ask the administrator to invite you.
         </p>
         <button type="button" className={cn("btn mt-8", tap)} onClick={() => { leaveWorkspace(); void signOut({ callbackUrl: "/login" }) }}>
           Sign out
@@ -186,11 +169,9 @@ export function LoginScreen() {
     )
   }
 
-  const signingIn = mode === "sign-in"
-
   return (
     <Shell>
-      <h1 className="text-center text-[34px] font-bold tracking-tight text-[#1B2437]">{signingIn ? "Login" : "Sign up"}</h1>
+      <h1 className="text-center text-[34px] font-bold tracking-tight text-[#1B2437]">Log in</h1>
       {error || notice ? (
         <p className="mt-5 rounded-xl bg-[#FDECEC] px-3 py-2 text-[13px] text-[#D93B3B]">
           {notice || "Sign-in didn’t finish. Use your email and password."}
@@ -204,33 +185,20 @@ export function LoginScreen() {
           void submitEmail()
         }}
       >
-        {signingIn ? null : (
-          <Field label="Name" icon={<UserRound className="size-[18px]" />}>
-            <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="name" aria-label="Name" />
-          </Field>
-        )}
         <Field label="Email" icon={<Mail className="size-[18px]" />}>
           <input className={fieldClass} type="email" value={emailValue} onChange={(event) => setEmail(event.target.value)} placeholder="you@studio.com" autoComplete="email" aria-label="Email" />
         </Field>
         <Field label="Password" icon={<Eye className="size-[18px]" />}>
-          <input className={fieldClass} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" autoComplete={signingIn ? "current-password" : "new-password"} aria-label="Password" minLength={8} />
+          <input className={fieldClass} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" autoComplete="current-password" aria-label="Password" minLength={8} />
         </Field>
-        {signingIn ? null : <p className="mt-2 text-[13px] text-[#8A93A3]">Use at least 8 characters.</p>}
+        <button type="button" className={cn("mt-3 text-[13px] font-medium text-[#717171] underline underline-offset-2", tap)} onClick={() => void sendRecovery()} disabled={recoveryPending}>
+          {recoveryPending ? "Sending reset link…" : "Forgot password?"}
+        </button>
         <button type="submit" className={cn("mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF385C] text-[16px] font-semibold text-white transition-colors hover:bg-[#E31C5F] disabled:opacity-60", tap)} disabled={pending}>
           {pending ? <Spinner className="size-4" /> : null}
-          {pending ? (signingIn ? "Signing in…" : "Creating account…") : signingIn ? "Log In" : "Create account"}
+          {pending ? "Signing in…" : "Log In"}
         </button>
       </form>
-      <p className="mt-8 text-center text-[14px] text-[#1C2434]">
-        {signingIn ? "Don’t have an account? " : "Already have an account? "}
-        <button
-          type="button"
-          className={cn("font-medium underline underline-offset-2", tap)}
-          onClick={() => { setMode(signingIn ? "sign-up" : "sign-in"); setNotice("") }}
-        >
-          {signingIn ? "Sign up" : "Log in"}
-        </button>
-      </p>
     </Shell>
   )
 }

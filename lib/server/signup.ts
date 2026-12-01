@@ -1,58 +1,100 @@
-import { findMember, isState } from "@/lib/access"
+import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
 import { sql } from "@/lib/db"
-import { uid } from "@/lib/format"
-import type { AppState } from "@/lib/types"
 
-const ID = "main"
+type AccessRow = { status: "invited" | "active" }
 
-type Row = { document: string; revision: number | string }
-
-async function readRow() {
-  const rows = await sql<Row>("select document, revision from workspace_state where id = $1", [ID])
-  const row = rows[0]
-  if (!row) return null
-  const parsed: unknown = JSON.parse(row.document)
-  if (!isState(parsed)) return null
-  return { state: parsed, revision: Number(row.revision) }
+async function ensurePortalAccessTable() {
+  await sql(
+    "create table if not exists portal_access (email text primary key, status text not null check (status in ('invited', 'active')), created_at timestamptz not null default now(), expires_at timestamptz not null, accepted_at timestamptz)",
+  )
 }
 
-async function updateRow(state: AppState, revision: number) {
-  const rows = await sql<{ revision: number | string }>(
-    "update workspace_state set document = $1, revision = revision + 1, updated_at = now() where id = $2 and revision = $3 returning revision",
-    [JSON.stringify(state), ID, revision],
+export async function hasPortalAccess(email: string) {
+  const normalized = email.trim().toLowerCase()
+  if (normalized === PRIMARY_ADMIN_EMAIL) return true
+  await ensurePortalAccessTable()
+  const rows = await sql<AccessRow>("select status from portal_access where email = $1 and (status = 'active' or expires_at > now())", [normalized])
+  return rows[0]?.status === "active"
+}
+
+export async function activePortalEmails() {
+  await ensurePortalAccessTable()
+  const rows = await sql<{ email: string }>("select email from portal_access where status = 'active'")
+  return rows.map((row) => row.email.toLowerCase())
+}
+
+export async function createPortalInvitation(email: string) {
+  const normalized = email.trim().toLowerCase()
+  await ensurePortalAccessTable()
+  const rows = await sql<{ email: string }>(
+    "insert into portal_access (email, status, expires_at) values ($1, 'invited', now() + interval '7 days') on conflict (email) do update set status = 'invited', created_at = now(), expires_at = now() + interval '7 days', accepted_at = null where portal_access.status = 'invited' and portal_access.expires_at <= now() returning email",
+    [normalized],
   )
-  return rows[0] ? Number(rows[0].revision) : null
+  return rows.length > 0
+}
+
+export async function isPendingPortalInvitation(email: string) {
+  const normalized = email.trim().toLowerCase()
+  await ensurePortalAccessTable()
+  const rows = await sql<{ email: string }>(
+    "select email from portal_access where email = $1 and status = 'invited' and expires_at > now()",
+    [normalized],
+  )
+  return rows.length > 0
+}
+
+export async function isExpiredPortalInvitation(email: string) {
+  const normalized = email.trim().toLowerCase()
+  await ensurePortalAccessTable()
+  const rows = await sql<{ email: string }>(
+    "select email from portal_access where email = $1 and status = 'invited' and expires_at <= now()",
+    [normalized],
+  )
+  return rows.length > 0
+}
+
+export async function listPendingPortalInvitations() {
+  await ensurePortalAccessTable()
+  return sql<{ email: string; expires_at: string }>(
+    "select email, expires_at from portal_access where status = 'invited' and expires_at > now() order by created_at desc",
+  )
+}
+
+export async function acceptPortalInvitation(email: string) {
+  const normalized = email.trim().toLowerCase()
+  await ensurePortalAccessTable()
+  const rows = await sql<{ email: string }>(
+    "update portal_access set status = 'active', accepted_at = now() where email = $1 and status = 'invited' and expires_at > now() returning email",
+    [normalized],
+  )
+  return rows.length > 0
+}
+
+export async function reopenPortalInvitation(email: string) {
+  const normalized = email.trim().toLowerCase()
+  await ensurePortalAccessTable()
+  await sql(
+    "update portal_access set status = 'invited', accepted_at = null where email = $1 and status = 'active'",
+    [normalized],
+  )
+}
+
+export async function revokePortalInvitation(email: string) {
+  const normalized = email.trim().toLowerCase()
+  await ensurePortalAccessTable()
+  await sql("delete from portal_access where email = $1 and status = 'invited'", [normalized])
+}
+
+export async function revokePortalAccess(email: string) {
+  const normalized = email.trim().toLowerCase()
+  await ensurePortalAccessTable()
+  await sql("delete from portal_access where email = $1", [normalized])
 }
 
 export async function signInGate(email: string): Promise<"open" | "pending"> {
-  const row = await readRow()
-  if (!row) return "open"
-  const found = findMember(row.state, email)
-  return found.user || !found.pending ? "open" : "pending"
-}
-
-export async function noteSignup(profile: { email: string; name: string }): Promise<"open" | "pending"> {
-  const email = profile.email.trim().toLowerCase()
-  const name = profile.name.trim() || email
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const row = await readRow()
-    if (!row) return "open"
-    const found = findMember(row.state, email)
-    if (found.user) return "open"
-    if (found.pending) return "pending"
-    const next: AppState = {
-      ...row.state,
-      users: [
-        ...row.state.users,
-        { id: uid("user"), name, email, role: "member", title: "", accountStatus: "pending", theme: "light" },
-      ],
-    }
-    const revision = await updateRow(next, row.revision)
-    if (revision) return "pending"
-  }
-  const row = await readRow()
-  if (!row) return "open"
-  const found = findMember(row.state, email)
-  if (found.pending && !found.user) return "pending"
-  return "open"
+  const normalized = email.trim().toLowerCase()
+  if (normalized === PRIMARY_ADMIN_EMAIL) return "open"
+  await ensurePortalAccessTable()
+  const rows = await sql<AccessRow>("select status from portal_access where email = $1 and (status = 'active' or expires_at > now())", [normalized])
+  return rows[0]?.status === "active" ? "open" : "pending"
 }

@@ -1,9 +1,12 @@
 import { auth } from "@/auth"
 import { bindSession, emptyWorkspace, isState, type Profile } from "@/lib/access"
-import { findCredential } from "@/lib/credentials"
+import { activePortalEmails, hasPortalAccess, revokePortalAccess } from "@/lib/server/signup"
+import { deleteSupabaseAuthUser } from "@/lib/server/supabase-auth"
 import { sql } from "@/lib/db"
 import * as mutations from "@/lib/mutations"
-import type { AppState, Mutation } from "@/lib/types"
+import { uid } from "@/lib/format"
+import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
+import type { AppState, Mutation, User } from "@/lib/types"
 
 const ID = "main"
 
@@ -13,10 +16,11 @@ export async function currentProfile(): Promise<Profile | null> {
   const session = await auth()
   const email = session?.user?.email?.trim().toLowerCase()
   if (!session || !email) return null
+  if (!(await hasPortalAccess(email))) return null
   return {
     email,
     name: session.user?.name?.trim() || email,
-    provider: session.provider === "microsoft" ? "microsoft" : session.provider === "email" ? "email" : "google",
+    provider: "email",
   }
 }
 
@@ -68,15 +72,53 @@ export async function openWorkspace(profile: Profile, attempt = 0) {
   }
   const bound = bindSession(row.state, profile)
   if (!bound.ok) return { ok: false as const, error: bound.error, email: profile.email }
-  const slimmed = slimState(bound.state)
-  const next = slimmed ?? bound.state
-  if (!bound.activate && !slimmed) return { ok: true as const, state: next, revision: row.revision }
+  const allowedEmails = new Set(await activePortalEmails())
+  let membershipChanged = false
+  const users = bound.state.users.map((user) => {
+    const isAdmin = user.email.toLowerCase() === PRIMARY_ADMIN_EMAIL
+    const role = isAdmin ? "admin" as const : "member" as const
+    const accountStatus = isAdmin || allowedEmails.has(user.email.toLowerCase()) ? "active" as const : "disabled" as const
+    if (user.role !== role || user.accountStatus !== accountStatus) membershipChanged = true
+    return user.role === role && user.accountStatus === accountStatus ? user : { ...user, role, accountStatus }
+  })
+  const normalized = membershipChanged ? { ...bound.state, users } : bound.state
+  const slimmed = slimState(normalized)
+  const next = slimmed ?? normalized
+  if (!bound.activate && !slimmed && !membershipChanged) return { ok: true as const, state: next, revision: row.revision }
   const revision = await updateRow(next, row.revision)
   if (!revision) {
     if (attempt > 2) return { ok: false as const, error: "unavailable" as const }
     return openWorkspace(profile, attempt + 1)
   }
   return { ok: true as const, state: next, revision }
+}
+
+export async function addAcceptedMember(email: string, name: string) {
+  const normalized = email.trim().toLowerCase()
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const row = await readRow()
+    if (!row) return false
+    const existing = row.state.users.find((user) => user.email.toLowerCase() === normalized)
+    const added: User = existing
+      ? { ...existing, role: "member", accountStatus: "active" }
+      : {
+          id: uid("user"),
+          name: name.trim() || normalized,
+          email: normalized,
+          role: "member",
+          title: "",
+          accountStatus: "active",
+          theme: "light",
+        }
+    const next: AppState = {
+      ...row.state,
+      users: existing
+        ? row.state.users.map((user) => user.id === existing.id ? added : user)
+        : [...row.state.users, added],
+    }
+    if (await updateRow(next, row.revision)) return true
+  }
+  return false
 }
 
 const actions = {
@@ -101,7 +143,6 @@ const actions = {
   reorderCriterion: mutations.reorderCriterion,
   saveTemplate: mutations.saveTemplate,
   deleteTemplate: mutations.deleteTemplate,
-  inviteMember: mutations.inviteMember,
   updateMember: mutations.updateMember,
   removeMember: mutations.removeMember,
   updateProfile: mutations.updateProfile,
@@ -125,17 +166,17 @@ export async function mutateWorkspace(profile: Profile, action: ActionName, args
   const opened = await openWorkspace(profile)
   if (!opened.ok) return opened
   if (opened.revision !== expected) return { ok: false as const, error: "conflict" as const }
-  let nextArgs = args
-  if (action === "inviteMember") {
-    const input = (args[0] ?? {}) as { name?: unknown; email?: unknown }
-    const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : ""
-    const account = email ? await findCredential(email) : null
-    nextArgs = [{ name: account?.name || (typeof input.name === "string" ? input.name : ""), email }]
-  }
+  const removed = action === "removeMember"
+    ? opened.state.users.find((user) => user.id === args[0]) ?? null
+    : null
   const run = actions[action] as (state: AppState, ...rest: unknown[]) => Mutation | Promise<Mutation>
-  const result = await run(opened.state, ...nextArgs)
+  const result = await run(opened.state, ...args)
   if (!result.ok) return { ok: false as const, error: "rejected" as const, message: result.message, state: opened.state, revision: opened.revision }
   const revision = await updateRow(result.state, opened.revision)
   if (!revision) return { ok: false as const, error: "conflict" as const }
+  if (removed) {
+    await revokePortalAccess(removed.email)
+    await deleteSupabaseAuthUser(removed.email).catch(() => undefined)
+  }
   return { ok: true as const, message: result.message, id: result.id, state: result.state, revision }
 }

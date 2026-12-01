@@ -314,10 +314,6 @@ export function deleteTemplate(id: string) {
   return run("deleteTemplate", [id])
 }
 
-export function inviteMember(input: { name: string; email: string }) {
-  return run("inviteMember", [input])
-}
-
 export function updateMember(...args: unknown[]) {
   return run("updateMember", args)
 }

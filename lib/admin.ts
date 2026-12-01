@@ -1,0 +1,1 @@
+export const PRIMARY_ADMIN_EMAIL = "arojurmetenzin@gmail.com"

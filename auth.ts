@@ -1,35 +1,16 @@
 import { randomBytes } from "node:crypto"
 import NextAuth, { CredentialsSignin } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
-import Google from "next-auth/providers/google"
-import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id"
 import { checkCredential } from "@/lib/credentials"
 import { signInGate } from "@/lib/server/signup"
+import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
+import { migratePrimaryAdminPassword, removeLegacyMemberCredentials, signInSupabase } from "@/lib/server/supabase-auth"
 import type { Provider } from "@/lib/types"
 
 const secretHolders = globalThis as unknown as { uxReviewAuthSecret?: string }
 
 function readEnv(name: string) {
   return process.env[name]?.trim() ?? ""
-}
-
-const providers = []
-const googleId = readEnv("AUTH_GOOGLE_ID")
-const googleSecret = readEnv("AUTH_GOOGLE_SECRET")
-if (googleId && googleSecret) {
-  providers.push(Google({ clientId: googleId, clientSecret: googleSecret }))
-}
-const microsoftId = readEnv("AUTH_MICROSOFT_ID")
-const microsoftSecret = readEnv("AUTH_MICROSOFT_SECRET")
-if (microsoftId && microsoftSecret) {
-  const tenant = readEnv("AUTH_MICROSOFT_TENANT") || "common"
-  providers.push(
-    MicrosoftEntraID({
-      clientId: microsoftId,
-      clientSecret: microsoftSecret,
-      issuer: `https://login.microsoftonline.com/${tenant}/v2.0`,
-    }),
-  )
 }
 
 class NoAccount extends CredentialsSignin {
@@ -44,7 +25,7 @@ class NeedsApproval extends CredentialsSignin {
   code = "needs_approval"
 }
 
-providers.push(
+const providers = [
   Credentials({
     name: "Email",
     credentials: {
@@ -52,17 +33,40 @@ providers.push(
       password: { label: "Password", type: "password" },
     },
     authorize: async (credentials) => {
-      const email = String(credentials?.email ?? "")
+      const email = String(credentials?.email ?? "").trim().toLowerCase()
       const password = String(credentials?.password ?? "")
-      const account = await checkCredential(email, password)
-      if (account === "missing") throw new NoAccount()
-      if (account === "password") throw new WrongPassword()
-      const gate = await signInGate(account.email)
+      if (!email || !password) throw new NoAccount()
+      let supabaseConfigured = true
+      let supabaseUser: Awaited<ReturnType<typeof signInSupabase>> = null
+      try {
+        supabaseUser = await signInSupabase(email, password)
+      } catch (error) {
+        if (!(error instanceof Error) || error.message !== "Supabase Auth is not configured.") throw error
+        supabaseConfigured = false
+      }
+      let name = supabaseUser?.user_metadata?.full_name || supabaseUser?.user_metadata?.name || email
+      if (!supabaseUser && email === PRIMARY_ADMIN_EMAIL) {
+        const legacyAccount = await checkCredential(email, password)
+        if (typeof legacyAccount === "string") {
+          if (!supabaseConfigured && legacyAccount === "missing") throw new NoAccount()
+          throw new WrongPassword()
+        }
+        name = legacyAccount.name
+        if (supabaseConfigured) {
+          supabaseUser = await migratePrimaryAdminPassword(email, password, name)
+          if (!supabaseUser) throw new WrongPassword()
+        } else {
+          supabaseUser = { id: email, email, user_metadata: { full_name: name } }
+        }
+      }
+      if (!supabaseUser) throw new NoAccount()
+      if (email === PRIMARY_ADMIN_EMAIL && supabaseConfigured) await removeLegacyMemberCredentials()
+      const gate = await signInGate(email)
       if (gate === "pending") throw new NeedsApproval()
-      return { id: account.email, email: account.email, name: account.name }
+      return { id: supabaseUser.id, email, name }
     },
   }),
-)
+]
 
 function asProvider(value: unknown): Provider | undefined {
   if (value === "google" || value === "microsoft" || value === "email") return value

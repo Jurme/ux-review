@@ -9,14 +9,17 @@ import { SettingsSection } from "@/components/settings/section"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { reviewListStatus } from "@/lib/domain"
-import { inviteMember, removeMember, updateMember, useWorkspace } from "@/lib/store"
+import { removeMember, useWorkspace } from "@/lib/store"
 import type { Role } from "@/lib/types"
+
+type PendingInvitation = { email: string; expiresAt: string }
 
 export function PeopleManager() {
   const { user, users, reviews, feedback } = useWorkspace()
   const [email, setEmail] = useState("")
   const [adding, setAdding] = useState(false)
   const [pending, setPending] = useState(false)
+  const [invitations, setInvitations] = useState<PendingInvitation[]>([])
   const [removing, setRemoving] = useState<{ id: string; name: string; role: Role } | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -29,21 +32,48 @@ export function PeopleManager() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [adding, pending])
+  useEffect(() => {
+    let active = true
+    void fetch("/api/admin/invitations", { cache: "no-store" })
+      .then(async (response) => response.ok ? response.json() as Promise<{ invitations?: PendingInvitation[] }> : null)
+      .then((body) => { if (active) setInvitations(body?.invitations ?? []) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [])
   if (!user) return null
 
-  const shown = users.filter((person) => person.accountStatus === "active" || person.accountStatus === "invited" || person.accountStatus === "pending")
+  const shown = users.filter((person) => person.accountStatus !== "disabled")
 
   async function addPerson() {
     setPending(true)
-    const result = await inviteMember({ name: "", email })
-    setPending(false)
-    if (result.message) {
-      if (result.ok) toast.success(result.message)
-      else toast.error(result.message)
-    }
-    if (result.ok) {
+    try {
+      const response = await fetch("/api/admin/invitations", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email }),
+      })
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null
+      if (!response.ok || !body?.ok) throw new Error(body?.message || "Could not send the invitation.")
+      setInvitations((current) => [...current, { email: email.trim().toLowerCase(), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() }])
+      toast.success("Invitation email sent.")
       setEmail("")
       setAdding(false)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send the invitation.")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function cancelInvitation(invitedEmail: string) {
+    try {
+      const response = await fetch(`/api/admin/invitations?email=${encodeURIComponent(invitedEmail)}`, { method: "DELETE" })
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null
+      if (!response.ok || !body?.ok) throw new Error(body?.message || "Could not cancel the invitation.")
+      setInvitations((current) => current.filter((item) => item.email !== invitedEmail))
+      toast.success("Invitation canceled.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not cancel the invitation.")
     }
   }
 
@@ -69,7 +99,7 @@ export function PeopleManager() {
     <>
     <SettingsSection
       title="People"
-      description="People can sign up, and an admin approves them before they can sign in."
+      description="Only people invited by the primary administrator can create an account."
       action={user.role === "admin" ? (
         <Button type="button" onClick={() => setAdding(true)}>
           <Plus />
@@ -77,7 +107,7 @@ export function PeopleManager() {
         </Button>
       ) : null}
     >
-      {shown.length === 0 ? (
+      {shown.length === 0 && invitations.length === 0 ? (
         <EmptyState />
       ) : (
         <div className="overflow-x-auto">
@@ -117,9 +147,6 @@ export function PeopleManager() {
                           <RowMenu
                             label={`Actions for ${person.name}`}
                             items={[
-                              person.accountStatus === "pending"
-                                ? { label: "Approve", onClick: () => { void inviteMember({ name: person.name, email: person.email }).then((result) => { if (result.message) { if (result.ok) toast.success(result.message); else toast.error(result.message) } }) } }
-                                : { label: person.role === "admin" ? "Make reviewer" : "Make admin", onClick: () => { void updateMember(person.id, { role: person.role === "admin" ? "member" : "admin" }).then((result) => { if (result.message) { if (result.ok) toast.success(result.message); else toast.error(result.message) } }) } },
                               { label: "Remove", destructive: true, onClick: () => setRemoving({ id: person.id, name: person.name, role: person.role }) },
                             ]}
                           />
@@ -129,6 +156,21 @@ export function PeopleManager() {
                   </tr>
                 )
               })}
+              {invitations.map((invitation) => (
+                <tr key={invitation.email} className="border-t border-[#EBEBEB] align-top">
+                  <td className="px-4 py-3 font-medium text-[#717171]">Invitation pending</td>
+                  <td className="px-4 py-3 text-[#717171]">{invitation.email}</td>
+                  <td className="px-4 py-3">Reviewer</td>
+                  <td className="px-4 py-3">—</td>
+                  <td className="px-4 py-3 text-[13px] text-[#717171]">Password setup pending</td>
+                  <td className="px-4 py-3 text-right">
+                    <RowMenu
+                      label={`Actions for invitation to ${invitation.email}`}
+                      items={[{ label: "Cancel invitation", destructive: true, onClick: () => void cancelInvitation(invitation.email) }]}
+                    />
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -148,7 +190,7 @@ export function PeopleManager() {
             }}
           >
             <h2 id="add-person-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Invite someone</h2>
-            <p className="mt-2 text-[14px] leading-6 text-[#717171]">They can create an account and sign in. People who sign up on their own stay out until you approve them.</p>
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">They’ll receive a secure email link to set a password. The link expires after seven days.</p>
             <Input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" aria-label="Email" className="mt-5" autoFocus />
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={closeAdd}>Cancel</Button>
@@ -160,7 +202,7 @@ export function PeopleManager() {
       <ConfirmDialog
         open={removing !== null}
         title={removing ? `Remove ${removing.name}?` : "Remove this person?"}
-        body={removing?.role === "admin" ? "This admin will leave the workspace. They can be added again after they sign in." : "This reviewer will leave the workspace. They can be added again after they sign in."}
+        body="This person will lose access to the portal. Their review history is retained."
         confirmLabel={busy ? "Removing…" : "Remove"}
         onConfirm={() => void confirmRemove()}
         onClose={() => { if (!busy) setRemoving(null) }}

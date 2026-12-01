@@ -15,11 +15,11 @@ Open the local URL printed by Next.js. The dev server uses port **3847**.
 
 ## Sign in
 
-The welcome screen has Sign in and Sign up. Sign in asks for email and password. Sign up also asks for your name.
+The portal is invitation-only. Sign in uses email and password; self-service registration is disabled. The primary administrator, `arojurmetenzin@gmail.com`, can invite people from Settings → People. Invitees receive an expiring Supabase Auth link to set their password. Password recovery sends a separate secure link.
 
-The first person to sign in becomes the admin of an empty workspace. After that, a new account waits until an admin approves it in Settings → People. An admin can also invite an email ahead of time, and that person can sign in as soon as they create an account. Projects, people, and criteria are added in Settings. The leaderboard ranks peer reviews for this week and overall, and each person has a profile with a level path.
+New member records are created only after an invitee sets a password. Removed accounts lose portal access while review history remains stored. Existing accounts other than the primary administrator cannot sign in unless invited again.
 
-Accounts and the workspace are stored in Supabase. On this machine, with no Supabase URL set, they stay in `.data/` so you can still sign in after a restart.
+Workspace data is stored in Supabase Postgres. Local development without `POSTGRES_URL` uses `.data/`; Supabase Auth must be configured for invitations, password recovery, and member sign-in.
 
 ## What you can do
 
@@ -35,12 +35,18 @@ Settings can load a Sunrise Studio sample. You stay signed in as yourself.
 
 ## Deploy on Vercel
 
-Create a Supabase project, then either install the Supabase integration on the Vercel project or set the env vars yourself.
+Create a Supabase project and configure both its Postgres database and Auth service. Add these environment variables to Vercel:
 
-Set `POSTGRES_URL` to the **Transaction pooler** connection string (host `pooler.supabase.com`, port `6543`). Replace `[YOUR-PASSWORD]` in that string with the database password before saving it. The Vercel integration sets this for you. Also set `AUTH_SECRET` to a long random string so sessions stay valid across servers.
+- `POSTGRES_URL`: the Transaction pooler connection string (host `pooler.supabase.com`, port `6543`).
+- `SUPABASE_URL` and `SUPABASE_ANON_KEY`: from the Supabase project API settings.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only; never add a `NEXT_PUBLIC_` prefix.
+- `APP_URL`: the deployed portal origin, such as `https://portal.example.com`.
+- `AUTH_SECRET`: a long random session secret.
+
+Configure Supabase Auth email delivery (custom SMTP recommended) and allow `APP_URL/setup-password` in the Auth redirect URL allowlist. Invite and recovery link expiration is enforced by Supabase Auth and by the portal's seven-day invitation record. The first admin login verifies the existing legacy password and migrates that password into Supabase Auth; non-admin legacy password hashes are then removed. Do not delete the `workspace_state` row as part of this migration.
 
 The production build does not connect to the database. Tables are created on the first request. `POSTGRES_URL_NON_POOLING` is optional.
 
 ## Stack
 
-Next.js, React, TypeScript, and Tailwind. Interface primitives come from shadcn/ui. Sign-in is email and password through Auth.js. The workspace is stored in Supabase Postgres. Local development without `POSTGRES_URL` uses `.data/`.
+Next.js, React, TypeScript, and Tailwind. Interface primitives come from shadcn/ui. Supabase Auth verifies email/password credentials, while Auth.js manages application sessions. The workspace and invitation allowlist are stored in Supabase Postgres.
