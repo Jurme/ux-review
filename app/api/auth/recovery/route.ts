@@ -1,13 +1,6 @@
 import { isEmail } from "@/lib/format"
+import { appOrigin } from "@/lib/server/app-origin"
 import { sendSupabaseRecovery } from "@/lib/server/supabase-auth"
-
-function appOrigin(request: Request) {
-  const configured = process.env.APP_URL?.trim() || process.env.AUTH_URL?.trim() || process.env.NEXTAUTH_URL?.trim()
-  if (configured) return new URL(configured).origin
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
-  if (process.env.NODE_ENV === "production") throw new Error("APP_URL is not configured.")
-  return new URL(request.url).origin
-}
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { email?: unknown } | null

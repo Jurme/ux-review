@@ -41,10 +41,10 @@ Create a Supabase project and configure both its Postgres database and Auth serv
 - Postgres SSL is required. To verify the Supabase server certificate as well, download the root certificate from Database Settings → SSL Configuration and set it as `POSTGRES_CA_CERT`.
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY`: from the Supabase project API settings.
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only; never add a `NEXT_PUBLIC_` prefix.
-- `APP_URL`: the deployed portal origin, such as `https://portal.example.com`.
+- `APP_URL`: the canonical deployed portal origin, such as `https://portal.example.com` (no path). Without it, email redirects use the host of the incoming request rather than Vercel's per-deployment `VERCEL_URL`.
 - `AUTH_SECRET`: a long random session secret.
 
-Configure Supabase Auth email delivery (custom SMTP recommended) and allow `APP_URL/setup-password` in the Auth redirect URL allowlist. The ready-to-paste invitation email template is in [docs/supabase-invite-template.md](docs/supabase-invite-template.md). Invite and recovery link expiration is enforced by Supabase Auth and by the portal's seven-day invitation record. The first admin login verifies the existing legacy password and migrates it into Supabase Auth; legacy password hashes are cleared after successful Supabase verification. If migration is temporarily unavailable, only the primary admin can still sign in using a verified legacy hash. Do not delete the `workspace_state` row as part of this migration.
+Configure Supabase Auth email delivery (custom SMTP recommended) and allow the deployed setup-password URLs in the Auth redirect URL allowlist. The ready-to-paste templates are in [docs/supabase-invite-template.md](docs/supabase-invite-template.md) and [docs/supabase-password-reset-template.md](docs/supabase-password-reset-template.md). Recovery emails redirect to `APP_URL/setup-password?flow=recovery`; invitation emails redirect to `APP_URL/setup-password?flow=invite`. Invite and recovery link expiration is enforced by Supabase Auth and by the portal's seven-day invitation record. The first admin login verifies the existing legacy password and migrates it into Supabase Auth; legacy password hashes are cleared after successful Supabase verification. If migration is temporarily unavailable, only the primary admin can still sign in using a verified legacy hash. Do not delete the `workspace_state` row as part of this migration.
 
 The production build does not connect to the database. Tables are created on the first request. `POSTGRES_URL_NON_POOLING` is optional.
 

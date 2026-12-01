@@ -1,16 +1,9 @@
 import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
 import { isEmail } from "@/lib/format"
+import { appOrigin } from "@/lib/server/app-origin"
 import { createPortalInvitation, isExpiredPortalInvitation, listPendingPortalInvitations, revokePortalInvitation } from "@/lib/server/signup"
 import { currentProfile } from "@/lib/server/workspace"
 import { deleteSupabaseAuthUser, inviteSupabaseUser } from "@/lib/server/supabase-auth"
-
-function appOrigin(request: Request) {
-  const configured = process.env.APP_URL?.trim() || process.env.AUTH_URL?.trim() || process.env.NEXTAUTH_URL?.trim()
-  if (configured) return new URL(configured).origin
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
-  if (process.env.NODE_ENV === "production") throw new Error("APP_URL is not configured.")
-  return new URL(request.url).origin
-}
 
 async function adminProfile() {
   const profile = await currentProfile()
@@ -47,7 +40,9 @@ export async function POST(request: Request) {
     try {
       const local = email.split("@")[0] || "Reviewer"
       const displayName = name || local.charAt(0).toUpperCase() + local.slice(1)
-      await inviteSupabaseUser(email, displayName, `${appOrigin(request)}/setup-password?flow=invite`, title)
+      const redirectTo = `${appOrigin(request)}/setup-password?flow=invite`
+      console.info("Sending Supabase invitation with redirect.", redirectTo)
+      await inviteSupabaseUser(email, displayName, redirectTo, title)
     } catch (error) {
       await revokePortalInvitation(email)
       throw error

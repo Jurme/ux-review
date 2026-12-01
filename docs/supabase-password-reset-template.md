@@ -1,0 +1,44 @@
+# Supabase Password Reset Email
+
+In Supabase, open **Authentication → Email Templates → Reset password**. Set the subject and HTML body below. Keep `{{ .ConfirmationURL }}` unchanged: the app requests recovery links with `redirectTo` set to `APP_URL/setup-password?flow=recovery`.
+
+Subject:
+
+```text
+Reset your UX Review password
+```
+
+HTML body:
+
+```html
+<div style="margin:0;padding:32px 12px;background:#f4f1ef;font-family:Arial,Helvetica,sans-serif;color:#1c2434;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e8e5e3;border-radius:12px;">
+    <tr>
+      <td style="padding:32px 36px 12px;">
+        <p style="margin:0;color:#ff385c;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">UX Review</p>
+        <h1 style="margin:20px 0 12px;font-size:26px;line-height:1.25;color:#1b2437;">Reset your password</h1>
+        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">We received a request to reset the password for your UX Review account.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 36px 8px;">
+        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Use the secure link below to choose and confirm a new password. After it is saved, you’ll be signed in to your account.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 36px;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#ff385c;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Reset password</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:0 36px 30px;">
+        <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#777d86;">If the button doesn’t work, copy this link into your browser:</p>
+        <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">{{ .ConfirmationURL }}</p>
+        <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#777d86;">This link is single-use and expires. If you didn’t request a password reset, you can ignore this email; your password will not change.</p>
+      </td>
+    </tr>
+  </table>
+</div>
+```
+
+In **Authentication → URL Configuration → Redirect URLs**, allow the exact deployed recovery URL, for example `https://portal.example.com/setup-password?flow=recovery` (replace the hostname with `APP_URL`). Also allow the invite URL `https://portal.example.com/setup-password?flow=invite`. Supabase validates `redirectTo` against this list before sending email.
