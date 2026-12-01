@@ -43,7 +43,7 @@ Create a Supabase project and configure both its Postgres database and Auth serv
 - `APP_URL`: the deployed portal origin, such as `https://portal.example.com`.
 - `AUTH_SECRET`: a long random session secret.
 
-Configure Supabase Auth email delivery (custom SMTP recommended) and allow `APP_URL/setup-password` in the Auth redirect URL allowlist. Invite and recovery link expiration is enforced by Supabase Auth and by the portal's seven-day invitation record. The first admin login verifies the existing legacy password and migrates that password into Supabase Auth; non-admin legacy password hashes are then removed. Do not delete the `workspace_state` row as part of this migration.
+Configure Supabase Auth email delivery (custom SMTP recommended) and allow `APP_URL/setup-password` in the Auth redirect URL allowlist. Invite and recovery link expiration is enforced by Supabase Auth and by the portal's seven-day invitation record. The first admin login verifies the existing legacy password and migrates it into Supabase Auth; legacy password hashes are cleared after successful Supabase verification. If migration is temporarily unavailable, only the primary admin can still sign in using a verified legacy hash. Do not delete the `workspace_state` row as part of this migration.
 
 The production build does not connect to the database. Tables are created on the first request. `POSTGRES_URL_NON_POOLING` is optional.
 

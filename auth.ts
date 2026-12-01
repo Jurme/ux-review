@@ -4,7 +4,7 @@ import Credentials from "next-auth/providers/credentials"
 import { checkCredential } from "@/lib/credentials"
 import { signInGate } from "@/lib/server/signup"
 import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
-import { migratePrimaryAdminPassword, removeLegacyMemberCredentials, signInSupabase } from "@/lib/server/supabase-auth"
+import { clearLegacyCredentials, migratePrimaryAdminPassword, signInSupabase } from "@/lib/server/supabase-auth"
 import type { Provider } from "@/lib/types"
 
 const secretHolders = globalThis as unknown as { uxReviewAuthSecret?: string }
@@ -37,11 +37,15 @@ const providers = [
       const password = String(credentials?.password ?? "")
       if (!email || !password) throw new NoAccount()
       let supabaseConfigured = true
+      let verifiedWithSupabase = false
+      let supabaseFailure: unknown
       let supabaseUser: Awaited<ReturnType<typeof signInSupabase>> = null
       try {
         supabaseUser = await signInSupabase(email, password)
+        verifiedWithSupabase = Boolean(supabaseUser)
       } catch (error) {
-        if (!(error instanceof Error) || error.message !== "Supabase Auth is not configured.") throw error
+        if (email !== PRIMARY_ADMIN_EMAIL) throw error
+        supabaseFailure = error
         supabaseConfigured = false
       }
       let name = supabaseUser?.user_metadata?.full_name || supabaseUser?.user_metadata?.name || email
@@ -53,14 +57,30 @@ const providers = [
         }
         name = legacyAccount.name
         if (supabaseConfigured) {
-          supabaseUser = await migratePrimaryAdminPassword(email, password, name)
-          if (!supabaseUser) throw new WrongPassword()
+          try {
+            supabaseUser = await migratePrimaryAdminPassword(email, password, name)
+            if (!supabaseUser) throw new WrongPassword()
+            verifiedWithSupabase = true
+          } catch (error) {
+            if (error instanceof CredentialsSignin) throw error
+            const status = error && typeof error === "object" && "status" in error
+              ? Number((error as { status?: unknown }).status)
+              : null
+            console.error("Primary admin Supabase migration failed; verified legacy sign-in used.", { status })
+            supabaseUser = { id: email, email, user_metadata: { full_name: name } }
+          }
         } else {
+          if (supabaseFailure) {
+            const status = supabaseFailure && typeof supabaseFailure === "object" && "status" in supabaseFailure
+              ? Number((supabaseFailure as { status?: unknown }).status)
+              : null
+            console.error("Primary admin Supabase sign-in unavailable; verified legacy sign-in used.", { status })
+          }
           supabaseUser = { id: email, email, user_metadata: { full_name: name } }
         }
       }
       if (!supabaseUser) throw new NoAccount()
-      if (email === PRIMARY_ADMIN_EMAIL && supabaseConfigured) await removeLegacyMemberCredentials()
+      if (email === PRIMARY_ADMIN_EMAIL && verifiedWithSupabase) await clearLegacyCredentials()
       const gate = await signInGate(email)
       if (gate === "pending") throw new NeedsApproval()
       return { id: supabaseUser.id, email, name }

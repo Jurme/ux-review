@@ -1,5 +1,4 @@
 import "server-only"
-import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
 import { sql } from "@/lib/db"
 
 type SupabaseUser = {
@@ -73,13 +72,11 @@ export async function migratePrimaryAdminPassword(email: string, password: strin
       body: { email, password, email_confirm: true, user_metadata: { full_name: name } },
     })
   }
-  const signedIn = await signInSupabase(email, password)
-  if (signedIn) await removeLegacyMemberCredentials()
-  return signedIn
+  return signInSupabase(email, password)
 }
 
-export async function removeLegacyMemberCredentials() {
-  await sql("delete from account_credentials where lower(email) <> $1", [PRIMARY_ADMIN_EMAIL]).catch(() => [])
+export async function clearLegacyCredentials() {
+  await sql("delete from account_credentials").catch(() => [])
 }
 
 export async function inviteSupabaseUser(email: string, name: string, redirectTo: string) {
