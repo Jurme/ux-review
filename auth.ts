@@ -33,6 +33,8 @@ const providers = [
       password: { label: "Password", type: "password" },
     },
     authorize: async (credentials) => {
+      let stage = "validate_credentials"
+      try {
       const email = String(credentials?.email ?? "").trim().toLowerCase()
       const password = String(credentials?.password ?? "")
       if (!email || !password) throw new NoAccount()
@@ -40,6 +42,7 @@ const providers = [
       let verifiedWithSupabase = false
       let supabaseFailure: unknown
       let supabaseUser: Awaited<ReturnType<typeof signInSupabase>> = null
+      stage = "supabase_password_check"
       try {
         supabaseUser = await signInSupabase(email, password)
         verifiedWithSupabase = Boolean(supabaseUser)
@@ -50,6 +53,7 @@ const providers = [
       }
       let name = supabaseUser?.user_metadata?.full_name || supabaseUser?.user_metadata?.name || email
       if (!supabaseUser && email === PRIMARY_ADMIN_EMAIL) {
+        stage = "legacy_admin_credential_lookup"
         const legacyAccount = await checkCredential(email, password)
         if (typeof legacyAccount === "string") {
           if (!supabaseConfigured && legacyAccount === "missing") throw new NoAccount()
@@ -58,6 +62,7 @@ const providers = [
         name = legacyAccount.name
         if (supabaseConfigured) {
           try {
+            stage = "supabase_admin_migration"
             supabaseUser = await migratePrimaryAdminPassword(email, password, name)
             if (!supabaseUser) throw new WrongPassword()
             verifiedWithSupabase = true
@@ -80,10 +85,23 @@ const providers = [
         }
       }
       if (!supabaseUser) throw new NoAccount()
+      stage = "legacy_credential_cleanup"
       if (email === PRIMARY_ADMIN_EMAIL && verifiedWithSupabase) await clearLegacyCredentials()
+      stage = "invitation_access_check"
       const gate = await signInGate(email)
       if (gate === "pending") throw new NeedsApproval()
       return { id: supabaseUser.id, email, name }
+      } catch (error) {
+        if (error instanceof CredentialsSignin) throw error
+        const status = error && typeof error === "object" && "status" in error
+          ? Number((error as { status?: unknown }).status)
+          : null
+        const code = error && typeof error === "object" && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : null
+        console.error("Email sign-in backend failure.", { stage, name: error instanceof Error ? error.name : "UnknownError", status, code })
+        throw error
+      }
     },
   }),
 ]
