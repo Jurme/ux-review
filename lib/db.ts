@@ -47,7 +47,7 @@ export function directDatabaseUrl() {
 }
 
 function needsSsl(url: string) {
-  return /supabase\.(co|com)|pooler\.supabase|sslmode=require/i.test(url)
+  return /supabase\.(co|com)|pooler\.supabase|sslmode=(?:require|verify-ca|verify-full)/i.test(url)
 }
 
 const schema = [
@@ -75,9 +75,18 @@ function prepareDatabaseUrl(url: string) {
   } catch {
     throw new Error("POSTGRES_URL could not be read. In Supabase, copy the Transaction pooler URI again. If the database password contains symbols, reset it to letters and numbers, then update Vercel and redeploy.")
   }
+  const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase()
+  const ca = readEnv("POSTGRES_CA_CERT").replace(/\\n/g, "\n")
+  let ssl: false | "require" | { rejectUnauthorized: true; ca?: string } = false
+  if (needsSsl(url)) {
+    if (ca) ssl = { rejectUnauthorized: true, ca }
+    else if (sslMode === "verify-ca" || sslMode === "verify-full") {
+      throw new Error("POSTGRES_CA_CERT is required for sslmode=verify-ca or verify-full. Download the root certificate from Supabase Database Settings.")
+    } else ssl = "require"
+  }
   parsed.search = ""
   parsed.hash = ""
-  return { href: parsed.toString(), ssl: needsSsl(url) ? ({ rejectUnauthorized: true } as const) : false }
+  return { href: parsed.toString(), ssl }
 }
 
 export function explainDatabaseError(error: unknown) {

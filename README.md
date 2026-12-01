@@ -38,6 +38,7 @@ Settings can load a Sunrise Studio sample. You stay signed in as yourself.
 Create a Supabase project and configure both its Postgres database and Auth service. Add these environment variables to Vercel:
 
 - `POSTGRES_URL`: the Transaction pooler connection string (host `pooler.supabase.com`, port `6543`).
+- Postgres SSL is required. To verify the Supabase server certificate as well, download the root certificate from Database Settings → SSL Configuration and set it as `POSTGRES_CA_CERT`.
 - `SUPABASE_URL` and `SUPABASE_ANON_KEY`: from the Supabase project API settings.
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only; never add a `NEXT_PUBLIC_` prefix.
 - `APP_URL`: the deployed portal origin, such as `https://portal.example.com`.
