@@ -11,6 +11,7 @@ import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
 import {
   publishReview,
+  deleteFeedback,
   respondToFeedback,
   saveFeedback,
   setLifecycle,
@@ -35,6 +36,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
   const owner = users.find((person) => person.id === review.ownerId)
   const manager = isManager(user, review)
   const notes = visibleFeedback(review, user, feedback).filter((item) => item.status !== "draft")
+  const displayNotes = groupFeedbackNotes(notes, criteria)
   const activeCriteria = criteria.filter((item) => item.active).sort((a, b) => a.order - b.order)
   const assigned = assignedReviewers(review)
   const reviewedIds = new Set(notes.map((item) => item.authorId))
@@ -111,16 +113,17 @@ export function ReviewWorkspace({ id }: { id: string }) {
 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0">
-          <h2 className="text-[18px] font-semibold">{notes.length > 0 ? `Feedback(${notes.length})` : "Feedback"}</h2>
+          <h2 className="text-[18px] font-semibold">{displayNotes.length > 0 ? `Feedback(${displayNotes.length})` : "Feedback"}</h2>
           <ul className="mt-2">
-            {notes.length === 0 ? <li><EmptyState /></li> : null}
-            {notes.map((item) => (
+            {displayNotes.length === 0 ? <li><EmptyState /></li> : null}
+            {displayNotes.map(({ item, groupedItems, criteriaNames }) => (
               <Note
                 key={item.id}
                 item={item}
+                groupedItems={groupedItems}
                 canEdit={review.lifecycle === "open" && item.authorId === user.id && !ownsDesign}
                 canComment={review.lifecycle === "open" && ownsDesign}
-                criteriaName={criteria.find((entry) => entry.id === item.criterionId)?.name ?? "Criterion"}
+                criteriaNames={criteriaNames}
                 author={users.find((person) => person.id === item.authorId)?.name ?? "Someone"}
                 criteria={criteria
                   .filter((entry) => entry.active || entry.id === item.criterionId)
@@ -183,18 +186,60 @@ const quietBtn = "inline-flex h-9 items-center gap-1.5 rounded-full border borde
 const solidBtn = "inline-flex h-9 items-center rounded-full bg-[#111] px-4 text-[13px] font-semibold text-white"
 const linkPill = "inline-flex h-7 items-center gap-1 rounded-full border border-[#D5E4FF] bg-[#F3F7FF] px-2.5 text-[12px] font-medium text-[#2F6FED]"
 
+function groupFeedbackNotes(notes: Feedback[], criteria: { id: string; name: string; order: number }[]) {
+  const groups: { item: Feedback; groupedItems: Feedback[] }[] = []
+  const signatures = new Map<string, number[]>()
+  for (const item of notes) {
+    const signature = JSON.stringify([
+      item.reviewId,
+      item.authorId,
+      item.observation,
+      item.feedback,
+      item.recommendation,
+      item.severity,
+      item.figmaLink,
+      item.status,
+      item.ownerResponse,
+      item.ownerResponseAt ?? "",
+    ])
+    const timestamp = Date.parse(item.createdAt)
+    const matchingGroups = signatures.get(signature) ?? []
+    const matchIndex = matchingGroups.find((index) => {
+      const group = groups[index]
+      const groupTimestamp = Date.parse(group.item.createdAt)
+      return Number.isFinite(timestamp) && Number.isFinite(groupTimestamp) &&
+        Math.abs(timestamp - groupTimestamp) <= 60_000 &&
+        !group.groupedItems.some((entry) => entry.criterionId === item.criterionId)
+    })
+    if (matchIndex === undefined) {
+      const index = groups.push({ item, groupedItems: [item] }) - 1
+      signatures.set(signature, [...matchingGroups, index])
+    } else {
+      groups[matchIndex].groupedItems.push(item)
+    }
+  }
+  return groups.map((group) => ({
+    ...group,
+    criteriaNames: [...new Set(group.groupedItems.map((item) => item.criterionId))]
+      .sort((left, right) => (criteria.find((item) => item.id === left)?.order ?? 0) - (criteria.find((item) => item.id === right)?.order ?? 0))
+      .map((id) => criteria.find((item) => item.id === id)?.name ?? "Criterion"),
+  }))
+}
+
 function Note({
   item,
+  groupedItems,
   canEdit,
   canComment,
-  criteriaName,
+  criteriaNames,
   author,
   criteria,
 }: {
   item: Feedback
+  groupedItems: Feedback[]
   canEdit: boolean
   canComment: boolean
-  criteriaName: string
+  criteriaNames: string[]
   author: string
   criteria: { id: string; name: string }[]
 }) {
@@ -231,6 +276,14 @@ function Note({
     if (!result.ok) {
       toast.error(result.message)
       return
+    }
+    for (const duplicate of groupedItems) {
+      if (duplicate.id === item.id) continue
+      const removed = await deleteFeedback(duplicate.id)
+      if (!removed.ok) {
+        toast.error(removed.message || "The feedback was updated, but duplicate cleanup did not finish.")
+        return
+      }
     }
     toast.success(result.message || "Feedback updated.")
     setEditing(false)
@@ -272,7 +325,7 @@ function Note({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[18px] font-semibold leading-6">{item.observation}</p>
-              <p className="mt-1 text-[13px] text-[#717171]">{author} · {criteriaName}</p>
+              <p className="mt-1 text-[13px] text-[#717171]">{author} · {criteriaNames.join(", ")}</p>
             </div>
             {canEdit ? (
               <button
@@ -344,38 +397,35 @@ function OwnerComment({ item, canComment }: { item: Feedback; canComment: boolea
 
 function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false)
-  const [ids, setIds] = useState<string[]>(criteria[0] ? [criteria[0].id] : [])
+  const [criterionId, setCriterionId] = useState(criteria[0]?.id ?? "")
   const [observation, setObservation] = useState("")
   const [recommendation, setRecommendation] = useState("")
   const [severity, setSeverity] = useState<Severity>("major")
   const [figmaLink, setFigmaLink] = useState("")
 
   async function submit() {
-    const chosen = ids.length ? ids : criteria[0] ? [criteria[0].id] : []
-    if (!chosen.length) {
+    const selectedCriterionId = criteria.some((item) => item.id === criterionId) ? criterionId : criteria[0]?.id
+    if (!selectedCriterionId) {
       toast.error("Add a criterion in Settings before leaving feedback.")
       return
     }
-    let last: { ok: boolean; message?: string } = { ok: true, message: "Feedback submitted." }
-    for (const criterionId of chosen) {
-      last = await saveFeedback(
-        {
-          reviewId,
-          criterionId,
-          observation,
-          feedback: "",
-          recommendation,
-          severity,
-          figmaLink,
-        },
-        "submit",
-      )
-      if (!last.ok) {
-        toast.error(last.message)
-        return
-      }
+    const result = await saveFeedback(
+      {
+        reviewId,
+        criterionId: selectedCriterionId,
+        observation,
+        feedback: "",
+        recommendation,
+        severity,
+        figmaLink,
+      },
+      "submit",
+    )
+    if (!result.ok) {
+      toast.error(result.message)
+      return
     }
-    toast.success(chosen.length > 1 ? "Feedback points submitted." : last.message || "Feedback submitted.")
+    toast.success(result.message || "Feedback submitted.")
     setObservation("")
     setRecommendation("")
     setFigmaLink("")
@@ -390,23 +440,11 @@ function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: s
 
   return (
     <div className="mt-2 rounded-3xl bg-[#F6F7F8] p-5">
-      <p className="text-[13px] font-semibold">Which criterion is this about?</p>
+      <label className="field-label mt-0" htmlFor="feedback-criterion">Which criterion is this about?</label>
       {criteria.length === 0 ? <p className="mt-2 text-[13px] text-[#717171]">No active criteria yet. Add them in Settings.</p> : null}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {criteria.map((item) => {
-          const on = ids.includes(item.id)
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={cn("chip", on && "chip-on", tap)}
-              onClick={() => setIds((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]))}
-            >
-              {item.name}
-            </button>
-          )
-        })}
-      </div>
+      <select id="feedback-criterion" className="field mt-2" value={criterionId} onChange={(event) => setCriterionId(event.target.value)} disabled={criteria.length === 0}>
+        {criteria.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
       <label className="field-label">What you noticed</label>
       <textarea className="field min-h-[72px]" value={observation} onChange={(event) => setObservation(event.target.value)} />
       <label className="field-label">Recommendation</label>
