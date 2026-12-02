@@ -1,6 +1,6 @@
 # Supabase Password Reset Email
 
-In Supabase, open **Authentication → Email Templates → Reset password**. Set the subject and HTML body below. The email opens an app confirmation screen first; verification happens only after the user clicks **Continue**, protecting the one-time token from email link scanners. The confirmation screen then opens `/setup-password?flow=recovery`.
+In Supabase, open **Authentication → Email Templates → Reset password**. Set the subject and HTML body below. The link opens the reset-password form directly. The one-time token is in the URL fragment and is verified only when the user submits a new password, so email link scanners cannot consume it.
 
 Subject:
 
@@ -22,18 +22,18 @@ HTML body:
     </tr>
     <tr>
       <td style="padding:24px 36px 8px;">
-        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Confirm the reset request, then choose and confirm a new password. After it is saved, you’ll be signed in to your account.</p>
+        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Choose and confirm a new password. After it is saved, you’ll be signed in to your account.</p>
       </td>
     </tr>
     <tr>
       <td style="padding:24px 36px;">
-        <a href="{{ .SiteURL }}/auth/confirm#token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#ff385c;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Reset password</a>
+        <a href="{{ .SiteURL }}/setup-password?flow=recovery#token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#ff385c;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Reset password</a>
       </td>
     </tr>
     <tr>
       <td style="padding:0 36px 30px;">
         <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#777d86;">If the button doesn’t work, copy this link into your browser:</p>
-        <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">{{ .SiteURL }}/auth/confirm#token_hash={{ .TokenHash }}&amp;type=recovery</p>
+        <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">{{ .SiteURL }}/setup-password?flow=recovery#token_hash={{ .TokenHash }}&amp;type=recovery</p>
         <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#777d86;">This link is single-use and expires. If you didn’t request a password reset, you can ignore this email; your password will not change.</p>
       </td>
     </tr>

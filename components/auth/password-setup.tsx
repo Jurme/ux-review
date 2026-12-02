@@ -33,8 +33,10 @@ export function PasswordSetup() {
   const requestedFlow = new URLSearchParams(query).get("flow") || fragment.get("type")
   const flow: Flow = requestedFlow === "recovery" ? "recovery" : "invite"
   const fragmentAccessToken = fragment.get("access_token") || new URLSearchParams(query).get("access_token") || ""
+  const tokenHash = fragment.get("token_hash") || new URLSearchParams(query).get("token_hash") || ""
   const [exchangedAccessToken, setExchangedAccessToken] = useState("")
   const accessToken = fragmentAccessToken || exchangedAccessToken
+  const hasUsableLink = Boolean(accessToken || tokenHash)
   const [exchangePending, setExchangePending] = useState(false)
   const email = fragment.get("email") || ""
   const [password, setPassword] = useState("")
@@ -79,7 +81,7 @@ export function PasswordSetup() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!accessToken) {
+    if (!hasUsableLink) {
       setMessage("This password link is invalid or expired. Request a new one.")
       return
     }
@@ -97,7 +99,7 @@ export function PasswordSetup() {
       const response = await fetch("/api/auth/password", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ accessToken, password, flow }),
+        body: JSON.stringify({ accessToken, tokenHash, password, flow }),
       })
       const body = (await response.json().catch(() => null)) as { ok?: boolean; email?: string; message?: string } | null
       if (!response.ok || !body?.ok) throw new Error(body?.message || "Could not set the password.")
@@ -145,7 +147,7 @@ export function PasswordSetup() {
             <input className="mt-2 h-12 w-full rounded-lg border border-[#E6E8EE] bg-white px-3 text-[15px] outline-none focus:border-[#E2B15A] focus:ring-2 focus:ring-[#F6E3C4]" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required disabled={linkInvalid} />
           </label>
           {displayedMessage ? <p role="status" className="mt-4 rounded-lg bg-[#FDECEC] px-3 py-2 text-[13px] text-[#D93B3B]">{displayedMessage}</p> : null}
-          <button type="submit" className={cn("mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF385C] text-[15px] font-semibold text-white hover:bg-[#E31C5F] disabled:opacity-60", tap)} disabled={pending || !accessToken || linkInvalid}>
+          <button type="submit" className={cn("mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF385C] text-[15px] font-semibold text-white hover:bg-[#E31C5F] disabled:opacity-60", tap)} disabled={pending || !hasUsableLink || linkInvalid}>
             {pending ? <Spinner className="size-4" /> : null}
             {pending ? "Saving password…" : flow === "invite" ? "Create password & continue" : "Save password & continue"}
           </button>

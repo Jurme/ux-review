@@ -1,18 +1,25 @@
 import { acceptPortalInvitation, hasPortalAccess, isPendingPortalInvitation, reopenPortalInvitation } from "@/lib/server/signup"
-import { getSupabaseUser, updateSupabasePassword } from "@/lib/server/supabase-auth"
+import { getSupabaseUser, updateSupabasePassword, verifySupabaseEmailToken } from "@/lib/server/supabase-auth"
 import { addAcceptedMember } from "@/lib/server/workspace"
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { accessToken?: unknown; password?: unknown; flow?: unknown } | null
+  const body = (await request.json().catch(() => null)) as { accessToken?: unknown; tokenHash?: unknown; password?: unknown; flow?: unknown } | null
   const accessToken = typeof body?.accessToken === "string" ? body.accessToken : ""
+  const tokenHash = typeof body?.tokenHash === "string" ? body.tokenHash : ""
   const password = typeof body?.password === "string" ? body.password : ""
   const flow = body?.flow
-  if (accessToken.length < 32 || accessToken.length > 4096) return Response.json({ ok: false, message: "This link is invalid or expired." }, { status: 400 })
+  if ((!accessToken && (tokenHash.length < 20 || tokenHash.length > 1024)) || accessToken.length > 4096) return Response.json({ ok: false, message: "This link is invalid or expired." }, { status: 400 })
   if (password.length < 8 || password.length > 128) return Response.json({ ok: false, message: "Use a password between 8 and 128 characters." }, { status: 400 })
   if (flow !== "invite" && flow !== "recovery") return Response.json({ ok: false, message: "This link is invalid or expired." }, { status: 400 })
 
   try {
-    const user = await getSupabaseUser(accessToken)
+    const verified = tokenHash
+      ? await verifySupabaseEmailToken(tokenHash, flow)
+      : null
+    const sessionToken = verified?.accessToken || accessToken
+    const user = verified
+      ? { email: verified.email, user_metadata: verified.user_metadata }
+      : await getSupabaseUser(sessionToken)
     const email = user.email?.trim().toLowerCase()
     if (!email) return Response.json({ ok: false, message: "This link is invalid or expired." }, { status: 400 })
 
@@ -24,7 +31,7 @@ export async function POST(request: Request) {
     }
 
     try {
-      await updateSupabasePassword(accessToken, password)
+      await updateSupabasePassword(sessionToken, password)
       if (flow === "invite") {
         const name = user.user_metadata?.full_name || user.user_metadata?.name || email
         const title = user.user_metadata?.title || ""

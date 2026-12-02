@@ -168,5 +168,6 @@ export async function verifySupabaseEmailToken(tokenHash: string, type: "invite"
     refreshToken: result.refresh_token ?? "",
     expiresIn: result.expires_in ?? 3600,
     email: result.user.email ?? "",
+    user_metadata: result.user.user_metadata,
   }
 }

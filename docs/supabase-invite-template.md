@@ -1,6 +1,6 @@
 # Supabase Invitation Email
 
-In Supabase, open **Authentication → Email Templates → Invite user**. Set the subject and HTML body below. The email opens an app confirmation screen first; verification happens only after the invitee clicks **Continue**, protecting the one-time token from email link scanners. The confirmation screen then opens `/setup-password?flow=invite`.
+In Supabase, open **Authentication → Email Templates → Invite user**. Set the subject and HTML body below. The link opens the password creation form directly. The one-time token is in the URL fragment and is verified only when the invitee submits their password, so email link scanners cannot consume it.
 
 Subject:
 
@@ -22,18 +22,18 @@ HTML body:
     </tr>
     <tr>
       <td style="padding:24px 36px 8px;">
-        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Confirm your invitation, then create and confirm your password. You’ll be signed in and taken to the workspace.</p>
+        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Create and confirm your password to accept this invitation. You’ll then be signed in and taken to the workspace.</p>
       </td>
     </tr>
     <tr>
       <td style="padding:24px 36px;">
-        <a href="{{ .SiteURL }}/auth/confirm#token_hash={{ .TokenHash }}&amp;type=invite" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#ff385c;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Accept invitation</a>
+        <a href="{{ .SiteURL }}/setup-password?flow=invite#token_hash={{ .TokenHash }}&amp;type=invite" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#ff385c;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Accept invitation</a>
       </td>
     </tr>
     <tr>
       <td style="padding:0 36px 30px;">
         <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#777d86;">If the button doesn’t work, copy this link into your browser:</p>
-        <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">{{ .SiteURL }}/auth/confirm#token_hash={{ .TokenHash }}&amp;type=invite</p>
+        <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">{{ .SiteURL }}/setup-password?flow=invite#token_hash={{ .TokenHash }}&amp;type=invite</p>
         <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#777d86;">This invitation link is single-use and expires. If you weren’t expecting this invitation, you can ignore this email.</p>
       </td>
     </tr>
