@@ -32,8 +32,9 @@ export function PasswordSetup() {
   const fragment = new URLSearchParams(callbackUrl.split("#")[1] || "")
   const requestedFlow = new URLSearchParams(query).get("flow") || fragment.get("type")
   const flow: Flow = requestedFlow === "recovery" ? "recovery" : "invite"
-  const fragmentAccessToken = fragment.get("access_token") || ""
-  const [accessToken, setAccessToken] = useState(fragmentAccessToken)
+  const fragmentAccessToken = fragment.get("access_token") || new URLSearchParams(query).get("access_token") || ""
+  const [exchangedAccessToken, setExchangedAccessToken] = useState("")
+  const accessToken = fragmentAccessToken || exchangedAccessToken
   const [exchangePending, setExchangePending] = useState(false)
   const email = fragment.get("email") || ""
   const [password, setPassword] = useState("")
@@ -44,10 +45,10 @@ export function PasswordSetup() {
   const pkceCode = queryParams.get("code") || ""
   const hasCallbackError = fragment.has("error") || fragment.has("error_code") || queryParams.has("error") || queryParams.has("error_code")
   const waitingForCode = Boolean(pkceCode && !fragmentAccessToken)
-  const linkInvalid = Boolean(callbackUrl && !exchangePending && !waitingForCode && (!accessToken || hasCallbackError))
+  const linkInvalid = Boolean(callbackUrl && !exchangePending && !waitingForCode && hasCallbackError)
   const displayedMessage = message || (exchangePending || waitingForCode
     ? "Verifying your secure link…"
-    : callbackUrl && (!accessToken || hasCallbackError)
+    : callbackUrl && hasCallbackError
       ? "This password link is invalid or expired. Request a new one."
       : "")
 
@@ -66,9 +67,9 @@ export function PasswordSetup() {
         })
         const { data, error } = await supabase.auth.exchangeCodeForSession(pkceCode)
         if (error) throw error
-        if (!cancelled) setAccessToken(data.session?.access_token ?? "")
+        if (!cancelled) setExchangedAccessToken(data.session?.access_token ?? "")
       } catch {
-        if (!cancelled) setAccessToken("")
+        if (!cancelled) setExchangedAccessToken("")
       } finally {
         if (!cancelled) setExchangePending(false)
       }
