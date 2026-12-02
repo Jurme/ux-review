@@ -139,3 +139,34 @@ export async function getSupabaseUser(accessToken: string) {
   const { anonKey } = config()
   return authRequest<SupabaseUser>("user", anonKey, { method: "GET", token: accessToken })
 }
+
+export async function verifySupabaseEmailToken(tokenHash: string, type: "invite" | "recovery") {
+  const { url, anonKey } = config()
+  const response = await fetch(`${url}/auth/v1/verify`, {
+    method: "POST",
+    headers: {
+      apikey: anonKey,
+      authorization: `Bearer ${anonKey}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ token_hash: tokenHash, type }),
+    cache: "no-store",
+  })
+  const result = await response.json().catch(() => null) as {
+    access_token?: string
+    refresh_token?: string
+    expires_in?: number
+    user?: SupabaseUser
+    msg?: string
+    message?: string
+  } | null
+  if (!response.ok || !result?.access_token || !result.user) {
+    throw new Error(result?.msg || result?.message || "This link is invalid or expired.")
+  }
+  return {
+    accessToken: result.access_token,
+    refreshToken: result.refresh_token ?? "",
+    expiresIn: result.expires_in ?? 3600,
+    email: result.user.email ?? "",
+  }
+}
