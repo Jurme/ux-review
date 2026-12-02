@@ -40,17 +40,20 @@ export function PasswordSetup() {
   const [confirmation, setConfirmation] = useState("")
   const [message, setMessage] = useState("")
   const [pending, setPending] = useState(false)
-  const linkInvalid = Boolean(callbackUrl && !exchangePending && (!accessToken || fragment.has("error") || fragment.has("error_code")))
-  const displayedMessage = message || (exchangePending
+  const queryParams = new URLSearchParams(query)
+  const pkceCode = queryParams.get("code") || ""
+  const hasCallbackError = fragment.has("error") || fragment.has("error_code") || queryParams.has("error") || queryParams.has("error_code")
+  const waitingForCode = Boolean(pkceCode && !fragmentAccessToken)
+  const linkInvalid = Boolean(callbackUrl && !exchangePending && !waitingForCode && (!accessToken || hasCallbackError))
+  const displayedMessage = message || (exchangePending || waitingForCode
     ? "Verifying your secure link…"
-    : callbackUrl && (!accessToken || fragment.has("error") || fragment.has("error_code"))
+    : callbackUrl && (!accessToken || hasCallbackError)
       ? "This password link is invalid or expired. Request a new one."
       : "")
 
   useEffect(() => {
     if (fragmentAccessToken) return
-    const code = new URLSearchParams(query).get("code")
-    if (!code) return
+    if (!pkceCode) return
     let cancelled = false
     void (async () => {
       setExchangePending(true)
@@ -61,7 +64,7 @@ export function PasswordSetup() {
         const supabase = createClient(config.url, config.anonKey, {
           auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: true },
         })
-        const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+        const { data, error } = await supabase.auth.exchangeCodeForSession(pkceCode)
         if (error) throw error
         if (!cancelled) setAccessToken(data.session?.access_token ?? "")
       } catch {
@@ -71,7 +74,7 @@ export function PasswordSetup() {
       }
     })()
     return () => { cancelled = true }
-  }, [fragmentAccessToken, query])
+  }, [fragmentAccessToken, pkceCode])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

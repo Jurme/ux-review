@@ -1,6 +1,6 @@
 # Supabase Invitation Email
 
-In Supabase, open **Authentication → Email Templates → Invite user**. Set the subject and HTML body below. Keep `{{ .ConfirmationURL }}` intact: Supabase uses it to verify the single-use invitation and redirect to the app's `/setup-password?flow=invite` page.
+In Supabase, open **Authentication → Email Templates → Invite user**. Set the subject and HTML body below. Supabase uses `{{ .TokenHash }}` and `{{ .RedirectTo }}` to verify the invite only after the user clicks this app's confirmation link. The destination is `/setup-password?flow=invite`.
 
 Subject:
 
@@ -27,13 +27,13 @@ HTML body:
     </tr>
     <tr>
       <td style="padding:24px 36px;">
-        <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#ff385c;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Accept invitation</a>
+        <a href="https://ux-review-topaz.vercel.app/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite&amp;redirect_to={{ .RedirectTo }}" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#ff385c;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Accept invitation</a>
       </td>
     </tr>
     <tr>
       <td style="padding:0 36px 30px;">
         <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#777d86;">If the button doesn’t work, copy this link into your browser:</p>
-        <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">{{ .ConfirmationURL }}</p>
+        <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">https://ux-review-topaz.vercel.app/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite&amp;redirect_to={{ .RedirectTo }}</p>
         <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#777d86;">This invitation link is single-use and expires. If you weren’t expecting this invitation, you can ignore this email.</p>
       </td>
     </tr>
