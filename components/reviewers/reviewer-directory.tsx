@@ -64,7 +64,7 @@ function WeekBoard({
             <Link key={row.person.id} href={`/people/${row.person.id}`} className={cn("flex min-w-0 flex-1 flex-col items-center sm:w-[150px] sm:flex-none", first && "mb-4")}>
               <span className="relative">
                 <Crown place={row.place as 1 | 2 | 3} />
-                <Avatar user={row.person} size={first ? 96 : 72} />
+                <Avatar user={row.person} size={96} />
                 <span className={cn(
                   "absolute -bottom-1 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full text-[13px] font-extrabold ring-2 ring-white",
                   row.place === 1 && "bg-[#F0C431] text-white",
