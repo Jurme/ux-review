@@ -1,6 +1,11 @@
+import { observeRoute } from "@/lib/server/observe"
 import { currentProfile, isAction, mutateWorkspace } from "@/lib/server/workspace"
 
-export async function POST(request: Request) {
+export function POST(request: Request) {
+  return observeRoute("POST /api/mutate", () => postMutation(request))
+}
+
+async function postMutation(request: Request) {
   const profile = await currentProfile()
   if (!profile) return Response.json({ error: "signed_out" }, { status: 401, headers: { "cache-control": "private, no-store" } })
   const body = (await request.json().catch(() => null)) as { action?: unknown; args?: unknown; revision?: unknown } | null

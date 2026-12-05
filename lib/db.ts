@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 import { PGlite } from "@electric-sql/pglite"
 import postgres from "postgres"
+import { finishQuery } from "@/lib/server/observe"
 
 const localDir = path.join(process.cwd(), ".data", "pglite")
 
@@ -133,16 +134,32 @@ async function localRows<T>(text: string, params: unknown[]) {
   return (await (await holders.uxReviewLocal).query<T>(text, params)).rows
 }
 
+async function timedRows<T>(text: string, run: () => Promise<T[]>): Promise<T[]> {
+  const started = performance.now()
+  try {
+    const rows = await run()
+    finishQuery(started, text)
+    return rows
+  } catch (error) {
+    finishQuery(started, text, error)
+    throw error
+  }
+}
+
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  const db = await remote()
-  if (db) return (await db.unsafe(text, params as never[])) as unknown as T[]
-  return localRows<T>(text, params)
+  return timedRows(text, async () => {
+    const db = await remote()
+    if (db) return (await db.unsafe(text, params as never[])) as unknown as T[]
+    return localRows<T>(text, params)
+  })
 }
 
 export async function sqlConnected<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  const db = await connect()
-  if (db) return (await db.unsafe(text, params as never[])) as unknown as T[]
-  return localRows<T>(text, params)
+  return timedRows(text, async () => {
+    const db = await connect()
+    if (db) return (await db.unsafe(text, params as never[])) as unknown as T[]
+    return localRows<T>(text, params)
+  })
 }
 
 async function startLocal(): Promise<PGlite> {

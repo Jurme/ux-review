@@ -1,0 +1,64 @@
+import { AsyncLocalStorage } from "node:async_hooks"
+
+type Bucket = { queryMs: number; queryCount: number }
+
+const bucket = new AsyncLocalStorage<Bucket>()
+
+const SLOW_QUERY_MS = 250
+const SLOW_ROUTE_MS = 1000
+
+function queryLabel(text: string) {
+  return text.replace(/\s+/g, " ").trim().slice(0, 96)
+}
+
+function publicError(error: unknown) {
+  const message = (error instanceof Error ? error.message : String(error)).replace(/postgres(?:ql)?:\/\/\S+/gi, "postgres://[redacted]")
+  const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : ""
+  return { code, message: message.slice(0, 300) }
+}
+
+export function finishQuery(started: number, text: string, error?: unknown) {
+  const ms = Math.round(performance.now() - started)
+  const current = bucket.getStore()
+  if (current) {
+    current.queryMs += ms
+    current.queryCount += 1
+  }
+  if (error) {
+    const detail = publicError(error)
+    console.error(JSON.stringify({ kind: "db_error", ms, query: queryLabel(text), ...detail }))
+    return
+  }
+  if (ms >= SLOW_QUERY_MS) {
+    console.warn(JSON.stringify({ kind: "slow_query", ms, query: queryLabel(text) }))
+  }
+}
+
+function logRoute(route: string, status: number, started: number, current: Bucket) {
+  const ms = Math.round(performance.now() - started)
+  const line = {
+    kind: ms >= SLOW_ROUTE_MS ? "slow_request" : "request",
+    route,
+    status,
+    ms,
+    queryMs: Math.round(current.queryMs),
+    queryCount: current.queryCount,
+  }
+  if (line.kind === "slow_request") console.warn(JSON.stringify(line))
+  else console.info(JSON.stringify(line))
+}
+
+export function observeRoute(route: string, run: () => Promise<Response>) {
+  const current: Bucket = { queryMs: 0, queryCount: 0 }
+  const started = performance.now()
+  return bucket.run(current, async () => {
+    try {
+      const response = await run()
+      logRoute(route, response.status, started, current)
+      return response
+    } catch (error) {
+      logRoute(route, 500, started, current)
+      throw error
+    }
+  })
+}

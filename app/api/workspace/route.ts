@@ -1,8 +1,13 @@
+import { observeRoute } from "@/lib/server/observe"
 import { currentProfile, openWorkspace, peekRevision } from "@/lib/server/workspace"
 
 const headers = { "cache-control": "private, no-store" }
 
-export async function GET(request: Request) {
+export function GET(request: Request) {
+  return observeRoute("GET /api/workspace", () => readWorkspace(request))
+}
+
+async function readWorkspace(request: Request) {
   const profile = await currentProfile()
   if (!profile) return Response.json({ error: "signed_out" }, { status: 401, headers })
   const since = Number(request.headers.get("x-workspace-revision") || 0)

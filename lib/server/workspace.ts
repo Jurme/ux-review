@@ -62,7 +62,9 @@ async function updateRow(state: AppState, revision: number) {
 }
 
 export async function openWorkspace(profile: Profile, attempt = 0) {
-  let row = await readRow()
+  const [read, allowedList] = await Promise.all([readRow(), activePortalEmails()])
+  let row = read
+  const allowedEmails = new Set(allowedList)
   if (!row) {
     const created = emptyWorkspace(profile)
     const revision = await insertRow(created)
@@ -72,7 +74,6 @@ export async function openWorkspace(profile: Profile, attempt = 0) {
   }
   const bound = bindSession(row.state, profile)
   if (!bound.ok) return { ok: false as const, error: bound.error, email: profile.email }
-  const allowedEmails = new Set(await activePortalEmails())
   let membershipChanged = false
   const users = bound.state.users.map((user) => {
     const isAdmin = user.email.toLowerCase() === PRIMARY_ADMIN_EMAIL

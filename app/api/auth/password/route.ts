@@ -1,8 +1,13 @@
+import { observeRoute } from "@/lib/server/observe"
 import { acceptPortalInvitation, hasPortalAccess, isPendingPortalInvitation, reopenPortalInvitation } from "@/lib/server/signup"
 import { getSupabaseUser, updateSupabasePassword, verifySupabaseEmailToken } from "@/lib/server/supabase-auth"
 import { addAcceptedMember } from "@/lib/server/workspace"
 
-export async function POST(request: Request) {
+export function POST(request: Request) {
+  return observeRoute("POST /api/auth/password", () => savePassword(request))
+}
+
+async function savePassword(request: Request) {
   const body = (await request.json().catch(() => null)) as { accessToken?: unknown; tokenHash?: unknown; password?: unknown; flow?: unknown } | null
   const accessToken = typeof body?.accessToken === "string" ? body.accessToken : ""
   const tokenHash = typeof body?.tokenHash === "string" ? body.tokenHash : ""

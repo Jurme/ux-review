@@ -1,6 +1,7 @@
 import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
 import { isEmail } from "@/lib/format"
 import { appOrigin } from "@/lib/server/app-origin"
+import { observeRoute } from "@/lib/server/observe"
 import { createPortalInvitation, isExpiredPortalInvitation, listPendingPortalInvitations, revokePortalInvitation } from "@/lib/server/signup"
 import { currentProfile } from "@/lib/server/workspace"
 import { deleteSupabaseAuthUser, inviteSupabaseUser } from "@/lib/server/supabase-auth"
@@ -12,14 +13,22 @@ async function adminProfile() {
   return { profile }
 }
 
-export async function GET() {
+export function GET() {
+  return observeRoute("GET /api/admin/invitations", listInvitations)
+}
+
+async function listInvitations() {
   const result = await adminProfile()
   if (result.response) return result.response
   const invitations = await listPendingPortalInvitations()
   return Response.json({ invitations: invitations.map((item) => ({ email: item.email, expiresAt: item.expires_at })) }, { headers: { "cache-control": "private, no-store" } })
 }
 
-export async function POST(request: Request) {
+export function POST(request: Request) {
+  return observeRoute("POST /api/admin/invitations", () => sendInvitation(request))
+}
+
+async function sendInvitation(request: Request) {
   const result = await adminProfile()
   if (result.response) return result.response
 
@@ -57,7 +66,11 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE(request: Request) {
+export function DELETE(request: Request) {
+  return observeRoute("DELETE /api/admin/invitations", () => cancelInvitation(request))
+}
+
+async function cancelInvitation(request: Request) {
   const result = await adminProfile()
   if (result.response) return result.response
   const email = new URL(request.url).searchParams.get("email")?.trim().toLowerCase() ?? ""
