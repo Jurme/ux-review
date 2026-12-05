@@ -71,9 +71,9 @@ export function DashboardView() {
             <p className="mt-1 text-[14px] text-[#717171]">{workspace.name} · {formatLongDate(new Date())}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href={`/people/${user.id}`} className="inline-flex items-center gap-2 rounded-full border border-[#EBEBEB] bg-white py-1 pr-3 pl-1">
-              <Avatar user={user} size={40} />
-              <span className="text-[14px] font-medium text-[#222]">Level {level.level}</span>
+            <Link href={`/people/${user.id}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#EBEBEB] bg-white pr-4 pl-1">
+              <Avatar user={user} size={32} />
+              <span className="text-[15px] font-medium text-[#222]">Level {level.level}</span>
             </Link>
             <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>
               <Plus />
