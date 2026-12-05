@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, ExternalLink, Pencil } from "lucide-react"
+import { ArrowLeft, Check, ExternalLink, Pencil } from "lucide-react"
 import { Avatar, EmptyState, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
 import { assignedReviewers, isManager, phaseOf, reviewProgress, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
@@ -299,14 +299,7 @@ function Note({
     <li className="group/note border-b border-[#EFEFEF] py-6">
       {editing ? (
         <div>
-          <p className="field-label mt-0">Criteria tags</p>
-          <div className="flex flex-wrap gap-2">
-            {criteria.map((entry) => (
-              <button key={entry.id} type="button" className={cn("chip", criterionIds.includes(entry.id) && "chip-on", tap)} onClick={() => setCriterionIds((current) => current.includes(entry.id) ? current.filter((id) => id !== entry.id) : [...current, entry.id])}>
-                {entry.name}
-              </button>
-            ))}
-          </div>
+          <CriteriaTags criteria={criteria} selected={criterionIds} onChange={setCriterionIds} />
           <label className="field-label">What you noticed</label>
           <textarea className="field min-h-[72px]" value={observation} onChange={(event) => setObservation(event.target.value)} />
           <label className="field-label">Recommendation</label>
@@ -401,9 +394,44 @@ function OwnerComment({ item, canComment }: { item: Feedback; canComment: boolea
   )
 }
 
+function CriteriaTags({
+  criteria,
+  selected,
+  onChange,
+}: {
+  criteria: { id: string; name: string }[]
+  selected: string[]
+  onChange: (ids: string[]) => void
+}) {
+  return (
+    <div>
+      <p className="field-label mt-0">Criteria</p>
+      <p className="text-[13px] leading-5 text-[#717171]">Select all that apply.</p>
+      {criteria.length === 0 ? <p className="mt-2 text-[13px] text-[#717171]">No active criteria yet. Add them in Settings.</p> : null}
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Criteria, select all that apply">
+        {criteria.map((item) => {
+          const on = selected.includes(item.id)
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={on}
+              className={cn("chip", on && "chip-selected", tap)}
+              onClick={() => onChange(on ? selected.filter((id) => id !== item.id) : [...selected, item.id])}
+            >
+              {on ? <Check className="size-3.5" aria-hidden /> : null}
+              {item.name}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: string; name: string }[] }) {
   const [open, setOpen] = useState(false)
-  const [criterionIds, setCriterionIds] = useState<string[]>(criteria[0] ? [criteria[0].id] : [])
+  const [criterionIds, setCriterionIds] = useState<string[]>([])
   const [observation, setObservation] = useState("")
   const [recommendation, setRecommendation] = useState("")
   const [severity, setSeverity] = useState<Severity>("major")
@@ -412,7 +440,7 @@ function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: s
   async function submit() {
     const selectedCriterionIds = criterionIds.filter((id) => criteria.some((item) => item.id === id))
     if (!selectedCriterionIds.length) {
-      toast.error("Add a criterion in Settings before leaving feedback.")
+      toast.error(criteria.length ? "Choose at least one criterion." : "Add a criterion in Settings before leaving feedback.")
       return
     }
     const result = await saveFeedback(
@@ -433,6 +461,7 @@ function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: s
       return
     }
     toast.success(result.message || "Feedback submitted.")
+    setCriterionIds([])
     setObservation("")
     setRecommendation("")
     setFigmaLink("")
@@ -447,15 +476,7 @@ function PointForm({ reviewId, criteria }: { reviewId: string; criteria: { id: s
 
   return (
     <div className="mt-2 rounded-3xl bg-[#F6F7F8] p-5">
-      <p className="field-label mt-0">Criteria tags</p>
-      {criteria.length === 0 ? <p className="mt-2 text-[13px] text-[#717171]">No active criteria yet. Add them in Settings.</p> : null}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {criteria.map((item) => (
-          <button key={item.id} type="button" className={cn("chip", criterionIds.includes(item.id) && "chip-on", tap)} onClick={() => setCriterionIds((current) => current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id])}>
-            {item.name}
-          </button>
-        ))}
-      </div>
+      <CriteriaTags criteria={criteria} selected={criterionIds} onChange={setCriterionIds} />
       <label className="field-label">What you noticed</label>
       <textarea className="field min-h-[72px]" value={observation} onChange={(event) => setObservation(event.target.value)} />
       <label className="field-label">Recommendation</label>

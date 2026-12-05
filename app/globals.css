@@ -264,6 +264,17 @@
   }
 }
 
+@utility chip-selected {
+  border-color: #111;
+  background: #111;
+  color: white;
+  font-weight: 600;
+  &:hover {
+    background: #222;
+    color: white;
+  }
+}
+
 @theme {
   --animate-bear-cross: bear-cross 13s linear infinite;
   --animate-bear-frames: bear-frames 1.2s steps(8) infinite;
