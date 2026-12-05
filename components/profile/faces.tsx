@@ -108,6 +108,28 @@ function smoothClosed(pts: [number, number][]) {
   return `${d} Z`
 }
 
+function unionCircles(circles: [number, number, number][], samples = 96) {
+  const pts: [number, number][] = []
+  for (let i = 0; i < samples; i++) {
+    const angle = (Math.PI * 2 * i) / samples
+    const dx = Math.cos(angle)
+    const dy = Math.sin(angle)
+    let best = 0
+    for (const [cx, cy, radius] of circles) {
+      const fx = 32 - cx
+      const fy = 32 - cy
+      const b = 2 * (fx * dx + fy * dy)
+      const c = fx * fx + fy * fy - radius * radius
+      const disc = b * b - 4 * c
+      if (disc < 0) continue
+      const t = (-b + Math.sqrt(disc)) / 2
+      if (t > best) best = t
+    }
+    pts.push([32 + dx * best, 32 + dy * best])
+  }
+  return smoothClosed(pts)
+}
+
 function unionBlobs(count: number, distance: number, radius: number, samples = 96) {
   const centers: [number, number][] = [[32, 32]]
   for (let i = 0; i < count; i++) {
@@ -135,6 +157,147 @@ function unionBlobs(count: number, distance: number, radius: number, samples = 9
   return smoothClosed(pts)
 }
 
+function arcPoints(x1: number, y1: number, rx: number, ry: number, phiDeg: number, large: number, sweep: number, x2: number, y2: number) {
+  const phi = (phiDeg * Math.PI) / 180
+  const cos = Math.cos(phi)
+  const sin = Math.sin(phi)
+  const dx = (x1 - x2) / 2
+  const dy = (y1 - y2) / 2
+  const x1p = cos * dx + sin * dy
+  const y1p = -sin * dx + cos * dy
+  const lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
+  if (lam > 1) {
+    const grow = Math.sqrt(lam)
+    rx *= grow
+    ry *= grow
+  }
+  const sign = large === sweep ? -1 : 1
+  const rx2 = rx * rx
+  const ry2 = ry * ry
+  let sq = (rx2 * ry2 - rx2 * y1p * y1p - ry2 * x1p * x1p) / (rx2 * y1p * y1p + ry2 * x1p * x1p)
+  sq = Math.max(0, sq)
+  const coef = sign * Math.sqrt(sq)
+  const cxp = coef * ((rx * y1p) / ry)
+  const cyp = coef * (-(ry * x1p) / rx)
+  const cx = cos * cxp - sin * cyp + (x1 + x2) / 2
+  const cy = sin * cxp + cos * cyp + (y1 + y2) / 2
+  const angle = (ux: number, uy: number, vx: number, vy: number) => {
+    const dot = ux * vx + uy * vy
+    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy)
+    let ang = Math.acos(Math.min(1, Math.max(-1, dot / (len || 1))))
+    if (ux * vy - uy * vx < 0) ang = -ang
+    return ang
+  }
+  const theta1 = angle(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry)
+  let delta = angle((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry)
+  if (!sweep && delta > 0) delta -= Math.PI * 2
+  if (sweep && delta < 0) delta += Math.PI * 2
+  const steps = Math.max(12, Math.ceil(Math.abs(delta) * 12))
+  const pts: [number, number][] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = theta1 + (delta * i) / steps
+    const ex = rx * Math.cos(t)
+    const ey = ry * Math.sin(t)
+    pts.push([cx + cos * ex - sin * ey, cy + sin * ex + cos * ey])
+  }
+  return pts
+}
+
+function pathBounds(d: string) {
+  const tokens = d.match(/[MmLlHhVvQqCcAaZz]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) ?? []
+  let i = 0
+  let cmd = ""
+  let x = 0
+  let y = 0
+  let startX = 0
+  let startY = 0
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  const mark = (px: number, py: number) => {
+    minX = Math.min(minX, px)
+    minY = Math.min(minY, py)
+    maxX = Math.max(maxX, px)
+    maxY = Math.max(maxY, py)
+  }
+  const num = () => Number(tokens[i++])
+  while (i < tokens.length) {
+    if (/[A-Za-z]/.test(tokens[i])) cmd = tokens[i++]
+    if (cmd === "M" || cmd === "L") {
+      x = num()
+      y = num()
+      if (cmd === "M") {
+        startX = x
+        startY = y
+      }
+      mark(x, y)
+      if (cmd === "M") cmd = "L"
+    } else if (cmd === "H") {
+      x = num()
+      mark(x, y)
+    } else if (cmd === "V") {
+      y = num()
+      mark(x, y)
+    } else if (cmd === "Q") {
+      const c1x = num()
+      const c1y = num()
+      const x2 = num()
+      const y2 = num()
+      for (let t = 0; t <= 12; t++) {
+        const u = t / 12
+        const a = (1 - u) * (1 - u)
+        const b = 2 * (1 - u) * u
+        const c = u * u
+        mark(a * x + b * c1x + c * x2, a * y + b * c1y + c * y2)
+      }
+      x = x2
+      y = y2
+    } else if (cmd === "C") {
+      const c1x = num()
+      const c1y = num()
+      const c2x = num()
+      const c2y = num()
+      const x2 = num()
+      const y2 = num()
+      for (let t = 0; t <= 16; t++) {
+        const u = t / 16
+        const o = 1 - u
+        mark(
+          o * o * o * x + 3 * o * o * u * c1x + 3 * o * u * u * c2x + u * u * u * x2,
+          o * o * o * y + 3 * o * o * u * c1y + 3 * o * u * u * c2y + u * u * u * y2,
+        )
+      }
+      x = x2
+      y = y2
+    } else if (cmd === "A") {
+      const rx = num()
+      const ry = num()
+      const rot = num()
+      const large = num()
+      const sweep = num()
+      const x2 = num()
+      const y2 = num()
+      for (const pt of arcPoints(x, y, rx, ry, rot, large, sweep, x2, y2)) mark(pt[0], pt[1])
+      x = x2
+      y = y2
+    } else if (cmd === "Z" || cmd === "z") {
+      x = startX
+      y = startY
+    }
+  }
+  return { minX, minY, maxX, maxY }
+}
+
+function fitMetrics(d: string) {
+  const box = pathBounds(d)
+  const span = Math.max(box.maxX - box.minX, box.maxY - box.minY) || 1
+  const scale = 50 / span
+  const cx = (box.minX + box.maxX) / 2
+  const cy = (box.minY + box.maxY) / 2
+  return { scale, cx, cy }
+}
+
 function star(points: number, inner: number, outer: number) {
   const pts: [number, number][] = []
   const total = points * 2
@@ -146,37 +309,53 @@ function star(points: number, inner: number, outer: number) {
   return roundPoly(pts, 3.2)
 }
 
-const SHAPES: Record<FaceId, { d: string; eye: number }> = {
-  blob: { d: "M32 8 A24 24 0 1 1 31.99 8 Z", eye: 32 },
+const SHAPES: Record<FaceId, { d: string; eye: number; fit: string; eyeX: number; eyeY: number }> = {
+  blob: { d: "M32 8 A24 24 0 1 1 31.99 8 Z", eye: 32, fit: "", eyeX: 32, eyeY: 32 },
   cloud: {
-    d: "M18 40 C8 40 6 30 14 26 C10 15 24 12 32 21 C36 11 50 13 51 24 C60 22 62 34 54 40 C55 50 42 54 32 47 C22 54 12 50 18 40 Z",
+    d: unionCircles([[22, 30, 16], [42, 28, 17], [32, 40, 16]]),
     eye: 34,
+    fit: "",
+    eyeX: 32,
+    eyeY: 34,
   },
-  gem: { d: roundPoly([[32, 8], [56, 32], [32, 56], [8, 32]], 14), eye: 32 },
-  clover: { d: unionBlobs(4, 11, 15), eye: 32 },
-  bloom: { d: unionBlobs(5, 10, 14), eye: 33 },
+  gem: { d: roundPoly([[32, 8], [56, 32], [32, 56], [8, 32]], 14), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
+  clover: { d: unionBlobs(4, 11, 15), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
+  bloom: { d: unionBlobs(5, 10, 14), eye: 33, fit: "", eyeX: 32, eyeY: 33 },
   heart: {
     d: "M32 54 C14 40 7 30 14 21 C19 15 27 16 32 23 C37 16 45 15 50 21 C57 30 50 40 32 54 Z",
     eye: 30,
+    fit: "",
+    eyeX: 32,
+    eyeY: 30,
   },
-  scallop: { d: unionBlobs(8, 9, 13), eye: 32 },
-  drop: { d: "M32 8 C32 8 52 28 52 40 A20 20 0 1 1 12 40 C12 28 32 8 32 8 Z", eye: 40 },
+  scallop: { d: unionBlobs(8, 9, 13), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
+  drop: { d: "M32 8 C32 8 52 28 52 40 A20 20 0 1 1 12 40 C12 28 32 8 32 8 Z", eye: 40, fit: "", eyeX: 32, eyeY: 40 },
   bean: {
-    d: "M22 20 H42 A12 12 0 0 1 54 32 A12 12 0 0 1 42 44 H22 A12 12 0 0 1 10 32 A12 12 0 0 1 22 20 Z",
+    d: "M26 14 H38 A18 18 0 0 1 38 50 H26 A18 18 0 0 1 26 14 Z",
     eye: 32,
+    fit: "",
+    eyeX: 32,
+    eyeY: 32,
   },
-  peak: { d: roundPoly([[32, 8], [56, 54], [8, 54]], 8), eye: 40 },
-  shield: { d: roundPoly([[32, 9], [54, 28], [46, 54], [18, 54], [10, 28]], 8), eye: 36 },
-  burst: { d: star(6, 15, 25), eye: 32 },
-  hex: { d: roundPoly([[32, 7], [53, 19], [53, 45], [32, 57], [11, 45], [11, 19]], 4), eye: 32 },
+  peak: { d: roundPoly([[32, 8], [56, 54], [8, 54]], 8), eye: 40, fit: "", eyeX: 32, eyeY: 40 },
+  shield: { d: roundPoly([[32, 9], [54, 28], [46, 54], [18, 54], [10, 28]], 8), eye: 36, fit: "", eyeX: 32, eyeY: 36 },
+  burst: { d: star(6, 15, 25), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
+  hex: { d: roundPoly([[32, 7], [53, 19], [53, 45], [32, 57], [11, 45], [11, 19]], 4), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
 }
 
-function Eyes({ y, delay }: { y: number; delay: string }) {
+for (const shape of Object.values(SHAPES)) {
+  const metrics = fitMetrics(shape.d)
+  shape.fit = `translate(32 32) scale(${metrics.scale.toFixed(4)}) translate(${(-metrics.cx).toFixed(2)} ${(-metrics.cy).toFixed(2)})`
+  shape.eyeX = (32 - metrics.cx) * metrics.scale + 32
+  shape.eyeY = (shape.eye - metrics.cy) * metrics.scale + 32
+}
+
+function Eyes({ x, y, delay }: { x: number; y: number; delay: string }) {
   return (
     <g className="avatar-glance" style={{ animationDelay: delay }}>
       <g className="avatar-blink" style={{ animationDelay: delay }}>
-        <rect x="23.4" y={y - 5.6} width="5.4" height="11.2" rx="2.7" fill="white" />
-        <rect x="35.2" y={y - 5.6} width="5.4" height="11.2" rx="2.7" fill="white" />
+        <rect x={x - 8.6} y={y - 5.6} width="5.4" height="11.2" rx="2.7" fill="white" />
+        <rect x={x + 3.2} y={y - 5.6} width="5.4" height="11.2" rx="2.7" fill="white" />
       </g>
     </g>
   )
@@ -188,8 +367,10 @@ export function Face({ id, color, size }: { id: string; color: string; size: num
   const delay = pace(`${saved}${color}`)
   return (
     <svg className="avatar-float" width={size} height={size} viewBox="0 0 64 64" style={{ animationDelay: delay }} aria-hidden>
-      <path d={shape.d} fill={color} stroke="white" strokeWidth="3" strokeLinejoin="round" />
-      <Eyes y={shape.eye} delay={delay} />
+      <g transform={shape.fit}>
+        <path d={shape.d} fill={color} stroke="white" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </g>
+      <Eyes x={shape.eyeX} y={shape.eyeY} delay={delay} />
     </svg>
   )
 }
