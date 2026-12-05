@@ -204,7 +204,7 @@ export function Sidebar({
         </button>
         <DropdownMenu>
           <DropdownMenuTrigger className={cn("flex h-12 w-full items-center gap-3 rounded-xl text-left hover:bg-white/70", collapsed ? "justify-center" : "px-2", tap)}>
-            <Avatar user={user} size={32} />
+            <Avatar user={user} size={40} />
             {collapsed ? null : (
               <span className="min-w-0">
                 <span className="block truncate text-[14px] font-medium">{user.name.split(" ")[0]}</span>

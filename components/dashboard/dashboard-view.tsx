@@ -72,7 +72,7 @@ export function DashboardView() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link href={`/people/${user.id}`} className="inline-flex items-center gap-2 rounded-full border border-[#EBEBEB] bg-white py-1 pr-3 pl-1">
-              <Avatar user={user} size={32} />
+              <Avatar user={user} size={40} />
               <span className="text-[14px] font-medium text-[#222]">Level {level.level}</span>
             </Link>
             <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>
@@ -157,7 +157,7 @@ export function DashboardView() {
                   const href = activity.reviewId ? `/reviews/${activity.reviewId}` : "/reviews"
                   return (
                     <li key={activity.id} className="flex gap-3">
-                      {person ? <Avatar user={person} size={32} link /> : <span className="size-8 shrink-0 rounded-full bg-[#F3F3F3]" />}
+                      {person ? <Avatar user={person} size={40} link /> : <span className="size-10 shrink-0 rounded-full bg-[#F3F3F3]" />}
                       <span className="min-w-0">
                         <Link href={href} className="text-[14px] leading-5 text-[#222] underline-offset-4 hover:underline">{activity.message}</Link>
                         <span className="mt-0.5 block text-[12px] text-[#717171]">{person?.name} · {timeAgo(activity.createdAt)}</span>

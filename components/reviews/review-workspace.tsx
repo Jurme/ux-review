@@ -162,7 +162,7 @@ export function ReviewWorkspace({ id }: { id: string }) {
                 const reviewed = assignment.status === "completed"
                 return (
                   <li key={assignment.userId} className="flex items-center gap-3">
-                    {person ? <Avatar user={person} size={36} link /> : null}
+                    {person ? <Avatar user={person} size={44} link /> : null}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-medium">{person?.name ?? "Reviewer"}</p>
                       {count > 0 ? <p className="text-[12px] leading-4 text-[#717171]">Feedback({count})</p> : null}

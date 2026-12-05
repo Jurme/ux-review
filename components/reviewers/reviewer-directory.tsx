@@ -87,7 +87,7 @@ function WeekBoard({
             <li key={row.person.id}>
               <Link href={`/people/${row.person.id}`} className={cn("flex items-center gap-3 py-3", row.person.id === you && "font-extrabold")}>
                 <span className="w-6 text-center text-[15px] font-extrabold text-[#AFAFAF]">{row.place}</span>
-                <Avatar user={row.person} size={40} />
+                <Avatar user={row.person} size={48} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{row.person.name}</span>
                   <span className="block text-[13px] font-medium text-[#717171]">Level {row.level.level} · {row.level.title}</span>

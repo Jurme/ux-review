@@ -248,7 +248,7 @@ function SendForm({ requestedDate, onClose }: { requestedDate: string; onClose: 
             <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-[12px] border border-[#EBEBEB] bg-white px-2 py-2">
               {selected.map((person) => (
                 <span key={person.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#F1F3F4] py-0.5 pr-1 pl-1 text-[13px] font-medium text-[#222]">
-                  <Avatar user={person} size={20} />
+                  <Avatar user={person} size={26} />
                   <span className="truncate px-0.5">{person.name}</span>
                   <button type="button" className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[#5F6368] hover:bg-[#E0E0E0]", tap)} aria-label={`Remove ${person.name}`} onClick={() => removeReviewer(person.id)}>
                     <X className="size-3" />
@@ -275,7 +275,7 @@ function SendForm({ requestedDate, onClose }: { requestedDate: string; onClose: 
                 {suggestions.map((person) => (
                   <li key={person.id}>
                     <button type="button" className={cn("flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#F7F7F7]", tap)} onClick={() => addReviewer(person.id)}>
-                      <Avatar user={person} size={24} />
+                      <Avatar user={person} size={32} />
                       <span className="min-w-0">
                         <span className="block truncate text-[14px]">{person.name}</span>
                         <span className="block truncate text-[12px] text-[#717171]">{person.email}</span>

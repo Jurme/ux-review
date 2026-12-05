@@ -62,7 +62,7 @@ export function ReviewSummary({
           Requested by <span className="font-medium text-[#222]">{owner}</span>
         </span>
         <span className="pointer-events-auto">
-          <AvatarStack users={users} size={22} link />
+          <AvatarStack users={users} size={28} link />
         </span>
       </span>
     </div>

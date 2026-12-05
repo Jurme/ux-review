@@ -185,7 +185,7 @@ function ReviewGroup({
                     </td>
                     <td className="px-3 py-2.5 text-[#222]">{owner?.name || "Unknown"}</td>
                     <td className="px-4 py-2.5">
-                      <AvatarStack users={reviewers} size={22} link />
+                      <AvatarStack users={reviewers} size={28} link />
                     </td>
                   </tr>
                 )

@@ -92,7 +92,7 @@ export function ArchiveList() {
                     <td className="px-3 py-2.5 text-[#717171]">{review.project || "—"}</td>
                     <td className="px-3 py-2.5 text-[#222]">{owner?.name || "Unknown"}</td>
                     <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
-                      <AvatarStack users={reviewers} size={22} link />
+                      <AvatarStack users={reviewers} size={28} link />
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap text-[#717171]">{formatDay(review.updatedAt.slice(0, 10))}</td>
                     <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>

@@ -59,7 +59,7 @@ export function ProfileView({ personId }: { personId: string }) {
     <div className={pageWrap()}>
       <div className="flex flex-wrap items-center gap-4">
         <div className="relative">
-          <Avatar user={{ ...profile, avatar: face, avatarColor: tone }} size={72} />
+          <Avatar user={{ ...profile, avatar: face, avatarColor: tone }} size={88} />
           {mine ? (
             <button
               type="button"
@@ -91,7 +91,7 @@ export function ProfileView({ personId }: { personId: string }) {
             <h2 id="look-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Change avatar</h2>
             <p className="mt-2 text-[14px] leading-6 text-[#717171]">Pick a shape and a color. It shows wherever your name does.</p>
             <div className="mt-5 flex justify-center">
-              <Face id={face} color={tone} size={72} />
+              <Face id={face} color={tone} size={88} />
             </div>
             <p className="mt-5 text-center text-[13px] font-medium text-[#717171]">Shape</p>
             <div className="mt-2 grid grid-cols-5 justify-items-center gap-1">

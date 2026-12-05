@@ -122,7 +122,7 @@ export function ReviewBoard({
                     <p className="text-[14px] font-semibold tracking-tight text-[#222] group-hover:underline">{review.title}</p>
                     {review.project ? <p className="mt-1 text-[12px] text-[#717171]">{review.project}</p> : null}
                     <div className="pointer-events-auto mt-3 flex items-center justify-between gap-2">
-                      <AvatarStack users={reviewers} size={22} link />
+                      <AvatarStack users={reviewers} size={28} link />
                       <span className="pointer-events-none text-[12px] font-medium text-[#222] tabular-nums">{Math.min(count, 3)}/3</span>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[#717171]">

@@ -303,7 +303,7 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
             title="Profile"
             action={<RowMenu label="Profile actions" items={[{ label: "Edit", onClick: () => setEditing("profile") }]} />}
           >
-            <SettingRow label="Avatar"><Avatar user={user} size={36} /></SettingRow>
+            <SettingRow label="Avatar"><Avatar user={user} size={44} /></SettingRow>
             <SettingRow label="Name"><Value>{user.name}</Value></SettingRow>
             <SettingRow label="Title"><Value>{user.title || "—"}</Value></SettingRow>
             <SettingRow label="Email" hint="Used for invitations and sign-in. It can’t be changed here.">

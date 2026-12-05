@@ -137,7 +137,7 @@ export function PeopleManager() {
                   <tr key={person.id} className="border-t border-[#EBEBEB] align-top">
                     <td className="px-4 py-3 font-medium">
                       <Link href={`/people/${person.id}`} className="inline-flex items-center gap-2">
-                        <Avatar user={person} size={28} />
+                        <Avatar user={person} size={36} />
                         <span>
                           <span className="block">{person.name}</span>
                           {person.title ? <span className="block text-[12px] font-normal text-[#717171]">{person.title}</span> : null}
