@@ -89,14 +89,14 @@ export function ProfileView({ personId }: { personId: string }) {
       {lookOpen ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={closeLook} />
-          <div role="dialog" aria-modal="true" aria-labelledby="look-title" className="relative max-h-[calc(100dvh-3rem)] w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
+          <div role="dialog" aria-modal="true" aria-labelledby="look-title" className="relative max-h-[calc(100dvh-3rem)] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
             <h2 id="look-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Change avatar</h2>
             <p className="mt-2 text-[14px] leading-6 text-[#717171]">Pick a shape and a color. It shows wherever your name does.</p>
             <div className="mt-5 flex justify-center">
               <Face id={face} color={tone} size={128} />
             </div>
             <p className="mt-5 text-center text-[13px] font-medium text-[#717171]">Shape</p>
-            <div className="mt-2 grid grid-cols-5 justify-items-center gap-1">
+            <div className="mt-2 grid grid-cols-6 justify-items-center gap-2">
               {FACE_IDS.map((id) => (
                 <button key={id} type="button" aria-label={FACE_LABELS[id]} aria-pressed={face === id} className={cn("rounded-2xl p-1", face === id ? "ring-2 ring-[#222]" : "", tap)} onClick={() => setAvatar(id)}>
                   <Face id={id} color={tone} size={44} />
