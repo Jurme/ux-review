@@ -222,10 +222,12 @@ function fallbackState(): AppState {
   }
 }
 
-function run(action: string, args: unknown[]): Promise<Mutation> {
+function run(action: string, args: unknown[], options?: { quiet?: boolean }): Promise<Mutation> {
   if (snap.gate !== "ready") return Promise.resolve({ state: fallbackState(), ok: false, message: "The workspace is still opening." })
-  setBusy(1)
-  const job = queue.then(() => send(action, args, true)).finally(() => setBusy(-1))
+  if (!options?.quiet) setBusy(1)
+  const job = queue.then(() => send(action, args, true)).finally(() => {
+    if (!options?.quiet) setBusy(-1)
+  })
   queue = job.then(() => undefined, () => undefined)
   return job
 }
@@ -263,7 +265,7 @@ export function restoreReview(id: string) {
 }
 
 export function sweepBoard() {
-  return run("sweepBoard", [])
+  return run("sweepBoard", [], { quiet: true })
 }
 
 export function remindReviewer(reviewId: string, userId: string) {
