@@ -324,5 +324,44 @@
   }
 }
 
+.avatar-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: avatar-float 4.8s ease-in-out infinite;
+}
+.avatar-glance {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: avatar-glance 7.4s ease-in-out infinite;
+}
+.avatar-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: avatar-blink 5.6s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+@keyframes avatar-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-8%) rotate(-3deg); }
+}
+@keyframes avatar-glance {
+  0%, 16%, 100% { transform: translateX(0); }
+  30%, 44% { transform: translateX(-16%); }
+  62%, 76% { transform: translateX(16%); }
+}
+@keyframes avatar-blink {
+  0%, 64%, 100% { transform: scaleY(1); }
+  68% { transform: scaleY(0.12); }
+  72% { transform: scaleY(1); }
+  76% { transform: scaleY(0.16); }
+  80% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-float,
+  .avatar-glance,
+  .avatar-blink {
+    animation: none;
+  }
+}
+
 
 

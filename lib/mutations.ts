@@ -760,8 +760,11 @@ export function removeMember(state: AppState, id: string): Mutation {
   }, "Access removed. Review history is retained.")
 }
 
-const AVATAR_IDS = new Set(["smile", "wink", "calm", "grin", "star", "spark"])
-const AVATAR_COLORS = new Set(["#FF385C", "#7C5CFF", "#008A5B", "#E08A00", "#2B7FFF", "#C2410C", "#222222"])
+const AVATAR_IDS = new Set([
+  "blob", "cloud", "gem", "clover", "bloom", "heart", "scallop", "drop", "bean", "peak", "shield", "burst", "hex",
+  "smile", "wink", "calm", "grin", "star", "spark",
+])
+const AVATAR_COLORS = new Set(["#FF385C", "#7C5CFF", "#008A5B", "#E08A00", "#2B7FFF", "#C2410C", "#222222", "#E15615", "#5DC19C", "#9B1D64", "#542725"])
 
 export function updateProfile(state: AppState, patch: { name: string; title: string; avatar?: string; avatarColor?: string }): Mutation {
   const user = actor(state)

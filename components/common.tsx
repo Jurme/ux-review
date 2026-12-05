@@ -55,7 +55,7 @@ export function Avatar({
   const color = faceColor(user)
   const face = (
     <span
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium text-white ring-2 ring-white"
+      className="inline-flex shrink-0 items-center justify-center"
       style={{ width: size, height: size }}
       title={user.name}
     >

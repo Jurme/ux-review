@@ -6,7 +6,7 @@ import { Pencil } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar, pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
-import { FACE_COLORS, FACE_IDS, Face } from "@/components/profile/faces"
+import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, resolveFace } from "@/components/profile/faces"
 import { LevelPath } from "@/components/profile/level-path"
 import { levelFor, peerReviewIds } from "@/lib/progress"
 import { updateProfile, useWorkspace } from "@/lib/store"
@@ -34,8 +34,8 @@ export function ProfileView({ personId }: { personId: string }) {
   const total = peerReviewIds(profile.id, reviews, feedback).length
   const progress = levelFor(total)
   const mine = profile.id === user.id
-  const face = avatar ?? profile.avatar ?? "smile"
-  const tone = faceColor({ name: profile.name, avatarColor: color ?? profile.avatarColor })
+  const face = resolveFace(avatar ?? profile.avatar)
+  const tone = faceColor({ name: profile.name, avatarColor: color ?? profile.avatarColor }).toUpperCase()
 
   function closeLook() {
     setAvatar(null)
@@ -87,19 +87,21 @@ export function ProfileView({ personId }: { personId: string }) {
       {lookOpen ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={closeLook} />
-          <div role="dialog" aria-modal="true" aria-labelledby="look-title" className="relative w-full max-w-[420px] rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
+          <div role="dialog" aria-modal="true" aria-labelledby="look-title" className="relative max-h-[calc(100dvh-3rem)] w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
             <h2 id="look-title" className="text-[18px] font-semibold tracking-tight text-[#222]">Change avatar</h2>
-            <p className="mt-2 text-[14px] leading-6 text-[#717171]">Pick a face and a color. It shows wherever your name does.</p>
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">Pick a shape and a color. It shows wherever your name does.</p>
             <div className="mt-5 flex justify-center">
               <Face id={face} color={tone} size={72} />
             </div>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <p className="mt-5 text-center text-[13px] font-medium text-[#717171]">Shape</p>
+            <div className="mt-2 grid grid-cols-5 justify-items-center gap-1">
               {FACE_IDS.map((id) => (
-                <button key={id} type="button" aria-label={id} className={cn("rounded-full p-0.5", face === id ? "ring-2 ring-[#222]" : "", tap)} onClick={() => setAvatar(id)}>
+                <button key={id} type="button" aria-label={FACE_LABELS[id]} aria-pressed={face === id} className={cn("rounded-2xl p-1", face === id ? "ring-2 ring-[#222]" : "", tap)} onClick={() => setAvatar(id)}>
                   <Face id={id} color={tone} size={44} />
                 </button>
               ))}
             </div>
+            <p className="mt-4 text-center text-[13px] font-medium text-[#717171]">Color</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {FACE_COLORS.map((item) => (
                 <button key={item} type="button" aria-label={item} className={cn("size-7 rounded-full", tone === item ? "ring-2 ring-[#222] ring-offset-2" : "", tap)} style={{ background: item }} onClick={() => setColor(item)} />
