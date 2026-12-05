@@ -4,9 +4,9 @@ import Link from "next/link"
 import { useState } from "react"
 import { Pencil } from "lucide-react"
 import { toast } from "sonner"
-import { Avatar, pageWrap } from "@/components/common"
+import { pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
-import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, resolveFace } from "@/components/profile/faces"
+import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
 import { LevelPath } from "@/components/profile/level-path"
 import { levelFor, peerReviewIds } from "@/lib/progress"
 import { updateProfile, useWorkspace } from "@/lib/store"
@@ -36,6 +36,7 @@ export function ProfileView({ personId }: { personId: string }) {
   const mine = profile.id === user.id
   const face = resolveFace(avatar ?? profile.avatar)
   const tone = faceColor({ name: profile.name, avatarColor: color ?? profile.avatarColor }).toUpperCase()
+  const anchor = faceAnchor(face, tone)
 
   function closeLook() {
     setAvatar(null)
@@ -58,13 +59,14 @@ export function ProfileView({ personId }: { personId: string }) {
   return (
     <div className={pageWrap()}>
       <div className="flex flex-wrap items-center gap-4">
-        <div className="relative">
-          <Avatar user={{ ...profile, avatar: face, avatarColor: tone }} size={128} />
+        <div className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
+          <Face id={face} color={tone} size={128} float={false} />
           {mine ? (
             <button
               type="button"
               aria-label="Edit avatar"
-              className={cn("absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border border-[#EBEBEB] bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]", tap)}
+              className={cn("absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#EBEBEB] bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]", tap)}
+              style={{ left: `${anchor.x}%`, top: `${anchor.y}%` }}
               onClick={() => setLookOpen(true)}
             >
               <Pencil className="size-3.5" />

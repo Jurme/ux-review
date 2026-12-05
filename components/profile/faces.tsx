@@ -291,11 +291,13 @@ function pathBounds(d: string) {
 
 function fitMetrics(d: string) {
   const box = pathBounds(d)
-  const span = Math.max(box.maxX - box.minX, box.maxY - box.minY) || 1
+  const w = box.maxX - box.minX
+  const h = box.maxY - box.minY
+  const span = Math.max(w, h) || 1
   const scale = 50 / span
   const cx = (box.minX + box.maxX) / 2
   const cy = (box.minY + box.maxY) / 2
-  return { scale, cx, cy }
+  return { scale, cx, cy, w, h }
 }
 
 function star(points: number, inner: number, outer: number) {
@@ -309,38 +311,44 @@ function star(points: number, inner: number, outer: number) {
   return roundPoly(pts, 3.2)
 }
 
-const SHAPES: Record<FaceId, { d: string; eye: number; fit: string; eyeX: number; eyeY: number }> = {
-  blob: { d: "M32 8 A24 24 0 1 1 31.99 8 Z", eye: 32, fit: "", eyeX: 32, eyeY: 32 },
+const SHAPES: Record<FaceId, { d: string; eye: number; fit: string; eyeX: number; eyeY: number; anchorX: number; anchorY: number }> = {
+  blob: { d: "M32 8 A24 24 0 1 1 31.99 8 Z", eye: 32, fit: "", eyeX: 32, eyeY: 32, anchorX: 0, anchorY: 0 },
   cloud: {
     d: unionCircles([[22, 30, 16], [42, 28, 17], [32, 40, 16]]),
     eye: 34,
     fit: "",
     eyeX: 32,
     eyeY: 34,
+    anchorX: 0,
+    anchorY: 0,
   },
-  gem: { d: roundPoly([[32, 8], [56, 32], [32, 56], [8, 32]], 14), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
-  clover: { d: unionBlobs(4, 11, 15), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
-  bloom: { d: unionBlobs(5, 10, 14), eye: 33, fit: "", eyeX: 32, eyeY: 33 },
+  gem: { d: roundPoly([[32, 8], [56, 32], [32, 56], [8, 32]], 14), eye: 32, fit: "", eyeX: 32, eyeY: 32, anchorX: 0, anchorY: 0 },
+  clover: { d: unionBlobs(4, 11, 15), eye: 32, fit: "", eyeX: 32, eyeY: 32, anchorX: 0, anchorY: 0 },
+  bloom: { d: unionBlobs(5, 10, 14), eye: 33, fit: "", eyeX: 32, eyeY: 33, anchorX: 0, anchorY: 0 },
   heart: {
     d: "M32 54 C14 40 7 30 14 21 C19 15 27 16 32 23 C37 16 45 15 50 21 C57 30 50 40 32 54 Z",
     eye: 30,
     fit: "",
     eyeX: 32,
     eyeY: 30,
+    anchorX: 0,
+    anchorY: 0,
   },
-  scallop: { d: unionBlobs(8, 9, 13), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
-  drop: { d: "M32 8 C32 8 52 28 52 40 A20 20 0 1 1 12 40 C12 28 32 8 32 8 Z", eye: 40, fit: "", eyeX: 32, eyeY: 40 },
+  scallop: { d: unionBlobs(8, 9, 13), eye: 32, fit: "", eyeX: 32, eyeY: 32, anchorX: 0, anchorY: 0 },
+  drop: { d: "M32 8 C32 8 52 28 52 40 A20 20 0 1 1 12 40 C12 28 32 8 32 8 Z", eye: 40, fit: "", eyeX: 32, eyeY: 40, anchorX: 0, anchorY: 0 },
   bean: {
     d: "M26 14 H38 A18 18 0 0 1 38 50 H26 A18 18 0 0 1 26 14 Z",
     eye: 32,
     fit: "",
     eyeX: 32,
     eyeY: 32,
+    anchorX: 0,
+    anchorY: 0,
   },
-  peak: { d: roundPoly([[32, 8], [56, 54], [8, 54]], 8), eye: 40, fit: "", eyeX: 32, eyeY: 40 },
-  shield: { d: roundPoly([[32, 9], [54, 28], [46, 54], [18, 54], [10, 28]], 8), eye: 36, fit: "", eyeX: 32, eyeY: 36 },
-  burst: { d: star(6, 15, 25), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
-  hex: { d: roundPoly([[32, 7], [53, 19], [53, 45], [32, 57], [11, 45], [11, 19]], 4), eye: 32, fit: "", eyeX: 32, eyeY: 32 },
+  peak: { d: roundPoly([[32, 8], [56, 54], [8, 54]], 8), eye: 40, fit: "", eyeX: 32, eyeY: 40, anchorX: 0, anchorY: 0 },
+  shield: { d: roundPoly([[32, 9], [54, 28], [46, 54], [18, 54], [10, 28]], 8), eye: 36, fit: "", eyeX: 32, eyeY: 36, anchorX: 0, anchorY: 0 },
+  burst: { d: star(6, 15, 25), eye: 32, fit: "", eyeX: 32, eyeY: 32, anchorX: 0, anchorY: 0 },
+  hex: { d: roundPoly([[32, 7], [53, 19], [53, 45], [32, 57], [11, 45], [11, 19]], 4), eye: 32, fit: "", eyeX: 32, eyeY: 32, anchorX: 0, anchorY: 0 },
 }
 
 for (const shape of Object.values(SHAPES)) {
@@ -348,6 +356,20 @@ for (const shape of Object.values(SHAPES)) {
   shape.fit = `translate(32 32) scale(${metrics.scale.toFixed(4)}) translate(${(-metrics.cx).toFixed(2)} ${(-metrics.cy).toFixed(2)})`
   shape.eyeX = (32 - metrics.cx) * metrics.scale + 32
   shape.eyeY = (shape.eye - metrics.cy) * metrics.scale + 32
+  const cornerX = 32 + (metrics.w * metrics.scale) / 2
+  const cornerY = 32 + (metrics.h * metrics.scale) / 2
+  const vx = cornerX - 32
+  const vy = cornerY - 32
+  const len = Math.hypot(vx, vy) || 1
+  const pull = 8
+  shape.anchorX = ((cornerX - (vx / len) * pull) / 64) * 100
+  shape.anchorY = ((cornerY - (vy / len) * pull) / 64) * 100
+}
+
+export function faceAnchor(id: string, color: string) {
+  const saved = resolveFace(id)
+  const shape = SHAPES[saved]
+  return { x: shape.anchorX, y: shape.anchorY, delay: pace(`${saved}${color}`) }
 }
 
 function Eyes({ x, y, delay }: { x: number; y: number; delay: string }) {
@@ -361,12 +383,12 @@ function Eyes({ x, y, delay }: { x: number; y: number; delay: string }) {
   )
 }
 
-export function Face({ id, color, size }: { id: string; color: string; size: number }) {
+export function Face({ id, color, size, float = true }: { id: string; color: string; size: number; float?: boolean }) {
   const saved = resolveFace(id)
   const shape = SHAPES[saved]
   const delay = pace(`${saved}${color}`)
   return (
-    <svg className="avatar-float" width={size} height={size} viewBox="0 0 64 64" style={{ animationDelay: delay }} aria-hidden>
+    <svg className={float ? "avatar-float" : undefined} width={size} height={size} viewBox="0 0 64 64" style={float ? { animationDelay: delay } : undefined} aria-hidden>
       <g transform={shape.fit}>
         <path d={shape.d} fill={color} stroke="white" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </g>
