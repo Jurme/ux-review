@@ -330,7 +330,7 @@ function Note({
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[18px] font-semibold leading-6">{item.observation}</p>
+              <p className="text-[15px] font-medium leading-6 text-[#222]">{item.observation}</p>
               <p className="mt-1 text-[13px] text-[#717171]">{author} · {criteriaNames.join(", ")}</p>
             </div>
             {canEdit ? (
