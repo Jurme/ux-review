@@ -172,6 +172,9 @@ export async function mutateWorkspace(profile: Profile, action: ActionName, args
   const run = actions[action] as (state: AppState, ...rest: unknown[]) => Mutation | Promise<Mutation>
   const result = await run(opened.state, ...args)
   if (!result.ok) return { ok: false as const, error: "rejected" as const, message: result.message, state: opened.state, revision: opened.revision }
+  if (action === "sweepBoard" && result.state === opened.state) {
+    return { ok: true as const, message: result.message, id: result.id, state: opened.state, revision: opened.revision }
+  }
   const revision = await updateRow(result.state, opened.revision)
   if (!revision) return { ok: false as const, error: "conflict" as const }
   if (removed) {

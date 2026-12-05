@@ -3,22 +3,7 @@ import { hashPassword, verifyPassword } from "@/lib/passwords"
 
 type Row = { email: string; name: string; password_hash: string }
 
-let ready: Promise<void> | undefined
-
-async function ensureTable() {
-  ready ??= sql(
-    "create table if not exists account_credentials (email text primary key, name text not null, password_hash text not null, created_at timestamptz not null default now())",
-  )
-    .then(() => undefined)
-    .catch((error: unknown) => {
-      ready = undefined
-      throw error
-    })
-  await ready
-}
-
 export async function findCredential(email: string) {
-  await ensureTable()
   const rows = await sql<Row>("select email, name, password_hash from account_credentials where email = $1", [email.toLowerCase()])
   return rows[0] ?? null
 }

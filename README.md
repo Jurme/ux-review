@@ -46,7 +46,7 @@ Create a Supabase project and configure both its Postgres database and Auth serv
 
 Configure Supabase Auth email delivery (custom SMTP recommended) and allow the deployed setup-password URLs in the Auth redirect URL allowlist. The ready-to-paste templates are in [docs/supabase-invite-template.md](docs/supabase-invite-template.md) and [docs/supabase-password-reset-template.md](docs/supabase-password-reset-template.md). Recovery emails redirect to `APP_URL/setup-password?flow=recovery`; invitation emails redirect to `APP_URL/setup-password?flow=invite`. Invite and recovery link expiration is enforced by Supabase Auth and by the portal's seven-day invitation record. The first admin login verifies the existing legacy password and migrates it into Supabase Auth; legacy password hashes are cleared after successful Supabase verification. If migration is temporarily unavailable, only the primary admin can still sign in using a verified legacy hash. Do not delete the `workspace_state` row as part of this migration.
 
-The production build does not connect to the database. Tables are created on the first request. `POSTGRES_URL_NON_POOLING` is optional.
+The production build runs `scripts/migrate.mjs` before `next build`. That script is the only place that creates tables. If it throws, or if `POSTGRES_URL` is missing on Vercel, the deploy fails. Request handlers do not create tables. `POSTGRES_URL_NON_POOLING` is optional. Locally, run `npm run db:migrate` before `npm run dev` when `POSTGRES_URL` is set; `npm run dev` does that itself. With no Postgres URL, the app uses `.data/` and applies the same SQL files once, the first time that local database is created.
 
 ## Stack
 

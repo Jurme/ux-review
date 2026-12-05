@@ -9,7 +9,6 @@ type Remote = ReturnType<typeof postgres>
 
 const holders = globalThis as unknown as {
   uxReviewPg?: Remote
-  uxReviewPgReady?: Promise<void>
   uxReviewLocal?: Promise<PGlite>
 }
 
@@ -49,21 +48,6 @@ export function directDatabaseUrl() {
 function needsSsl(url: string) {
   return /supabase\.(co|com)|pooler\.supabase|sslmode=(?:require|verify-ca|verify-full)/i.test(url)
 }
-
-const schema = [
-  `create table if not exists workspace_state (
-    id text primary key,
-    document text not null,
-    revision integer not null default 1,
-    updated_at timestamptz not null default now()
-  )`,
-  `create table if not exists account_credentials (
-    email text primary key,
-    name text not null,
-    password_hash text not null,
-    created_at timestamptz not null default now()
-  )`,
-]
 
 function prepareDatabaseUrl(url: string) {
   if (/\[(?:YOUR-)?PASSWORD\]/i.test(url)) {
@@ -110,37 +94,8 @@ export function explainDatabaseError(error: unknown) {
   return "Could not create the account. Check that POSTGRES_URL is the Transaction pooler URI from Supabase, then redeploy."
 }
 
-function statements(source: string) {
-  return source
-    .split(";")
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0 && !part.split("\n").every((line) => line.trim().startsWith("--") || line.trim() === ""))
-}
-
 async function migrationFiles() {
   return (await readdir("migrations").catch(() => [])).filter((file) => file.endsWith(".sql")).sort()
-}
-
-async function applyMigrations(db: Remote) {
-  for (const statement of schema) await db.unsafe(statement)
-  await db.unsafe(
-    "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
-  )
-  const applied = await db.unsafe("select name from schema_migrations")
-  const done = new Set(applied.map((row) => String(row.name)))
-  for (const file of await migrationFiles()) {
-    if (done.has(file)) continue
-    for (const statement of statements(await readFile(`migrations/${file}`, "utf8"))) {
-      await db.unsafe(statement)
-    }
-    await db.unsafe("insert into schema_migrations (name) values ($1) on conflict (name) do nothing", [file])
-  }
-}
-
-function forgetRemote(db: Remote | undefined) {
-  holders.uxReviewPg = undefined
-  holders.uxReviewPgReady = undefined
-  if (db) void db.end({ timeout: 1 }).catch(() => undefined)
 }
 
 async function connect() {
@@ -164,19 +119,7 @@ async function connect() {
 }
 
 async function remote() {
-  const db = await connect()
-  if (!db) return null
-  holders.uxReviewPgReady ??= applyMigrations(db).catch((error: unknown) => {
-    forgetRemote(db)
-    throw error
-  })
-  try {
-    await holders.uxReviewPgReady
-  } catch (error) {
-    forgetRemote(db)
-    throw error
-  }
-  return db
+  return connect()
 }
 
 async function localRows<T>(text: string, params: unknown[]) {
@@ -196,7 +139,6 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
   return localRows<T>(text, params)
 }
 
-// Sign-in only needs the credentials table, so it does not wait on workspace migrations.
 export async function sqlConnected<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   const db = await connect()
   if (db) return (await db.unsafe(text, params as never[])) as unknown as T[]
@@ -207,6 +149,11 @@ async function startLocal(): Promise<PGlite> {
   await mkdir(localDir, { recursive: true })
   const db = new PGlite(localDir)
   await db.waitReady
+  const existing = await db.query<{ workspace: string | null; credentials: string | null; portal: string | null }>(
+    "select to_regclass('public.workspace_state') as workspace, to_regclass('public.account_credentials') as credentials, to_regclass('public.portal_access') as portal",
+  )
+  const row = existing.rows[0]
+  if (row?.workspace && row?.credentials && row?.portal) return db
   for (const file of await migrationFiles()) {
     await db.exec(await readFile(`migrations/${file}`, "utf8"))
   }
