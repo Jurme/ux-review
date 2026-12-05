@@ -12,16 +12,21 @@ const ID = "main"
 
 type Row = { document: string; revision: number | string }
 
-export async function currentProfile(): Promise<Profile | null> {
+export async function sessionProfile(): Promise<Profile | null> {
   const session = await auth()
   const email = session?.user?.email?.trim().toLowerCase()
   if (!session || !email) return null
-  if (!(await hasPortalAccess(email))) return null
   return {
     email,
     name: session.user?.name?.trim() || email,
     provider: "email",
   }
+}
+
+export async function currentProfile(): Promise<Profile | null> {
+  const profile = await sessionProfile()
+  if (!profile || !(await hasPortalAccess(profile.email))) return null
+  return profile
 }
 
 export async function peekRevision() {

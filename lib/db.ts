@@ -111,8 +111,9 @@ async function connect() {
       prepare: false,
       fetch_types: false,
       max: 1,
-      idle_timeout: 20,
-      connect_timeout: 15,
+      idle_timeout: 10,
+      max_lifetime: 60 * 2,
+      connect_timeout: 4,
       ssl: prepared.ssl,
     })
   }
@@ -146,20 +147,53 @@ async function timedRows<T>(text: string, run: () => Promise<T[]>): Promise<T[]>
   }
 }
 
+const QUERY_MS = 4000
+
+function isTransient(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : ""
+  return /db_timeout|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED|CONNECT_TIMEOUT|Connection terminated|not queryable|admin_shutdown|57P01|08006|08003|53300/i.test(`${message} ${code}`)
+}
+
+function resetClient(db: Remote | null) {
+  if (db && holders.uxReviewPg === db) holders.uxReviewPg = undefined
+  if (db) void db.end({ timeout: 1 }).catch(() => undefined)
+}
+
+async function once<T>(text: string, params: unknown[]): Promise<T[]> {
+  const db = await remote()
+  if (!db) return localRows<T>(text, params)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const query = db.unsafe(text, params as never[]) as unknown as Promise<T[]>
+  void query.catch(() => undefined)
+  try {
+    return await Promise.race([
+      query,
+      new Promise<T[]>((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error("db_timeout"), { code: "db_timeout" })), QUERY_MS)
+      }),
+    ])
+  } catch (error) {
+    if (isTransient(error)) resetClient(db)
+    throw error
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   return timedRows(text, async () => {
-    const db = await remote()
-    if (db) return (await db.unsafe(text, params as never[])) as unknown as T[]
-    return localRows<T>(text, params)
+    try {
+      return await once<T>(text, params)
+    } catch (error) {
+      if (!isTransient(error)) throw error
+      return once<T>(text, params)
+    }
   })
 }
 
 export async function sqlConnected<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  return timedRows(text, async () => {
-    const db = await connect()
-    if (db) return (await db.unsafe(text, params as never[])) as unknown as T[]
-    return localRows<T>(text, params)
-  })
+  return sql<T>(text, params)
 }
 
 async function startLocal(): Promise<PGlite> {

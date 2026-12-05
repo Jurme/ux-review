@@ -81,7 +81,7 @@ export function bindSession(
       state.users.some((user) => user.id !== existing.id && user.role === "admin")
     return {
       ok: true,
-      activate: activate || state.currentUserId !== admin.id,
+      activate,
       state: {
         ...state,
         currentUserId: admin.id,

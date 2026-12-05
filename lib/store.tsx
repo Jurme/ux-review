@@ -77,6 +77,7 @@ export function useBusy() {
 }
 
 export async function refreshWorkspace(options?: { quiet?: boolean }) {
+  if (options?.quiet && inflight) return
   inflight?.abort()
   const controller = new AbortController()
   inflight = controller
@@ -87,7 +88,7 @@ export async function refreshWorkspace(options?: { quiet?: boolean }) {
     const response = await fetch("/api/workspace", {
       cache: "no-store",
       headers,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
     })
     if (seq !== requestSeq) return
     if (response.status === 204) return
@@ -110,6 +111,8 @@ export async function refreshWorkspace(options?: { quiet?: boolean }) {
   } catch {
     if (seq !== requestSeq || controller.signal.aborted) return
     if (!options?.quiet) publish({ gate: "signed_out" })
+  } finally {
+    if (inflight === controller) inflight = null
   }
 }
 

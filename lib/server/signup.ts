@@ -3,11 +3,27 @@ import { sql } from "@/lib/db"
 
 type AccessRow = { status: "invited" | "active" }
 
+const allowedUntil = new Map<string, number>()
+const ACCESS_TTL_MS = 60_000
+
+function rememberAccess(email: string) {
+  allowedUntil.set(email, Date.now() + ACCESS_TTL_MS)
+}
+
+function forgetAccess(email: string) {
+  allowedUntil.delete(email)
+}
+
 export async function hasPortalAccess(email: string) {
   const normalized = email.trim().toLowerCase()
   if (normalized === PRIMARY_ADMIN_EMAIL) return true
+  const until = allowedUntil.get(normalized)
+  if (until && until > Date.now()) return true
   const rows = await sql<AccessRow>("select status from portal_access where email = $1 and (status = 'active' or expires_at > now())", [normalized])
-  return rows[0]?.status === "active"
+  const allowed = rows[0]?.status === "active"
+  if (allowed) rememberAccess(normalized)
+  else forgetAccess(normalized)
+  return allowed
 }
 
 export async function activePortalEmails() {
@@ -54,11 +70,13 @@ export async function acceptPortalInvitation(email: string) {
     "update portal_access set status = 'active', accepted_at = now() where email = $1 and status = 'invited' and expires_at > now() returning email",
     [normalized],
   )
+  if (rows.length > 0) rememberAccess(normalized)
   return rows.length > 0
 }
 
 export async function reopenPortalInvitation(email: string) {
   const normalized = email.trim().toLowerCase()
+  forgetAccess(normalized)
   await sql(
     "update portal_access set status = 'invited', accepted_at = null where email = $1 and status = 'active'",
     [normalized],
@@ -72,6 +90,7 @@ export async function revokePortalInvitation(email: string) {
 
 export async function revokePortalAccess(email: string) {
   const normalized = email.trim().toLowerCase()
+  forgetAccess(normalized)
   await sql("delete from portal_access where email = $1", [normalized])
 }
 
