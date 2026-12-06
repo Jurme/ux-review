@@ -28,7 +28,7 @@ const blank = (): CriterionDraft => ({
 })
 
 export function CriteriaManager() {
-  const { criteria, reviews, user } = useWorkspace()
+  const { criteria, user } = useWorkspace()
   const [draft, setDraft] = useState<CriterionDraft | null>(null)
   const [saving, setSaving] = useState(false)
   const [removeId, setRemoveId] = useState<string | null>(null)
@@ -67,9 +67,7 @@ export function CriteriaManager() {
         <EmptyState />
       ) : (
         <ul className="divide-y divide-[#EBEBEB]">
-          {shown.map((item, index) => {
-            const used = reviews.filter((review) => review.criteriaIds.includes(item.id)).length
-            return (
+          {shown.map((item, index) => (
               <li key={item.id} className="flex items-start gap-4 px-6 py-3 transition-colors hover:bg-[#F7F7F7]">
                 <span className="w-10 shrink-0 pt-1 text-[13px] text-[#717171]">{String(item.order).padStart(2, "0")}</span>
                 <button type="button" onClick={() => open(item)} className={cn("min-w-0 flex-1 text-left", tap)}>
@@ -78,7 +76,6 @@ export function CriteriaManager() {
                     {!item.active ? <span className="text-[12px] text-[#717171]">Inactive</span> : null}
                   </span>
                   <span className="mt-1 block text-[14px] leading-6 text-[#717171]">{item.description}</span>
-                  <span className="mt-1 block text-[12px] text-[#717171]">Used by {used} review{used === 1 ? "" : "s"}</span>
                 </button>
                 <RowMenu
                   label={`Actions for ${item.name}`}
@@ -91,8 +88,7 @@ export function CriteriaManager() {
                   ]}
                 />
               </li>
-            )
-          })}
+          ))}
         </ul>
       )}
       </SettingsSection>
