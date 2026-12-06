@@ -62,8 +62,8 @@ export function LevelPath({
                   </span>
                 ) : null}
                 {current ? (
-                  <span className="absolute -top-6 -left-[168px] hidden sm:block" aria-hidden>
-                    <Face id={face} color={color} size={120} />
+                  <span className="absolute top-0 -left-[128px] hidden sm:block" aria-hidden>
+                    <Face id={face} color={color} size={76} />
                   </span>
                 ) : null}
                 <span
