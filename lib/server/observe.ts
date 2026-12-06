@@ -55,6 +55,12 @@ function clientWentAway(error: unknown, request?: Request) {
   return name === "AbortError" || /aborted|This operation was aborted/i.test(message)
 }
 
+function isConnectionDrop(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : ""
+  return /CONNECTION_DESTROYED|CONNECTION_CLOSED|CONNECTION_ENDED|ECONNRESET|EPIPE|ETIMEDOUT|CONNECT_TIMEOUT|db_timeout/i.test(`${message} ${code}`)
+}
+
 export function observeRoute(route: string, run: () => Promise<Response>, request?: Request) {
   const current: Bucket = { queryMs: 0, queryCount: 0 }
   const started = performance.now()
@@ -68,6 +74,9 @@ export function observeRoute(route: string, run: () => Promise<Response>, reques
         return new Response(null, { status: 204, headers: { "cache-control": "private, no-store" } })
       }
       logRoute(route, 500, started, current)
+      if (isConnectionDrop(error)) {
+        return Response.json({ error: "unavailable" }, { status: 503, headers: { "cache-control": "private, no-store" } })
+      }
       throw error
     }
   })

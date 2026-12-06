@@ -8,8 +8,10 @@ const localDir = path.join(process.cwd(), ".data", "pglite")
 
 type Remote = ReturnType<typeof postgres>
 
+type Slot = { db: Remote; inflight: number; dead: boolean }
+
 const holders = globalThis as unknown as {
-  uxReviewPg?: Remote
+  uxReviewPg?: Slot
   uxReviewLocal?: Promise<PGlite>
 }
 
@@ -99,25 +101,39 @@ async function migrationFiles() {
   return (await readdir("migrations").catch(() => [])).filter((file) => file.endsWith(".sql")).sort()
 }
 
+function retire(slot: Slot) {
+  slot.dead = true
+  if (holders.uxReviewPg === slot) holders.uxReviewPg = undefined
+  if (slot.inflight <= 0) {
+    slot.inflight = 0
+    void slot.db.end({ timeout: 1 }).catch(() => undefined)
+  }
+}
+
 async function connect() {
   const url = pooledDatabaseUrl()
   if (!url) return null
   if (readEnv("VERCEL") && !isPoolerUrl(url) && /supabase\.(co|com)/i.test(url)) {
     throw new Error("POSTGRES_URL is the direct Supabase string. In Supabase, open Connect, choose Transaction pooler, copy that URI into POSTGRES_URL, and redeploy.")
   }
-  if (!holders.uxReviewPg) {
-    const prepared = prepareDatabaseUrl(url)
-    holders.uxReviewPg = postgres(prepared.href, {
+  const current = holders.uxReviewPg
+  if (current && !current.dead) return current
+  const prepared = prepareDatabaseUrl(url)
+  const slot: Slot = {
+    db: postgres(prepared.href, {
       prepare: false,
       fetch_types: false,
       max: 1,
-      idle_timeout: 10,
-      max_lifetime: 60 * 2,
+      idle_timeout: 20,
+      max_lifetime: 60 * 5,
       connect_timeout: 4,
       ssl: prepared.ssl,
-    })
+    }),
+    inflight: 0,
+    dead: false,
   }
-  return holders.uxReviewPg
+  holders.uxReviewPg = slot
+  return slot
 }
 
 async function remote() {
@@ -155,16 +171,12 @@ function isTransient(error: unknown) {
   return /db_timeout|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED|ECONNABORTED|EAI_AGAIN|ENOTFOUND|EHOSTUNREACH|CONNECT_TIMEOUT|CONNECTION_CLOSED|CONNECTION_ENDED|CONNECTION_DESTROYED|Connection terminated|Connection closed|not queryable|admin_shutdown|timeout exceeded when trying to connect|57P01|57P02|57P03|08000|08001|08003|08004|08006|53300|40001|40P01/i.test(`${message} ${code}`)
 }
 
-function resetClient(db: Remote | null) {
-  if (db && holders.uxReviewPg === db) holders.uxReviewPg = undefined
-  if (db) void db.end({ timeout: 1 }).catch(() => undefined)
-}
-
 async function once<T>(text: string, params: unknown[]): Promise<T[]> {
-  const db = await remote()
-  if (!db) return localRows<T>(text, params)
+  const slot = await remote()
+  if (!slot) return localRows<T>(text, params)
+  slot.inflight += 1
   let timer: ReturnType<typeof setTimeout> | undefined
-  const query = db.unsafe(text, params as never[]) as unknown as Promise<T[]>
+  const query = slot.db.unsafe(text, params as never[]) as unknown as Promise<T[]>
   void query.catch(() => undefined)
   try {
     return await Promise.race([
@@ -174,10 +186,12 @@ async function once<T>(text: string, params: unknown[]): Promise<T[]> {
       }),
     ])
   } catch (error) {
-    if (isTransient(error)) resetClient(db)
+    if (isTransient(error)) retire(slot)
     throw error
   } finally {
     if (timer) clearTimeout(timer)
+    slot.inflight = Math.max(0, slot.inflight - 1)
+    if (slot.dead && slot.inflight === 0) void slot.db.end({ timeout: 1 }).catch(() => undefined)
   }
 }
 
@@ -190,6 +204,7 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
       } catch (error) {
         last = error
         if (!isTransient(error) || attempt === 2) throw error
+        await new Promise((resolve) => setTimeout(resolve, 50))
       }
     }
     throw last
