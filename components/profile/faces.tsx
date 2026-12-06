@@ -291,10 +291,12 @@ function pathBounds(d: string) {
 
 function fitMetrics(d: string) {
   const box = pathBounds(d)
-  const w = box.maxX - box.minX
-  const h = box.maxY - box.minY
-  const span = Math.max(w, h) || 1
-  const scale = 50 / span
+  const w = Math.max(box.maxX - box.minX, 0.001)
+  const h = Math.max(box.maxY - box.minY, 0.001)
+  const span = Math.max(w, h)
+  const fullness = Math.min(w, h) / span
+  const optical = 1 + (1 - fullness) * 0.5
+  const scale = Math.min(62 / span, (58 * optical) / span)
   const cx = (box.minX + box.maxX) / 2
   const cy = (box.minY + box.maxY) / 2
   return { scale, cx, cy, w, h }

@@ -85,7 +85,7 @@ export function AvatarStack({ users, size = 28, link = false }: { users: (Pick<U
       {extra > 0 && (
         <span
           className="ml-1.5 inline-flex items-center justify-center rounded-full bg-[#ECECEC] font-medium text-[#717171]"
-          style={{ width: size, height: size, fontSize: size < 28 ? 10 : 12 }}
+          style={{ width: Math.round(size * 0.9), height: Math.round(size * 0.9), fontSize: size < 28 ? 10 : 12 }}
         >
           +{extra}
         </span>
