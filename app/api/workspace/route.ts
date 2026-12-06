@@ -5,7 +5,7 @@ import { openWorkspace, peekRevision, sessionProfile } from "@/lib/server/worksp
 const headers = { "cache-control": "private, no-store" }
 
 export function GET(request: Request) {
-  return observeRoute("GET /api/workspace", () => readWorkspace(request))
+  return observeRoute("GET /api/workspace", () => readWorkspace(request), request)
 }
 
 async function readWorkspace(request: Request) {

@@ -48,7 +48,14 @@ function logRoute(route: string, status: number, started: number, current: Bucke
   else console.info(JSON.stringify(line))
 }
 
-export function observeRoute(route: string, run: () => Promise<Response>) {
+function clientWentAway(error: unknown, request?: Request) {
+  if (request?.signal.aborted) return true
+  const name = error && typeof error === "object" && "name" in error ? String(error.name) : ""
+  const message = error instanceof Error ? error.message : ""
+  return name === "AbortError" || /aborted|This operation was aborted/i.test(message)
+}
+
+export function observeRoute(route: string, run: () => Promise<Response>, request?: Request) {
   const current: Bucket = { queryMs: 0, queryCount: 0 }
   const started = performance.now()
   return bucket.run(current, async () => {
@@ -57,6 +64,9 @@ export function observeRoute(route: string, run: () => Promise<Response>) {
       logRoute(route, response.status, started, current)
       return response
     } catch (error) {
+      if (clientWentAway(error, request)) {
+        return new Response(null, { status: 204, headers: { "cache-control": "private, no-store" } })
+      }
       logRoute(route, 500, started, current)
       throw error
     }

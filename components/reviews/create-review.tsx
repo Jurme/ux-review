@@ -73,7 +73,10 @@ function SendDialog({ formKey, requestedDate, onClose }: { formKey: string; requ
     <div className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-8">
       <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={onClose} />
       <div className="relative mx-auto flex min-h-full w-full max-w-[880px] items-center" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
-        <div role="dialog" aria-modal="true" aria-labelledby="send-design-title" className="max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8 md:p-10">
+        <div role="dialog" aria-modal="true" aria-labelledby="send-design-title" className="relative max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8 md:p-10">
+          <button type="button" className={cn("absolute top-4 right-4 grid size-9 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Close" onClick={onClose}>
+            <X className="size-5" />
+          </button>
           <SendForm key={formKey} requestedDate={requestedDate} onClose={onClose} />
         </div>
       </div>
@@ -181,7 +184,7 @@ function SendForm({ requestedDate, onClose }: { requestedDate: string; onClose: 
 
   return (
     <div>
-      <h1 id="send-design-title" className="text-[28px] font-semibold tracking-tight text-[#222]">Send a design for review</h1>
+      <h1 id="send-design-title" className="pr-10 text-[28px] font-semibold tracking-tight text-[#222]">Send a design for review</h1>
       <p className="mt-1 text-[14px] text-[#717171]">
         {due === today
           ? "The review is due today, stamped with the time you send it."

@@ -152,7 +152,7 @@ const QUERY_MS = 4000
 function isTransient(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
   const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : ""
-  return /db_timeout|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED|CONNECT_TIMEOUT|Connection terminated|not queryable|admin_shutdown|57P01|08006|08003|53300/i.test(`${message} ${code}`)
+  return /db_timeout|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED|ECONNABORTED|EAI_AGAIN|ENOTFOUND|EHOSTUNREACH|CONNECT_TIMEOUT|CONNECTION_CLOSED|CONNECTION_ENDED|CONNECTION_DESTROYED|Connection terminated|Connection closed|not queryable|admin_shutdown|timeout exceeded when trying to connect|57P01|57P02|57P03|08000|08001|08003|08004|08006|53300|40001|40P01/i.test(`${message} ${code}`)
 }
 
 function resetClient(db: Remote | null) {
@@ -183,12 +183,16 @@ async function once<T>(text: string, params: unknown[]): Promise<T[]> {
 
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   return timedRows(text, async () => {
-    try {
-      return await once<T>(text, params)
-    } catch (error) {
-      if (!isTransient(error)) throw error
-      return once<T>(text, params)
+    let last: unknown
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await once<T>(text, params)
+      } catch (error) {
+        last = error
+        if (!isTransient(error) || attempt === 2) throw error
+      }
     }
+    throw last
   })
 }
 

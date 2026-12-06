@@ -1,20 +1,11 @@
 "use client"
 
-import { useState } from "react"
-import { Plus } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Plus, X } from "lucide-react"
 import { toast } from "sonner"
-import { ConfirmDialog, EmptyState, Field, NativeSelect, RowMenu } from "@/components/common"
+import { ConfirmDialog, EmptyState, NativeSelect, RowMenu } from "@/components/common"
 import { SettingsSection } from "@/components/settings/section"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
 import { PRIORITIES } from "@/lib/constants"
 import { tap } from "@/lib/presentation"
 import {
@@ -39,6 +30,7 @@ const blank = (): CriterionDraft => ({
 export function CriteriaManager() {
   const { criteria, reviews, user } = useWorkspace()
   const [draft, setDraft] = useState<CriterionDraft | null>(null)
+  const [saving, setSaving] = useState(false)
   const [removeId, setRemoveId] = useState<string | null>(null)
   if (!user) return null
 
@@ -105,43 +97,26 @@ export function CriteriaManager() {
       )}
       </SettingsSection>
 
-      <Sheet open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null) }}>
-        <SheetContent>
-          {draft ? (
-            <div className="flex flex-col gap-5 px-6 py-6">
-              <SheetHeader className="gap-2 p-0 pr-10">
-                <SheetTitle className="text-[22px]">{draft.id ? "Edit criterion" : "New criterion"}</SheetTitle>
-                <SheetDescription className="text-[14px] leading-6">Say what to evaluate, then give reviewers the questions to ask.</SheetDescription>
-              </SheetHeader>
-              <Field label="Name">
-                <Input value={draft.name} maxLength={80} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-              </Field>
-              <Field label="Description">
-                <Textarea value={draft.description} maxLength={400} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
-              </Field>
-              <Field label="Review guidance">
-                <Textarea value={draft.guidance} maxLength={1000} onChange={(event) => setDraft({ ...draft, guidance: event.target.value })} />
-              </Field>
-              <Field label="Default priority">
-                <NativeSelect value={draft.priority ?? ""} onChange={(event) => setDraft({ ...draft, priority: (event.target.value || null) as Priority | null })}>
-                  <option value="">None</option>
-                  {PRIORITIES.map((item) => <option key={item} value={item}>{item}</option>)}
-                </NativeSelect>
-              </Field>
-              <label className="flex items-center justify-between gap-4 py-1 text-[14px]">
-                Active
-                <button type="button" role="switch" aria-checked={draft.active} onClick={() => setDraft({ ...draft, active: !draft.active })} className={cn("relative h-6 w-11 shrink-0 rounded-full", tap, draft.active ? "bg-[#222]" : "bg-[#D6D6D6]")}>
-                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white", draft.active ? "left-5" : "left-0.5")} />
-                </button>
-              </label>
-              <div className="flex flex-wrap gap-2 pt-1 pb-4">
-                <Button onClick={() => { void (async () => { const result = await act(saveCriterion(draft)); if (result?.ok) setDraft(null) })() }}>Save</Button>
-                <Button variant="ghost" type="button" onClick={() => setDraft(null)}>Cancel</Button>
-              </div>
-            </div>
-          ) : null}
-        </SheetContent>
-      </Sheet>
+      {draft ? (
+        <CriterionDialog
+          draft={draft}
+          saving={saving}
+          onChange={setDraft}
+          onClose={() => { if (!saving) setDraft(null) }}
+          onSave={() => {
+            if (saving) return
+            setSaving(true)
+            void (async () => {
+              try {
+                const result = await act(saveCriterion(draft))
+                if (result?.ok) setDraft(null)
+              } finally {
+                setSaving(false)
+              }
+            })()
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         open={removeId !== null}
         title="Remove this criterion?"
@@ -161,5 +136,65 @@ export function CriteriaManager() {
         }}
       />
     </>
+  )
+}
+
+function CriterionDialog({
+  draft,
+  saving,
+  onChange,
+  onClose,
+  onSave,
+}: {
+  draft: CriterionDraft
+  saving: boolean
+  onChange: (draft: CriterionDraft) => void
+  onClose: () => void
+  onSave: () => void
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !saving) onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose, saving])
+
+  return (
+    <div className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-8">
+      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={onClose} />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[640px] items-center" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="criterion-title" className="relative max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8">
+          <button type="button" className={cn("absolute top-4 right-4 grid size-9 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Close" onClick={onClose}>
+            <X className="size-5" />
+          </button>
+          <h2 id="criterion-title" className="pr-10 text-[28px] font-semibold tracking-tight text-[#222]">{draft.id ? "Edit criterion" : "New criterion"}</h2>
+          <p className="mt-1 text-[14px] text-[#717171]">Say what to evaluate, then give reviewers the questions to ask.</p>
+          <form className="mt-6" autoComplete="off" onSubmit={(event) => { event.preventDefault(); onSave() }}>
+            <label className="field-label mt-1" htmlFor="criterion-name">Name</label>
+            <input id="criterion-name" className="field" maxLength={80} value={draft.name} onChange={(event) => onChange({ ...draft, name: event.target.value })} />
+            <label className="field-label" htmlFor="criterion-description">Description</label>
+            <textarea id="criterion-description" className="field min-h-[96px]" maxLength={400} value={draft.description} onChange={(event) => onChange({ ...draft, description: event.target.value })} />
+            <label className="field-label" htmlFor="criterion-guidance">Review guidance</label>
+            <textarea id="criterion-guidance" className="field min-h-[96px]" maxLength={1000} value={draft.guidance} onChange={(event) => onChange({ ...draft, guidance: event.target.value })} />
+            <label className="field-label" htmlFor="criterion-priority">Default priority</label>
+            <NativeSelect id="criterion-priority" className="mt-1" value={draft.priority ?? ""} onChange={(event) => onChange({ ...draft, priority: (event.target.value || null) as Priority | null })}>
+              <option value="">None</option>
+              {PRIORITIES.map((item) => <option key={item} value={item}>{item}</option>)}
+            </NativeSelect>
+            <label className="mt-4 flex items-center justify-between gap-4 text-[14px] font-semibold">
+              Active
+              <button type="button" role="switch" aria-checked={draft.active} onClick={() => onChange({ ...draft, active: !draft.active })} className={cn("relative h-6 w-11 shrink-0 rounded-full", tap, draft.active ? "bg-[#222]" : "bg-[#D6D6D6]")}>
+                <span className={cn("absolute top-0.5 size-5 rounded-full bg-white", draft.active ? "left-5" : "left-0.5")} />
+              </button>
+            </label>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" className={cn("btn", tap)} disabled={saving} onClick={onClose}>Cancel</button>
+              <button type="submit" className={cn("btn btn-primary", tap)} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   )
 }
