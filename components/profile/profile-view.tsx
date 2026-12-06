@@ -60,7 +60,7 @@ export function ProfileView({ personId }: { personId: string }) {
     <div className={pageWrap()}>
       <div className="flex flex-wrap items-center gap-4">
         <div className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
-          <Face id={face} color={tone} size={128} float={false} />
+          <Face id={face} color={tone} size={112} float={false} />
           {mine ? (
             <button
               type="button"
