@@ -92,7 +92,7 @@ export function ReviewBoard({
             </div>
             <p className="mt-0.5 text-[12px] text-[#717171]">{column.hint}</p>
           </header>
-          <ul className="mt-3 space-y-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+          <ul className="board-scroll mt-3 space-y-2 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
             {grouped[column.id].map((review) => {
               const reviewers = review.reviewers
                 .map((item) => people.get(item.userId))
