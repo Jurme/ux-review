@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { AvatarStack } from "@/components/common"
 import { archiveWarning, boardColumn, peerCount, reviewAge, type BoardColumn } from "@/lib/progress"
@@ -31,6 +31,12 @@ export function ReviewBoard({
 }) {
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<BoardColumn | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   const grouped = Object.fromEntries(COLUMNS.map((column) => [column.id, [] as Review[]])) as Record<BoardColumn, Review[]>
   for (const review of reviews) {
@@ -126,7 +132,7 @@ export function ReviewBoard({
                       <span className="pointer-events-none text-[12px] font-medium text-[#222] tabular-nums">{Math.min(count, 3)}/3</span>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[#717171]">
-                      <span>{reviewAge(review.createdAt)}</span>
+                      <span>{reviewAge(review.createdAt, now)}</span>
                       {warning ? <span className="font-medium text-[#C2410C]">{warning}</span> : null}
                     </div>
                     {author && column.id === "reviewed" ? (

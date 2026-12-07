@@ -60,8 +60,10 @@ export function boardColumn(review: Review, feedback: Feedback[]): BoardColumn |
 }
 
 export function reviewAge(iso: string, now = Date.now()) {
-  const hours = Math.floor(Math.max(0, now - Date.parse(iso)) / (60 * 60 * 1000))
-  if (hours < 1) return "Just now"
+  const minutes = Math.floor(Math.max(0, now - Date.parse(iso)) / 60_000)
+  if (minutes < 1) return "Just now"
+  if (minutes < 60) return minutes === 1 ? "1 min ago" : `${minutes} min ago`
+  const hours = Math.floor(minutes / 60)
   if (hours < 24) return `${hours}h`
   const days = Math.floor(hours / 24)
   return days === 1 ? "1 day" : `${days} days`
