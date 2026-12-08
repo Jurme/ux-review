@@ -6,9 +6,10 @@ import { ChevronRight, Pencil, X } from "lucide-react"
 import { toast } from "sonner"
 import { pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
 import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
 import { LevelPath } from "@/components/profile/level-path"
-import { dateInTimeZone, formatDay } from "@/lib/format"
+import { dateInTimeZone, formatDay, parseISODate, toISODate } from "@/lib/format"
 import { levelFor, peerReviewIds } from "@/lib/progress"
 import { setAvailability, updateProfile, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -193,7 +194,7 @@ export function ProfileView({ personId }: { personId: string }) {
       {availabilityOpen ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => setAvailabilityOpen(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="availability-title" className="relative w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
+          <div role="dialog" aria-modal="true" aria-labelledby="availability-title" className="relative max-h-[calc(100dvh-3rem)] w-full max-w-[440px] overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
             <button type="button" className={cn("absolute top-4 right-4 grid size-8 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Close" onClick={() => setAvailabilityOpen(false)}>
               <X className="size-4" />
             </button>
@@ -207,19 +208,62 @@ export function ProfileView({ personId }: { personId: string }) {
               <div className="mt-4">
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" aria-pressed={span === "day"} className={cn("h-10 rounded-xl border text-[13px] font-medium", span === "day" ? "border-[#222] text-[#222]" : "border-[#EBEBEB] text-[#717171]", tap)} onClick={() => setSpan("day")}>One day</button>
-                  <button type="button" aria-pressed={span === "range"} className={cn("h-10 rounded-xl border text-[13px] font-medium", span === "range" ? "border-[#222] text-[#222]" : "border-[#EBEBEB] text-[#717171]", tap)} onClick={() => setSpan("range")}>Date range</button>
+                  <button type="button" aria-pressed={span === "range"} className={cn("h-10 rounded-xl border text-[13px] font-medium", span === "range" ? "border-[#222] text-[#222]" : "border-[#EBEBEB] text-[#717171]", tap)} onClick={() => { setSpan("range"); if (from && until === from) setUntil("") }}>Date range</button>
                 </div>
-                <label className="mt-4 block text-[13px] font-medium text-[#222]">
-                  {span === "day" ? "Date" : "From"}
-                  <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#EBEBEB] px-3 text-[14px] text-[#222]" />
-                </label>
-                {span === "range" ? (
-                  <label className="mt-3 block text-[13px] font-medium text-[#222]">
-                    Until
-                    <input type="date" value={until} min={from || undefined} onChange={(event) => setUntil(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#EBEBEB] px-3 text-[14px] text-[#222]" />
-                  </label>
-                ) : null}
-                <p className="mt-3 text-[13px] leading-5 text-[#717171]">You show as available again the day after this ends.</p>
+                <div className="mt-4 flex justify-center rounded-2xl border border-[#EBEBEB]">
+                  {span === "day" ? (
+                    <Calendar
+                      mode="single"
+                      className="[--cell-size:2.25rem]"
+                      selected={from ? parseISODate(from) : undefined}
+                      defaultMonth={from ? parseISODate(from) : undefined}
+                      onSelect={(day) => {
+                        if (!day) return
+                        const iso = toISODate(day)
+                        setFrom(iso)
+                        setUntil(iso)
+                      }}
+                    />
+                  ) : (
+                    <Calendar
+                      mode="range"
+                      className="[--cell-size:2.25rem]"
+                      selected={{ from: from ? parseISODate(from) : undefined, to: until ? parseISODate(until) : undefined }}
+                      defaultMonth={from ? parseISODate(from) : undefined}
+                      onSelect={(range, trigger) => {
+                        const start = range?.from ? toISODate(range.from) : ""
+                        const end = range?.to ? toISODate(range.to) : ""
+                        const clicked = toISODate(trigger)
+                        if (from && until && until !== from) {
+                          setFrom(clicked)
+                          setUntil("")
+                          return
+                        }
+                        if (from && !until && clicked === from) {
+                          setUntil(from)
+                          return
+                        }
+                        if (start && (!end || start === end)) {
+                          setFrom(start)
+                          setUntil("")
+                          return
+                        }
+                        setFrom(start)
+                        setUntil(end)
+                      }}
+                    />
+                  )}
+                </div>
+                <p className="mt-3 text-center text-[14px] font-medium text-[#222]">
+                  {span === "day"
+                    ? (from ? formatDay(from) : "Pick a date")
+                    : from && until
+                      ? spanLabel(from, until)
+                      : from
+                        ? `${formatDay(from)} – pick an end date`
+                        : "Pick a start and end date"}
+                </p>
+                <p className="mt-1 text-center text-[13px] leading-5 text-[#717171]">You show as available again the day after this ends.</p>
               </div>
             ) : null}
             <div className="mt-6 flex flex-wrap justify-end gap-2">
