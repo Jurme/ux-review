@@ -3,7 +3,11 @@ import { Face } from "@/components/profile/faces"
 import { LEVELS } from "@/lib/progress"
 import { cn } from "@/lib/utils"
 
-const ICONS = [Star, Sparkles, Award, Trophy, Gem, Flag, Medal, Crown, Zap, Star]
+export const LEVEL_ICONS = [Star, Sparkles, Award, Trophy, Gem, Flag, Medal, Crown, Zap, Star]
+
+export function iconForLevel(level: number) {
+  return LEVEL_ICONS[level - 1] ?? Star
+}
 const WAVE = [68, 78, 62, 46, 30, 20, 34, 48, 64, 76]
 
 const UNITS = [
@@ -42,7 +46,7 @@ export function LevelPath({
         {LEVELS.map((step, index) => {
           const reached = total >= step.need
           const current = step.level === level
-          const Icon = ICONS[index] ?? Star
+          const Icon = iconForLevel(step.level)
           const showBridge = index > 0 && index % 3 === 0
           const bridge = UNITS[unitIndex(step.level)]
           return (

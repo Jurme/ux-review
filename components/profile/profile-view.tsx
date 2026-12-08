@@ -1,14 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { createElement, useEffect, useState } from "react"
 import { ChevronRight, Pencil, X } from "lucide-react"
 import { toast } from "sonner"
 import { pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
-import { LevelPath } from "@/components/profile/level-path"
+import { LevelPath, iconForLevel } from "@/components/profile/level-path"
 import { dateInTimeZone, formatDay, parseISODate, toISODate } from "@/lib/format"
 import { levelFor, peerReviewIds } from "@/lib/progress"
 import { setAvailability, updateProfile, useWorkspace } from "@/lib/store"
@@ -176,7 +176,12 @@ export function ProfileView({ personId }: { personId: string }) {
         </div>
         <h1 className="mt-4 text-[32px] font-bold tracking-tight text-[#222]">{profile.name}</h1>
         <p className="mt-1 text-[16px] font-medium text-[#6B6B6B]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
-        <p className="mt-2 text-[16px] font-semibold text-[#1F7A4A]">Level {progress.level} · {progress.title}</p>
+        <p className="mt-3 inline-flex items-center gap-2 text-[16px] font-semibold text-[#222]">
+          <span className="grid size-7 shrink-0 place-items-center bg-[#FF4B9A] text-white [clip-path:polygon(50%_0%,93%_25%,93%_75%,50%_100%,7%_75%,7%_25%)]">
+            {createElement(iconForLevel(progress.level), { className: "size-3.5", strokeWidth: 2.25 })}
+          </span>
+          Level {progress.level} · {progress.title}
+        </p>
         {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
       </div>
     </div>
