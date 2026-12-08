@@ -137,7 +137,7 @@ export function ProfileView({ personId }: { personId: string }) {
   return (
     <>
     <div
-      className="relative h-[148px] w-full md:h-[168px]"
+      className="relative h-[148px] w-full shrink-0 md:h-[168px]"
       style={{
         backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
         backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
@@ -158,7 +158,7 @@ export function ProfileView({ personId }: { personId: string }) {
           </span>
         )}
     </div>
-    <div className={pageWrap("!pt-0")}>
+    <div className={pageWrap("!pt-0 shrink-0")}>
       <div className="relative -mt-14">
         <div className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
           <Face id={face} color={tone} size={112} float={false} />
