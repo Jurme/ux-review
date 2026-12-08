@@ -83,7 +83,7 @@ export function WorkspaceFrame({ children }: { children: React.ReactNode }) {
           </Link>
           <span className="size-5" />
         </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+        <div className="@container flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-auto">{children}</div>
         <LevelUp />
         <SendDesignHost />
       </div>
