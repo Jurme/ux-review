@@ -141,7 +141,7 @@ export function ProfileView({ personId }: { personId: string }) {
 
   return (
     <>
-    <div className="shrink-0 px-5 pt-5 md:px-10 md:pt-8">
+    <div className={pageWrap("!pb-0 shrink-0")}>
       <div
         className="h-[148px] w-full rounded-[20px] md:h-[188px]"
         style={{
@@ -150,37 +150,44 @@ export function ProfileView({ personId }: { personId: string }) {
           backgroundSize: "18px 18px",
         }}
       />
-      <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-5 md:gap-6">
-          <div className="avatar-float relative z-10 -mt-16 inline-flex shrink-0 md:-mt-[4.75rem]" style={{ animationDelay: anchor.delay }}>
-            <Face id={face} color={tone} size={112} float={false} />
-            {mine ? (
-              <button
-                type="button"
-                aria-label="Edit avatar"
-                className={cn("absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#EBEBEB] bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]", tap)}
-                style={{ left: `${anchor.x}%`, top: `${anchor.y}%` }}
-                onClick={() => setLookOpen(true)}
-              >
-                <Pencil className="size-3.5" />
-              </button>
-            ) : null}
-          </div>
-          <div className="min-w-0 pt-3">
-            <p className="inline-flex rounded-full border border-[#E4E4E4] bg-white px-3 py-1 text-[13px] font-medium text-[#3F3F3F]">Level {progress.level} · {progress.title}</p>
+      <div className="flex items-end gap-4 sm:gap-6">
+        <div className="avatar-float relative z-10 -mt-16 inline-flex shrink-0 md:-mt-20" style={{ animationDelay: anchor.delay }}>
+          <Face id={face} color={tone} size={120} float={false} />
+          {mine ? (
+            <button
+              type="button"
+              aria-label="Edit avatar"
+              className={cn("absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#EBEBEB] bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]", tap)}
+              style={{ left: `${anchor.x}%`, top: `${anchor.y}%` }}
+              onClick={() => setLookOpen(true)}
+            >
+              <Pencil className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-4 pb-1">
+          <div className="min-w-0">
+            <p className="inline-flex whitespace-nowrap rounded-full border border-[#E4E4E4] bg-white px-3 py-1 text-[13px] font-medium text-[#3F3F3F]">Level {progress.level} · {progress.title}</p>
             <h1 className="mt-2 text-[28px] font-semibold tracking-tight text-[#222] sm:text-[32px]">{profile.name}</h1>
             <p className="mt-1 text-[16px] font-medium text-[#222]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
             {upcoming ? <p className="mt-1 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
           </div>
+          {mine ? (
+            <button type="button" className={cn(statusButton, "hidden shrink-0 sm:inline-flex")} onClick={openAvailability}>
+              {availability}
+            </button>
+          ) : (
+            <span className={cn(statusButton, "hidden shrink-0 sm:inline-flex")}>{availability}</span>
+          )}
         </div>
-        {mine ? (
-          <button type="button" className={cn(statusButton, "shrink-0 self-start sm:mt-8")} onClick={openAvailability}>
-            {availability}
-          </button>
-        ) : (
-          <span className={cn(statusButton, "shrink-0 self-start sm:mt-8")}>{availability}</span>
-        )}
       </div>
+      {mine ? (
+        <button type="button" className={cn(statusButton, "mt-4 sm:hidden")} onClick={openAvailability}>
+          {availability}
+        </button>
+      ) : (
+        <span className={cn(statusButton, "mt-4 sm:hidden")}>{availability}</span>
+      )}
     </div>
     <div className={pageWrap("!pt-2 shrink-0")}>
       <section className="mt-6">
