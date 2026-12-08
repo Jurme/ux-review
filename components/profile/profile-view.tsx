@@ -142,16 +142,25 @@ export function ProfileView({ personId }: { personId: string }) {
   return (
     <>
     <div className={pageWrap("!pb-0 shrink-0")}>
-      <div
-        className="h-[148px] w-full rounded-[20px] md:h-[188px]"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
-          backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
-          backgroundSize: "18px 18px",
-        }}
-      />
-      <div className="relative z-10 -mt-8 flex items-end gap-4 sm:gap-6 md:-mt-14">
-        <div className="avatar-float relative inline-flex shrink-0" style={{ animationDelay: anchor.delay }}>
+      <div className="relative">
+        <div
+          className="h-[148px] w-full rounded-[20px] md:h-[188px]"
+          style={{
+            backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
+            backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
+            backgroundSize: "18px 18px",
+          }}
+        />
+        {mine ? (
+          <button type="button" className={cn(statusButton, "absolute top-4 right-4 max-w-[calc(100%-2rem)] md:top-5 md:right-5")} onClick={openAvailability}>
+            {availability}
+          </button>
+        ) : (
+          <span className={cn(statusButton, "absolute top-4 right-4 max-w-[calc(100%-2rem)] md:top-5 md:right-5")}>{availability}</span>
+        )}
+      </div>
+      <div className="relative z-10 -mt-10 flex flex-col items-center text-center md:-mt-14">
+        <div className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
           <Face id={face} color={tone} size={120} float={false} />
           {mine ? (
             <button
@@ -165,29 +174,11 @@ export function ProfileView({ personId }: { personId: string }) {
             </button>
           ) : null}
         </div>
-        <div className="flex min-w-0 flex-1 items-center justify-between gap-4 pb-1">
-          <div className="min-w-0">
-            <p className="inline-flex whitespace-nowrap rounded-full border border-[#E4E4E4] bg-white px-3 py-1 text-[13px] font-medium text-[#3F3F3F]">Level {progress.level} · {progress.title}</p>
-            <h1 className="mt-2 text-[28px] font-semibold tracking-tight text-[#222] sm:text-[32px]">{profile.name}</h1>
-            <p className="mt-1 text-[16px] font-medium text-[#222]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
-            {upcoming ? <p className="mt-1 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
-          </div>
-          {mine ? (
-            <button type="button" className={cn(statusButton, "hidden shrink-0 sm:inline-flex")} onClick={openAvailability}>
-              {availability}
-            </button>
-          ) : (
-            <span className={cn(statusButton, "hidden shrink-0 sm:inline-flex")}>{availability}</span>
-          )}
-        </div>
+        <h1 className="mt-4 text-[32px] font-bold tracking-tight text-[#222]">{profile.name}</h1>
+        <p className="mt-1 text-[16px] font-medium text-[#6B6B6B]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
+        <p className="mt-2 text-[16px] font-semibold text-[#1F7A4A]">Level {progress.level} · {progress.title}</p>
+        {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
       </div>
-      {mine ? (
-        <button type="button" className={cn(statusButton, "mt-4 sm:hidden")} onClick={openAvailability}>
-          {availability}
-        </button>
-      ) : (
-        <span className={cn(statusButton, "mt-4 sm:hidden")}>{availability}</span>
-      )}
     </div>
     <div className={pageWrap("!pt-2 shrink-0")}>
       <section className="mt-6">
