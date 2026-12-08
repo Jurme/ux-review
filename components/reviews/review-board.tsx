@@ -7,7 +7,6 @@ import { AvatarStack } from "@/components/common"
 import { archiveWarning, boardColumn, peerCount, reviewAge, type BoardColumn } from "@/lib/progress"
 import { setResolved } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { tap } from "@/lib/presentation"
 import type { Feedback, Review, User } from "@/lib/types"
 
 
@@ -136,9 +135,6 @@ export function ReviewBoard({
                       <span>{reviewAge(column.id === "resolved" && settledAt ? settledAt : review.createdAt, now)}</span>
                       {warning ? <span className="font-medium text-[#C2410C]">{warning}</span> : null}
                     </div>
-                    {author && column.id === "reviewed" ? (
-                      <button type="button" className={cn("pointer-events-auto mt-2 text-[12px] font-medium text-[#222]", tap)} onClick={() => void dropDirect(review.id, true)}>Resolve</button>
-                    ) : null}
                   </div>
                 </li>
               )
@@ -148,12 +144,4 @@ export function ReviewBoard({
       ))}
     </div>
   )
-}
-
-async function dropDirect(id: string, resolved: boolean) {
-  const result = await setResolved(id, resolved)
-  if (result.message) {
-    if (result.ok) toast.success(result.message)
-    else toast.error(result.message)
-  }
 }
