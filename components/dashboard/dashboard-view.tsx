@@ -235,7 +235,7 @@ function WeekMarks({ week, today }: { week: { day: string; count: number }[]; to
                 !hit && !isToday && ahead && "border border-[#E5E5E5] bg-white",
                 !hit && !isToday && !ahead && "bg-[#F3F3F3]",
               )}
-              aria-label={`${WEEKDAY[index]}${hit ? ", reviewed" : isToday ? ", today" : ""}`}
+              aria-label={`${WEEKDAY[index]}${hit ? ", counted for the streak" : isToday ? ", today" : ""}`}
             >
               {hit ? <Flame className="size-5 fill-white" /> : null}
             </span>
@@ -248,8 +248,8 @@ function WeekMarks({ week, today }: { week: { day: string; count: number }[]; to
 }
 
 function streakLine(streak: number, daysHit: number, weekWon: boolean, ready: boolean) {
-  if (!ready) return "A week counts after peer reviews on 4 different days."
-  if (weekWon && streak === 1) return "This week is in. Review on 4 days next week to keep it."
+  if (!ready) return "A week counts after you send a design or give feedback on 4 different days."
+  if (weekWon && streak === 1) return "This week is in. Send or review on 4 days next week to keep it."
   if (weekWon) return `${streak} weeks in a row. This week is already in.`
   const left = WEEK_GOAL - daysHit
   if (streak === 0) return `${daysHit} of ${WEEK_GOAL} days so far. ${left} more ${left === 1 ? "day" : "days"} starts the streak.`
@@ -259,14 +259,20 @@ function streakLine(streak: number, daysHit: number, weekWon: boolean, ready: bo
 function reviewDays(userId: string, reviews: Review[], feedback: Feedback[], zone: string) {
   const byId = new Map(reviews.map((review) => [review.id, review]))
   const days = new Map<string, Set<string>>()
+  function mark(day: string, reviewId: string) {
+    const set = days.get(day) ?? new Set<string>()
+    set.add(reviewId)
+    days.set(day, set)
+  }
+  for (const review of reviews) {
+    if (review.ownerId !== userId || review.lifecycle === "draft" || !review.startDate) continue
+    mark(review.startDate, review.id)
+  }
   for (const item of feedback) {
     if (item.authorId !== userId || item.status === "draft") continue
     const review = byId.get(item.reviewId)
     if (!review || review.ownerId === userId) continue
-    const day = dateInTimeZone(zone, new Date(item.createdAt))
-    const set = days.get(day) ?? new Set<string>()
-    set.add(review.id)
-    days.set(day, set)
+    mark(dateInTimeZone(zone, new Date(item.createdAt)), review.id)
   }
   return days
 }
