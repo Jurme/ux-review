@@ -115,9 +115,42 @@ export function ProfileView({ personId }: { personId: string }) {
     } else toast.error(result.message || "Could not save that look.")
   }
 
+  const statusLabel = awayNow ? "Unavailable" : "Available"
+  const statusTone = awayNow ? "text-[#C2410C]" : "text-[#008A5B]"
+  const statusDot = awayNow ? "bg-[#C2410C]" : "bg-[#008A5B]"
+  const availability = (
+    <>
+      <span className={cn("size-2.5 rounded-full", statusDot)} />
+      {statusLabel}
+      {mine ? <ChevronRight className="size-4" /> : null}
+    </>
+  )
+
   return (
     <div className={pageWrap()}>
-      <div className="flex flex-wrap items-center gap-4">
+      <div
+        className="relative -mx-5 -mt-8 h-[148px] md:-mx-10 md:-mt-10 md:h-[168px]"
+        style={{
+          backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
+          backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
+          backgroundSize: "18px 18px",
+        }}
+      >
+        {mine ? (
+          <button
+            type="button"
+            className={cn("absolute top-5 right-4 inline-flex h-11 items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[15px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:right-8", statusTone, tap)}
+            onClick={openAvailability}
+          >
+            {availability}
+          </button>
+        ) : (
+          <span className={cn("absolute top-5 right-4 inline-flex h-11 items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[15px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:right-8", statusTone)}>
+            {availability}
+          </span>
+        )}
+      </div>
+      <div className="relative -mt-14">
         <div className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
           <Face id={face} color={tone} size={112} float={false} />
           {mine ? (
@@ -132,27 +165,11 @@ export function ProfileView({ personId }: { personId: string }) {
             </button>
           ) : null}
         </div>
-        <div>
-          <p className="text-[13px] text-[#717171]">Level {progress.level} · {progress.title}</p>
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#222]">{profile.name}</h1>
-          <p className="mt-1 text-[14px] text-[#717171]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
-          {mine ? (
-            <button
-              type="button"
-              className={cn("mt-3 inline-flex items-center gap-1 rounded-lg bg-[#F7F7F7] px-3 py-1.5 text-[14px] font-semibold", awayNow ? "text-[#C2410C]" : "text-[#008A5B]", tap)}
-              onClick={openAvailability}
-            >
-              {awayNow ? "Unavailable" : "Available"}
-              <ChevronRight className="size-4" />
-            </button>
-          ) : (
-            <span className={cn("mt-3 inline-flex items-center rounded-lg bg-[#F7F7F7] px-3 py-1.5 text-[14px] font-semibold", awayNow ? "text-[#C2410C]" : "text-[#008A5B]")}>
-              {awayNow ? "Unavailable" : "Available"}
-            </span>
-          )}
-          {awayNow ? <p className="mt-2 text-[13px] text-[#717171]">Away {spanLabel(awayNow.from, awayNow.until)}</p> : null}
-          {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
-        </div>
+        <h1 className="mt-4 text-[32px] font-semibold tracking-tight text-[#222]">{profile.name}</h1>
+        <p className="mt-1 text-[16px] text-[#717171]">{profile.title || "Reviewer"}</p>
+        <p className="mt-0.5 text-[15px] text-[#717171]">Level {progress.level} · {progress.title} · {total} peer review{total === 1 ? "" : "s"}</p>
+        {awayNow ? <p className="mt-2 text-[13px] text-[#717171]">Away {spanLabel(awayNow.from, awayNow.until)}</p> : null}
+        {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
       </div>
 
       <section className="mt-8">

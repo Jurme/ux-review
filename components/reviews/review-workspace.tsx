@@ -172,8 +172,10 @@ export function ReviewWorkspace({ id }: { id: string }) {
                     {person ? <Avatar user={person} size={44} link /> : null}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-medium">{person?.name ?? "Reviewer"}</p>
-                      {count > 0 ? <p className="text-[12px] leading-4 text-[#717171]">Feedback({count})</p> : null}
-                      <p className={cn("text-[12px] leading-4", reviewed ? "text-[#1F9D55]" : "text-[#8A8A8A]")}>{reviewed ? "Reviewed" : "Pending review"}</p>
+                      <p className="text-[12px] leading-4">
+                        <span className={reviewed ? "text-[#1F9D55]" : "text-[#8A8A8A]"}>{reviewed ? "Reviewed" : "Pending review"}</span>
+                        {count > 0 ? <span className="text-[#717171]">{` - ${count} feedback`}</span> : null}
+                      </p>
                     </div>
                   </li>
                 )
