@@ -387,9 +387,10 @@ export function sweepBoard(state: AppState): Mutation {
   let changed = false
   for (const review of state.reviews) {
     if (review.lifecycle === "draft") continue
-    if (review.resolvedAt && review.lifecycle !== "archived") {
-      const age = nowMs - Date.parse(review.resolvedAt)
-      if (age >= RESOLVE_ARCHIVE_DAYS * 24 * 60 * 60 * 1000) {
+    if (review.lifecycle !== "archived" && (review.resolvedAt || (review.lifecycle === "completed" && review.completedAt))) {
+      const settledAt = review.resolvedAt || review.completedAt
+      const age = settledAt ? nowMs - Date.parse(settledAt) : 0
+      if (settledAt && age >= RESOLVE_ARCHIVE_DAYS * 24 * 60 * 60 * 1000) {
         next = replaceReview(next, { ...review, lifecycle: "archived", updatedAt: now })
         next = withActivity(next, { type: "archived", message: `${review.title} was archived 5 days after it was resolved.`, reviewId: review.id })
         changed = true

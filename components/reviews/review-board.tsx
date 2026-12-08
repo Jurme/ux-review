@@ -104,7 +104,8 @@ export function ReviewBoard({
                 .map((item) => people.get(item.userId))
                 .filter((item): item is User => item !== undefined && item.id !== review.ownerId)
               const count = peerCount(review, feedback)
-              const warning = column.id === "resolved" ? archiveWarning(review.resolvedAt || review.completedAt) : null
+              const settledAt = review.resolvedAt || review.completedAt
+              const warning = column.id === "resolved" ? archiveWarning(settledAt, now) : null
               const author = review.ownerId === userId
               const movable = author && (column.id === "reviewed" || column.id === "resolved")
               return (
@@ -132,7 +133,7 @@ export function ReviewBoard({
                       <span className="pointer-events-none text-[12px] font-medium text-[#222] tabular-nums">{Math.min(count, 3)}/3</span>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[#717171]">
-                      <span>{reviewAge(review.createdAt, now)}</span>
+                      <span>{reviewAge(column.id === "resolved" && settledAt ? settledAt : review.createdAt, now)}</span>
                       {warning ? <span className="font-medium text-[#C2410C]">{warning}</span> : null}
                     </div>
                     {author && column.id === "reviewed" ? (
