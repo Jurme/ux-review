@@ -89,9 +89,9 @@ export function ReviewWorkspace({ id }: { id: string }) {
             label="Review actions"
             items={[
               ...(ownsDesign && review.lifecycle === "open"
-                ? [{ label: "Edit title and links", onClick: () => setEditingDetails(true) }]
+                ? [{ label: "Edit Details", onClick: () => setEditingDetails(true) }]
                 : []),
-              { label: "Copy review link", onClick: () => { void copyLink() } },
+              { label: "Copy Link", onClick: () => { void copyLink() } },
               ...(manager && review.lifecycle !== "draft" && review.lifecycle !== "archived"
                 ? [{ label: "Archive", onClick: () => { void act(setLifecycle(review.id, "archived")) } }]
                 : []),
