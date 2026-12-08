@@ -139,9 +139,6 @@ export function ReviewBoard({
                     {author && column.id === "reviewed" ? (
                       <button type="button" className={cn("pointer-events-auto mt-2 text-[12px] font-medium text-[#222]", tap)} onClick={() => void dropDirect(review.id, true)}>Resolve</button>
                     ) : null}
-                    {author && column.id === "resolved" ? (
-                      <button type="button" className={cn("pointer-events-auto mt-2 text-[12px] font-medium text-[#222]", tap)} onClick={() => void dropDirect(review.id, false)}>Move back</button>
-                    ) : null}
                   </div>
                 </li>
               )
