@@ -124,18 +124,18 @@ export function ProfileView({ personId }: { personId: string }) {
     : ""
   const availability = (
     <>
-      <span className={cn("size-2.5 shrink-0 rounded-full", statusDot)} />
+      <span className={cn("size-2 shrink-0 rounded-full", statusDot)} />
       <span className="min-w-0 truncate">
         {statusLabel}
         {awayNow ? <span className="font-medium opacity-60">{awayNow.from === awayNow.until ? ` ${awayText}` : ` - ${awayText}`}</span> : null}
       </span>
-      {mine ? <ChevronRight className="size-4 shrink-0" /> : null}
+      {mine ? <ChevronRight className="size-3.5 shrink-0" /> : null}
     </>
   )
 
   const statusButton = cn(
-    "inline-flex h-12 max-w-full items-center gap-2.5 rounded-2xl px-5 text-[16px] font-semibold",
-    awayNow ? "bg-[#FDEEE6] text-[#C2410C]" : "bg-[#E7F6EE] text-[#008A5B]",
+    "inline-flex h-9 max-w-full items-center gap-2 rounded-xl border border-[#EBEBEB] bg-white px-3 text-[14px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
+    awayNow ? "text-[#C2410C]" : "text-[#008A5B]",
     mine ? tap : "",
   )
 
