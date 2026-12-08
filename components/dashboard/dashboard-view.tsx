@@ -26,7 +26,7 @@ const COMPLETION: { id: BoardColumn; label: string; dot: string }[] = [
   { id: "reviewed", label: "Reviewed", dot: "bg-[#008A5B]" },
   { id: "resolved", label: "Resolved", dot: "bg-[#7C5CFF]" },
 ]
-const WEEK_GOAL = 4
+const WEEK_GOAL = 3
 const WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const card = "rounded-3xl border border-[#EBEBEB] bg-white p-5"
 
@@ -248,8 +248,8 @@ function WeekMarks({ week, today }: { week: { day: string; count: number }[]; to
 }
 
 function streakLine(streak: number, daysHit: number, weekWon: boolean, ready: boolean) {
-  if (!ready) return "A week counts after you send a design or give feedback on 4 different days."
-  if (weekWon && streak === 1) return "This week is in. Send or review on 4 days next week to keep it."
+  if (!ready) return "A week counts after you send a design or give feedback on 3 different days."
+  if (weekWon && streak === 1) return "This week is in. Send or review on 3 days next week to keep it."
   if (weekWon) return `${streak} weeks in a row. This week is already in.`
   const left = WEEK_GOAL - daysHit
   if (streak === 0) return `${daysHit} of ${WEEK_GOAL} days so far. ${left} more ${left === 1 ? "day" : "days"} starts the streak.`
