@@ -177,6 +177,8 @@ export function saveReview(
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
     completedAt: existing?.completedAt,
+    resolvedAt: existing?.resolvedAt,
+    staleRemindedAt: existing?.staleRemindedAt,
   }
   let next: AppState = existing
     ? replaceReview(state, review)

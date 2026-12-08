@@ -4,9 +4,9 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, Check, ExternalLink, Pencil } from "lucide-react"
+import { ArrowLeft, Check, ExternalLink, Pencil, Plus, X } from "lucide-react"
 import { Avatar, EmptyState, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
-import { assignedReviewers, isManager, phaseOf, reviewProgress, visibleFeedback } from "@/lib/domain"
+import { assignedReviewers, isManager, phaseOf, reviewProgress, reviewToDraft, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
 import {
@@ -14,15 +14,17 @@ import {
   deleteFeedback,
   respondToFeedback,
   saveFeedback,
+  saveReview,
   setLifecycle,
   useWorkspace,
 } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import type { Feedback, Severity } from "@/lib/types"
+import type { Feedback, Review, Severity } from "@/lib/types"
 
 export function ReviewWorkspace({ id }: { id: string }) {
   const router = useRouter()
   const { user, users, reviews, criteria, feedback } = useWorkspace()
+  const [editingDetails, setEditingDetails] = useState(false)
   const review = reviews.find((item) => item.id === id)
   if (!user || !review) {
     return (
@@ -86,6 +88,9 @@ export function ReviewWorkspace({ id }: { id: string }) {
           <RowMenu
             label="Review actions"
             items={[
+              ...(ownsDesign && review.lifecycle === "open"
+                ? [{ label: "Edit title and links", onClick: () => setEditingDetails(true) }]
+                : []),
               { label: "Copy review link", onClick: () => { void copyLink() } },
               ...(manager && review.lifecycle !== "draft" && review.lifecycle !== "archived"
                 ? [{ label: "Archive", onClick: () => { void act(setLifecycle(review.id, "archived")) } }]
@@ -94,6 +99,8 @@ export function ReviewWorkspace({ id }: { id: string }) {
           />
         </div>
       </div>
+
+      {editingDetails ? <EditSentDetails review={review} onClose={() => setEditingDetails(false)} /> : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <PhasePill phase={phase} />
@@ -182,6 +189,83 @@ export function ReviewWorkspace({ id }: { id: string }) {
 const quietBtn = "inline-flex h-9 items-center gap-1.5 rounded-full border border-[#E6E6E6] bg-white px-3.5 text-[13px] font-medium text-[#222]"
 const solidBtn = "inline-flex h-9 items-center rounded-full bg-[#111] px-4 text-[13px] font-semibold text-white"
 const linkPill = "inline-flex h-7 items-center gap-1 rounded-full border border-[#D5E4FF] bg-[#F3F7FF] px-2.5 text-[12px] font-medium text-[#2F6FED]"
+
+function EditSentDetails({ review, onClose }: { review: Review; onClose: () => void }) {
+  const [title, setTitle] = useState(review.title)
+  const [figmaLinks, setFigmaLinks] = useState(() => {
+    const links = [review.figmaUrl, ...review.referenceUrls].map((item) => item.trim()).filter(Boolean)
+    return links.length ? links : [""]
+  })
+  const [saving, setSaving] = useState(false)
+
+  function updateLink(index: number, value: string) {
+    setFigmaLinks((current) => current.map((item, itemIndex) => (itemIndex === index ? value : item)))
+  }
+
+  async function save() {
+    if (saving) return
+    setSaving(true)
+    const links = figmaLinks.map((item) => item.trim()).filter(Boolean)
+    const draft = reviewToDraft(review)
+    draft.title = title
+    draft.figmaUrl = links[0] ?? ""
+    draft.referenceUrls = links.slice(1)
+    const result = await saveReview(draft, "publish", review.id)
+    setSaving(false)
+    if (result.ok) {
+      toast.success(result.message || "Changes saved.")
+      onClose()
+    } else toast.error(result.message || "Could not save those changes.")
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-8">
+      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => { if (!saving) onClose() }} />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[640px] items-center">
+        <div role="dialog" aria-modal="true" aria-labelledby="edit-sent-title" className="relative max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8">
+          <button type="button" className={cn("absolute top-4 right-4 grid size-9 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Close" onClick={() => { if (!saving) onClose() }}>
+            <X className="size-5" />
+          </button>
+          <h2 id="edit-sent-title" className="pr-10 text-[28px] font-semibold tracking-tight text-[#222]">Edit this review</h2>
+          <p className="mt-1 text-[14px] text-[#717171]">Update the title and Figma links. Reviewers keep the same invitation.</p>
+          <form className="mt-6" autoComplete="off" onSubmit={(event) => { event.preventDefault(); void save() }}>
+            <label className="field-label mt-1" htmlFor="edit-review-title">Review title</label>
+            <input id="edit-review-title" className="field" value={title} onChange={(event) => setTitle(event.target.value)} />
+            <div className="mt-3.5 flex items-center justify-between gap-3">
+              <label className="text-[13px] font-semibold">Figma links</label>
+              <button type="button" className={cn("inline-flex items-center gap-1 text-[13px] font-medium", tap)} onClick={() => setFigmaLinks((current) => [...current, ""])}>
+                <Plus className="size-3.5" />
+                Add link
+              </button>
+            </div>
+            <div className="mt-1 space-y-2">
+              {figmaLinks.map((link, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <input
+                    className="field mt-0 min-w-0 flex-1"
+                    value={link}
+                    onChange={(event) => updateLink(index, event.target.value)}
+                    placeholder="https://figma.com/design/…"
+                    aria-label={`Figma link ${index + 1}`}
+                  />
+                  {figmaLinks.length > 1 ? (
+                    <button type="button" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-[#717171] hover:bg-[#F7F7F7]", tap)} aria-label={`Remove Figma link ${index + 1}`} onClick={() => setFigmaLinks((current) => current.filter((_, itemIndex) => itemIndex !== index))}>
+                      <X className="size-4" />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" className={cn("btn", tap)} disabled={saving} onClick={onClose}>Cancel</button>
+              <button type="submit" className={cn("btn btn-primary", tap)} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 function groupFeedbackNotes(notes: Feedback[], criteria: { id: string; name: string; order: number }[]) {
   const groups: { item: Feedback; groupedItems: Feedback[] }[] = []
