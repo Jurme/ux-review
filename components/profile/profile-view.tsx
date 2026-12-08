@@ -134,7 +134,7 @@ export function ProfileView({ personId }: { personId: string }) {
   )
 
   const statusButton = cn(
-    "inline-flex h-9 max-w-full items-center gap-2 rounded-xl border border-[#EBEBEB] bg-white px-3 text-[14px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
+    "inline-flex h-9 max-w-full items-center gap-2 rounded-xl border border-[#EBEBEB] bg-white px-3 text-[14px] font-normal shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
     awayNow ? "text-[#C2410C]" : "text-[#008A5B]",
     mine ? tap : "",
   )
