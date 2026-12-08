@@ -34,6 +34,8 @@ export type User = {
   theme?: "light" | "dark"
   avatar?: string
   avatarColor?: string
+  unavailableFrom?: string
+  unavailableUntil?: string
 }
 
 export type Workspace = {

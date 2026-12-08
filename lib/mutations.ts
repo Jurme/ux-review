@@ -26,6 +26,7 @@ import type {
   ReviewerAssignment,
   ReviewerStatus,
   Role,
+  User,
 } from "@/lib/types"
 
 function same(state: AppState, message: string): Mutation {
@@ -782,6 +783,34 @@ export function updateProfile(state: AppState, patch: { name: string; title: str
       item.id === user.id ? { ...item, name, title: clip(patch.title, 80), avatar, avatarColor } : item,
     ),
   }, "Profile saved.")
+}
+
+export function setAvailability(state: AppState, range: { from: string; until: string } | null): Mutation {
+  const user = actor(state)
+  if (!user) return same(state, "Sign in to set your availability.")
+  const clear = (item: User) => {
+    const next = { ...item }
+    delete next.unavailableFrom
+    delete next.unavailableUntil
+    return next
+  }
+  if (!range) {
+    return done({
+      ...state,
+      users: state.users.map((item) => item.id === user.id ? clear(item) : item),
+    }, "You are available.")
+  }
+  if (typeof range.from !== "string") return same(state, "Choose a valid date.")
+  const from = range.from.trim()
+  const until = (typeof range.until === "string" ? range.until : range.from).trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(until)) {
+    return same(state, "Choose a valid date.")
+  }
+  if (until < from) return same(state, "The end date has to be on or after the start date.")
+  return done({
+    ...state,
+    users: state.users.map((item) => item.id === user.id ? { ...item, unavailableFrom: from, unavailableUntil: until } : item),
+  }, "Availability saved.")
 }
 
 export function updateWorkspace(

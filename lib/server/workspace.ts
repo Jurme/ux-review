@@ -152,6 +152,7 @@ const actions = {
   updateMember: mutations.updateMember,
   removeMember: mutations.removeMember,
   updateProfile: mutations.updateProfile,
+  setAvailability: mutations.setAvailability,
   updateWorkspace: mutations.updateWorkspace,
   addProject: mutations.addProject,
   renameProject: mutations.renameProject,

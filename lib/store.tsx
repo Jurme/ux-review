@@ -331,6 +331,10 @@ export function updateProfile(patch: { name: string; title: string; avatar?: str
   return run("updateProfile", [patch])
 }
 
+export function setAvailability(range: { from: string; until: string } | null) {
+  return run("setAvailability", [range])
+}
+
 export function updateWorkspace(patch: { name: string; timezone: string; reminderHours: number | null }) {
   return run("updateWorkspace", [patch])
 }

@@ -1,25 +1,50 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
-import { Pencil } from "lucide-react"
+import { useEffect, useState } from "react"
+import { ChevronRight, Pencil, X } from "lucide-react"
 import { toast } from "sonner"
 import { pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
 import { LevelPath } from "@/components/profile/level-path"
+import { dateInTimeZone, formatDay } from "@/lib/format"
 import { levelFor, peerReviewIds } from "@/lib/progress"
-import { updateProfile, useWorkspace } from "@/lib/store"
+import { setAvailability, updateProfile, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { faceColor, tap } from "@/lib/presentation"
+import type { User } from "@/lib/types"
+
+function spanLabel(from: string, until: string) {
+  return from === until ? formatDay(from) : `${formatDay(from)} – ${formatDay(until)}`
+}
+
+function awayOn(person: User, today: string | null) {
+  const from = person.unavailableFrom
+  const until = person.unavailableUntil
+  if (!from || !until || !today || today < from || today > until) return null
+  return { from, until }
+}
 
 export function ProfileView({ personId }: { personId: string }) {
-  const { user, users, reviews, feedback } = useWorkspace()
+  const { user, users, reviews, feedback, workspace } = useWorkspace()
   const person = users.find((item) => item.id === personId)
   const [avatar, setAvatar] = useState<string | null>(null)
   const [color, setColor] = useState<string | null>(null)
   const [lookOpen, setLookOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [today, setToday] = useState<string | null>(null)
+  const [availabilityOpen, setAvailabilityOpen] = useState(false)
+  const [away, setAway] = useState(false)
+  const [span, setSpan] = useState<"day" | "range">("day")
+  const [from, setFrom] = useState("")
+  const [until, setUntil] = useState("")
+  const [savingAway, setSavingAway] = useState(false)
+  useEffect(() => {
+    if (!workspace) return
+    const id = window.setTimeout(() => setToday(dateInTimeZone(workspace.timezone)), 0)
+    return () => window.clearTimeout(id)
+  }, [workspace])
   if (!user) return null
   if (!person) {
     return (
@@ -34,6 +59,10 @@ export function ProfileView({ personId }: { personId: string }) {
   const total = peerReviewIds(profile.id, reviews, feedback).length
   const progress = levelFor(total)
   const mine = profile.id === user.id
+  const awayNow = awayOn(profile, today)
+  const upcoming = mine && profile.unavailableFrom && profile.unavailableUntil && today && today < profile.unavailableFrom
+    ? { from: profile.unavailableFrom, until: profile.unavailableUntil }
+    : null
   const face = resolveFace(avatar ?? profile.avatar)
   const tone = faceColor({ name: profile.name, avatarColor: color ?? profile.avatarColor }).toUpperCase()
   const anchor = faceAnchor(face, tone)
@@ -42,6 +71,35 @@ export function ProfileView({ personId }: { personId: string }) {
     setAvatar(null)
     setColor(null)
     setLookOpen(false)
+  }
+
+  function openAvailability() {
+    const start = profile.unavailableFrom ?? ""
+    const end = profile.unavailableUntil ?? ""
+    const scheduled = Boolean(start && end && (!today || end >= today))
+    setAway(scheduled)
+    setSpan(start && end && start !== end ? "range" : "day")
+    setFrom(start || today || "")
+    setUntil(end || start || today || "")
+    setAvailabilityOpen(true)
+  }
+
+  async function saveAvailability() {
+    if (away && !from) {
+      toast.error("Choose a date.")
+      return
+    }
+    if (away && span === "range" && !until) {
+      toast.error("Choose a start and end date.")
+      return
+    }
+    setSavingAway(true)
+    const result = await setAvailability(away ? { from, until: span === "day" ? from : until } : null)
+    setSavingAway(false)
+    if (result.ok) {
+      toast.success(away ? "You are unavailable for those dates." : "You are available.")
+      setAvailabilityOpen(false)
+    } else toast.error(result.message || "Could not save availability.")
   }
 
   async function saveLook() {
@@ -77,6 +135,22 @@ export function ProfileView({ personId }: { personId: string }) {
           <p className="text-[13px] text-[#717171]">Level {progress.level} · {progress.title}</p>
           <h1 className="text-[28px] font-semibold tracking-tight text-[#222]">{profile.name}</h1>
           <p className="mt-1 text-[14px] text-[#717171]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
+          {mine ? (
+            <button
+              type="button"
+              className={cn("mt-3 inline-flex items-center gap-1 rounded-lg bg-[#F7F7F7] px-3 py-1.5 text-[14px] font-semibold", awayNow ? "text-[#C2410C]" : "text-[#008A5B]", tap)}
+              onClick={openAvailability}
+            >
+              {awayNow ? "Unavailable" : "Available"}
+              <ChevronRight className="size-4" />
+            </button>
+          ) : (
+            <span className={cn("mt-3 inline-flex items-center rounded-lg bg-[#F7F7F7] px-3 py-1.5 text-[14px] font-semibold", awayNow ? "text-[#C2410C]" : "text-[#008A5B]")}>
+              {awayNow ? "Unavailable" : "Available"}
+            </span>
+          )}
+          {awayNow ? <p className="mt-2 text-[13px] text-[#717171]">Away {spanLabel(awayNow.from, awayNow.until)}</p> : null}
+          {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
         </div>
       </div>
 
@@ -112,6 +186,45 @@ export function ProfileView({ personId }: { personId: string }) {
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={closeLook}>Cancel</Button>
               <Button type="button" disabled={saving} onClick={() => void saveLook()}>{saving ? "Saving…" : "Save"}</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {availabilityOpen ? (
+        <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
+          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => setAvailabilityOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="availability-title" className="relative w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-[0_12px_40px_rgba(0,0,0,0.18)]">
+            <button type="button" className={cn("absolute top-4 right-4 grid size-8 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Close" onClick={() => setAvailabilityOpen(false)}>
+              <X className="size-4" />
+            </button>
+            <h2 id="availability-title" className="pr-10 text-[18px] font-semibold tracking-tight text-[#222]">Availability</h2>
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">Stay available, or mark yourself unavailable for a day or a range of dates.</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={!away} className={cn("h-11 rounded-xl border text-[14px] font-medium", !away ? "border-[#222] bg-[#222] text-white" : "border-[#EBEBEB] text-[#222]", tap)} onClick={() => setAway(false)}>Available</button>
+              <button type="button" aria-pressed={away} className={cn("h-11 rounded-xl border text-[14px] font-medium", away ? "border-[#222] bg-[#222] text-white" : "border-[#EBEBEB] text-[#222]", tap)} onClick={() => setAway(true)}>Unavailable</button>
+            </div>
+            {away ? (
+              <div className="mt-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" aria-pressed={span === "day"} className={cn("h-10 rounded-xl border text-[13px] font-medium", span === "day" ? "border-[#222] text-[#222]" : "border-[#EBEBEB] text-[#717171]", tap)} onClick={() => setSpan("day")}>One day</button>
+                  <button type="button" aria-pressed={span === "range"} className={cn("h-10 rounded-xl border text-[13px] font-medium", span === "range" ? "border-[#222] text-[#222]" : "border-[#EBEBEB] text-[#717171]", tap)} onClick={() => setSpan("range")}>Date range</button>
+                </div>
+                <label className="mt-4 block text-[13px] font-medium text-[#222]">
+                  {span === "day" ? "Date" : "From"}
+                  <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#EBEBEB] px-3 text-[14px] text-[#222]" />
+                </label>
+                {span === "range" ? (
+                  <label className="mt-3 block text-[13px] font-medium text-[#222]">
+                    Until
+                    <input type="date" value={until} min={from || undefined} onChange={(event) => setUntil(event.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#EBEBEB] px-3 text-[14px] text-[#222]" />
+                  </label>
+                ) : null}
+                <p className="mt-3 text-[13px] leading-5 text-[#717171]">You show as available again the day after this ends.</p>
+              </div>
+            ) : null}
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setAvailabilityOpen(false)}>Cancel</Button>
+              <Button type="button" disabled={savingAway} onClick={() => void saveAvailability()}>{savingAway ? "Saving…" : "Save"}</Button>
             </div>
           </div>
         </div>
