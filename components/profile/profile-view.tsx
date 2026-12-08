@@ -5,6 +5,7 @@ import { createElement, useEffect, useState } from "react"
 import { ChevronRight, Pencil, X } from "lucide-react"
 import { toast } from "sonner"
 import { pageWrap } from "@/components/common"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
@@ -175,7 +176,12 @@ export function ProfileView({ personId }: { personId: string }) {
           ) : null}
         </div>
         <h1 className="mt-4 text-[32px] font-bold tracking-tight text-[#222]">{profile.name}</h1>
-        <p className="mt-1 text-[16px] font-medium text-[#6B6B6B]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
+        <Tooltip>
+          <TooltipTrigger render={<p />} className="mt-1 cursor-default text-[16px] font-medium text-[#6B6B6B]">
+            {profile.title || "Reviewer"}
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{total} peer review{total === 1 ? "" : "s"}</TooltipContent>
+        </Tooltip>
         <p className="mt-3 inline-flex items-center gap-2 text-[16px] font-semibold text-[#222]">
           <span className="grid size-7 shrink-0 place-items-center bg-[#FF4B9A] text-white [clip-path:polygon(50%_0%,93%_25%,93%_75%,50%_100%,7%_75%,7%_25%)]">
             {createElement(iconForLevel(progress.level), { className: "size-3.5", strokeWidth: 2.25 })}
