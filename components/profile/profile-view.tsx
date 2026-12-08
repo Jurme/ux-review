@@ -137,7 +137,7 @@ export function ProfileView({ personId }: { personId: string }) {
   return (
     <>
     <div
-      className="relative ml-[calc(50%-50cqw)] h-[148px] w-[100cqw] max-w-none md:h-[168px]"
+      className="relative h-[148px] w-full md:h-[168px]"
       style={{
         backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
         backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
