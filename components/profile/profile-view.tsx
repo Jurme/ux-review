@@ -116,7 +116,6 @@ export function ProfileView({ personId }: { personId: string }) {
   }
 
   const statusLabel = awayNow ? "Unavailable" : "Available"
-  const statusTone = awayNow ? "text-[#C2410C]" : "text-[#008A5B]"
   const statusDot = awayNow ? "bg-[#C2410C]" : "bg-[#008A5B]"
   const awayText = awayNow
     ? awayNow.from === awayNow.until
@@ -134,53 +133,57 @@ export function ProfileView({ personId }: { personId: string }) {
     </>
   )
 
+  const statusButton = cn(
+    "inline-flex h-12 max-w-full items-center gap-2.5 rounded-2xl px-5 text-[16px] font-semibold",
+    awayNow ? "bg-[#FDEEE6] text-[#C2410C]" : "bg-[#E7F6EE] text-[#008A5B]",
+    mine ? tap : "",
+  )
+
   return (
     <>
-    <div
-      className="relative h-[148px] w-full shrink-0 md:h-[168px]"
-      style={{
-        backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
-        backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
-        backgroundSize: "18px 18px",
-      }}
-    >
+    <div className="shrink-0 px-5 pt-5 md:px-10 md:pt-8">
+      <div
+        className="h-[148px] w-full rounded-[20px] md:h-[188px]"
+        style={{
+          backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
+          backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
+          backgroundSize: "18px 18px",
+        }}
+      />
+      <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-5 md:gap-6">
+          <div className="avatar-float relative z-10 -mt-16 inline-flex shrink-0 md:-mt-[4.75rem]" style={{ animationDelay: anchor.delay }}>
+            <Face id={face} color={tone} size={112} float={false} />
+            {mine ? (
+              <button
+                type="button"
+                aria-label="Edit avatar"
+                className={cn("absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#EBEBEB] bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]", tap)}
+                style={{ left: `${anchor.x}%`, top: `${anchor.y}%` }}
+                onClick={() => setLookOpen(true)}
+              >
+                <Pencil className="size-3.5" />
+              </button>
+            ) : null}
+          </div>
+          <div className="min-w-0 pt-3">
+            <p className="inline-flex rounded-full border border-[#E4E4E4] bg-white px-3 py-1 text-[13px] font-medium text-[#3F3F3F]">Level {progress.level} · {progress.title}</p>
+            <h1 className="mt-2 text-[28px] font-semibold tracking-tight text-[#222] sm:text-[32px]">{profile.name}</h1>
+            <p className="mt-1 text-[16px] font-medium text-[#222]">{profile.title || "Reviewer"} · {total} peer review{total === 1 ? "" : "s"}</p>
+            {upcoming ? <p className="mt-1 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
+          </div>
+        </div>
         {mine ? (
-          <button
-            type="button"
-            className={cn("absolute top-5 right-5 inline-flex h-11 max-w-[calc(100%-2.5rem)] items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[14px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:right-8 sm:text-[15px]", statusTone, tap)}
-            onClick={openAvailability}
-          >
+          <button type="button" className={cn(statusButton, "shrink-0 self-start sm:mt-8")} onClick={openAvailability}>
             {availability}
           </button>
         ) : (
-          <span className={cn("absolute top-5 right-5 inline-flex h-11 max-w-[calc(100%-2.5rem)] items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[14px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:right-8 sm:text-[15px]", statusTone)}>
-            {availability}
-          </span>
+          <span className={cn(statusButton, "shrink-0 self-start sm:mt-8")}>{availability}</span>
         )}
-    </div>
-    <div className={pageWrap("!pt-0 shrink-0")}>
-      <div className="relative -mt-14">
-        <div className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
-          <Face id={face} color={tone} size={112} float={false} />
-          {mine ? (
-            <button
-              type="button"
-              aria-label="Edit avatar"
-              className={cn("absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-[#EBEBEB] bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]", tap)}
-              style={{ left: `${anchor.x}%`, top: `${anchor.y}%` }}
-              onClick={() => setLookOpen(true)}
-            >
-              <Pencil className="size-3.5" />
-            </button>
-          ) : null}
-        </div>
-        <h1 className="mt-4 text-[32px] font-semibold tracking-tight text-[#222]">{profile.name}</h1>
-        <p className="mt-1 text-[16px] text-[#717171]">{profile.title || "Reviewer"}</p>
-        <p className="mt-0.5 text-[15px] text-[#717171]">Level {progress.level} · {progress.title} · {total} peer review{total === 1 ? "" : "s"}</p>
-        {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
       </div>
-
-      <section className="mt-8">
+    </div>
+    <div className={pageWrap("!pt-2 shrink-0")}>
+      <section className="mt-6">
         <p className="text-center text-[14px] font-medium text-[#717171]">
           {progress.next ? `${progress.next.need - total} more peer review${progress.next.need - total === 1 ? "" : "s"} to reach Level ${progress.next.level}, ${progress.next.title}.` : "Every level on the path is done."}
         </p>
