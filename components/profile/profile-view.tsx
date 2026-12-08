@@ -118,38 +118,47 @@ export function ProfileView({ personId }: { personId: string }) {
   const statusLabel = awayNow ? "Unavailable" : "Available"
   const statusTone = awayNow ? "text-[#C2410C]" : "text-[#008A5B]"
   const statusDot = awayNow ? "bg-[#C2410C]" : "bg-[#008A5B]"
+  const awayText = awayNow
+    ? awayNow.from === awayNow.until
+      ? (today === awayNow.from ? "Today" : formatDay(awayNow.from))
+      : `${formatDay(awayNow.from)} - ${formatDay(awayNow.until)}`
+    : ""
   const availability = (
     <>
-      <span className={cn("size-2.5 rounded-full", statusDot)} />
-      {statusLabel}
-      {mine ? <ChevronRight className="size-4" /> : null}
+      <span className={cn("size-2.5 shrink-0 rounded-full", statusDot)} />
+      <span className="min-w-0 truncate">
+        {statusLabel}
+        {awayNow ? <span className="font-medium opacity-60">{awayNow.from === awayNow.until ? ` ${awayText}` : ` - ${awayText}`}</span> : null}
+      </span>
+      {mine ? <ChevronRight className="size-4 shrink-0" /> : null}
     </>
   )
 
   return (
-    <div className={pageWrap()}>
-      <div
-        className="relative -mx-5 -mt-8 h-[148px] md:-mx-10 md:-mt-10 md:h-[168px]"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
-          backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
-          backgroundSize: "18px 18px",
-        }}
-      >
+    <>
+    <div
+      className="relative h-[148px] w-full md:h-[168px]"
+      style={{
+        backgroundColor: `color-mix(in srgb, ${tone} 14%, var(--background))`,
+        backgroundImage: `radial-gradient(circle, color-mix(in srgb, ${tone} 38%, transparent) 1.15px, transparent 1.25px)`,
+        backgroundSize: "18px 18px",
+      }}
+    >
         {mine ? (
           <button
             type="button"
-            className={cn("absolute top-5 right-4 inline-flex h-11 items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[15px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:right-8", statusTone, tap)}
+            className={cn("absolute top-5 right-5 inline-flex h-11 max-w-[calc(100%-2.5rem)] items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[14px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:right-8 sm:text-[15px]", statusTone, tap)}
             onClick={openAvailability}
           >
             {availability}
           </button>
         ) : (
-          <span className={cn("absolute top-5 right-4 inline-flex h-11 items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[15px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:right-8", statusTone)}>
+          <span className={cn("absolute top-5 right-5 inline-flex h-11 max-w-[calc(100%-2.5rem)] items-center gap-2 rounded-2xl border border-[#EBEBEB] bg-white px-4 text-[14px] font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:right-8 sm:text-[15px]", statusTone)}>
             {availability}
           </span>
         )}
-      </div>
+    </div>
+    <div className={pageWrap("!pt-0")}>
       <div className="relative -mt-14">
         <div className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
           <Face id={face} color={tone} size={112} float={false} />
@@ -168,7 +177,6 @@ export function ProfileView({ personId }: { personId: string }) {
         <h1 className="mt-4 text-[32px] font-semibold tracking-tight text-[#222]">{profile.name}</h1>
         <p className="mt-1 text-[16px] text-[#717171]">{profile.title || "Reviewer"}</p>
         <p className="mt-0.5 text-[15px] text-[#717171]">Level {progress.level} · {progress.title} · {total} peer review{total === 1 ? "" : "s"}</p>
-        {awayNow ? <p className="mt-2 text-[13px] text-[#717171]">Away {spanLabel(awayNow.from, awayNow.until)}</p> : null}
         {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
       </div>
 
@@ -291,5 +299,6 @@ export function ProfileView({ personId }: { personId: string }) {
         </div>
       ) : null}
     </div>
+    </>
   )
 }
