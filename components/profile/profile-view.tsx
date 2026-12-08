@@ -150,8 +150,8 @@ export function ProfileView({ personId }: { personId: string }) {
           backgroundSize: "18px 18px",
         }}
       />
-      <div className="flex items-end gap-4 sm:gap-6">
-        <div className="avatar-float relative z-10 -mt-16 inline-flex shrink-0 md:-mt-20" style={{ animationDelay: anchor.delay }}>
+      <div className="relative z-10 -mt-8 flex items-end gap-4 sm:gap-6 md:-mt-14">
+        <div className="avatar-float relative inline-flex shrink-0" style={{ animationDelay: anchor.delay }}>
           <Face id={face} color={tone} size={120} float={false} />
           {mine ? (
             <button
