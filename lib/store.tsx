@@ -3,6 +3,7 @@
 import { useLayoutEffect, useSyncExternalStore } from "react"
 import { hasSessionHint, readCachedWorkspace, saveCachedWorkspace, sessionHint } from "@/lib/local-workspace"
 import type { AppState, Mutation } from "@/lib/types"
+import { applyPatch, type PatchEntry } from "@/lib/workspace-patch"
 
 type Snap =
   | { gate: "loading" }
@@ -76,38 +77,65 @@ export function useBusy() {
   )
 }
 
-export async function refreshWorkspace(options?: { quiet?: boolean }) {
+async function pullWorkspace(options: { quiet?: boolean; full?: boolean }, controller: AbortController, seq: number) {
+  const known = snap.gate === "ready" ? revision : 0
+  const headers: HeadersInit = {}
+  if (!options.full && known > 0) headers["x-workspace-revision"] = String(known)
+  const response = await fetch("/api/workspace", {
+    cache: "no-store",
+    headers,
+    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+  })
+  if (seq !== requestSeq) return
+  if (response.status === 204) return
+  if (response.status === 401) {
+    publish({ gate: "signed_out" })
+    return
+  }
+  const body = (await response.json().catch(() => null)) as { state?: AppState; revision?: number; patches?: PatchEntry[]; email?: string } | null
+  if (seq !== requestSeq) return
+  if (response.status === 403) {
+    publish({ gate: "invite", email: body?.email ?? "" })
+    return
+  }
+  if (!response.ok || typeof body?.revision !== "number") {
+    if (!options.quiet) publish({ gate: "signed_out" })
+    return
+  }
+  if (body.revision <= revision) return
+  if (body.patches && snap.gate === "ready" && !options.full) {
+    let next = snap.state
+    let cursor = revision
+    for (const entry of body.patches) {
+      if (entry.revision !== cursor + 1) {
+        await pullWorkspace({ quiet: true, full: true }, controller, seq)
+        return
+      }
+      next = applyPatch(next, entry.patch)
+      cursor = entry.revision
+    }
+    if (cursor !== body.revision) {
+      await pullWorkspace({ quiet: true, full: true }, controller, seq)
+      return
+    }
+    publish({ gate: "ready", state: next, revision: body.revision })
+    return
+  }
+  if (!body.state) {
+    if (!options.quiet) publish({ gate: "signed_out" })
+    return
+  }
+  publish({ gate: "ready", state: body.state, revision: body.revision })
+}
+
+export async function refreshWorkspace(options?: { quiet?: boolean; full?: boolean }) {
   if (options?.quiet && inflight) return
   inflight?.abort()
   const controller = new AbortController()
   inflight = controller
   const seq = ++requestSeq
   try {
-    const headers: HeadersInit = {}
-    if (snap.gate === "ready" && revision > 0) headers["x-workspace-revision"] = String(revision)
-    const response = await fetch("/api/workspace", {
-      cache: "no-store",
-      headers,
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-    })
-    if (seq !== requestSeq) return
-    if (response.status === 204) return
-    if (response.status === 401) {
-      publish({ gate: "signed_out" })
-      return
-    }
-    const body = (await response.json().catch(() => null)) as { state?: AppState; revision?: number; email?: string } | null
-    if (seq !== requestSeq) return
-    if (response.status === 403) {
-      publish({ gate: "invite", email: body?.email ?? "" })
-      return
-    }
-    if (!response.ok || !body?.state || typeof body.revision !== "number") {
-      if (!options?.quiet) publish({ gate: "signed_out" })
-      return
-    }
-    if (snap.gate === "ready" && body.revision <= revision) return
-    publish({ gate: "ready", state: body.state, revision: body.revision })
+    await pullWorkspace(options ?? {}, controller, seq)
   } catch {
     if (seq !== requestSeq || controller.signal.aborted) return
     if (!options?.quiet) publish({ gate: "signed_out" })
@@ -124,7 +152,11 @@ function syncIfReady() {
 function bootClient() {
   if (started || typeof window === "undefined") return
   started = true
-  window.setInterval(syncIfReady, 8000)
+  const poll = () => {
+    syncIfReady()
+    window.setTimeout(poll, 8000 + Math.floor(Math.random() * 4000))
+  }
+  window.setTimeout(poll, 8000 + Math.floor(Math.random() * 4000))
   document.addEventListener("visibilitychange", syncIfReady)
   window.addEventListener("focus", syncIfReady)
   window.addEventListener("storage", (event) => {
@@ -178,19 +210,34 @@ export function useWorkspace() {
   }
 }
 
-async function send(action: string, args: unknown[], retry: boolean): Promise<Mutation> {
-  const response = await fetch("/api/mutate", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action, args, revision }),
-  })
+function pause(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function send(action: string, args: unknown[], attempt = 0): Promise<Mutation> {
+  let response: Response
+  try {
+    response = await fetch("/api/mutate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action, args, revision }),
+      signal: AbortSignal.timeout(25000),
+    })
+  } catch {
+    if (attempt < 4) {
+      await pause(150 * (attempt + 1))
+      return send(action, args, attempt + 1)
+    }
+    return { state: fallbackState(), ok: false, message: "That change did not save. Try again." }
+  }
   if (response.status === 401) {
     publish({ gate: "signed_out" })
     return { state: fallbackState(), ok: false, message: "Sign in again." }
   }
-  if (response.status === 409 && retry) {
-    await refreshWorkspace()
-    return send(action, args, false)
+  if ((response.status === 503 || response.status === 409) && attempt < 4) {
+    if (response.status === 409) await refreshWorkspace()
+    await pause(150 * (attempt + 1))
+    return send(action, args, attempt + 1)
   }
   const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string; id?: string; state?: AppState; revision?: number; email?: string } | null
   if (response.status === 403) {
@@ -203,7 +250,7 @@ async function send(action: string, args: unknown[], retry: boolean): Promise<Mu
   return {
     state: body?.state ?? fallbackState(),
     ok: Boolean(body?.ok),
-    message: body?.message,
+    message: body?.message || (response.ok ? undefined : "That change did not save. Try again."),
     id: body?.id,
   }
 }
@@ -228,7 +275,7 @@ function fallbackState(): AppState {
 function run(action: string, args: unknown[], options?: { quiet?: boolean }): Promise<Mutation> {
   if (snap.gate !== "ready") return Promise.resolve({ state: fallbackState(), ok: false, message: "The workspace is still opening." })
   if (!options?.quiet) setBusy(1)
-  const job = queue.then(() => send(action, args, true)).finally(() => {
+  const job = queue.then(() => send(action, args)).finally(() => {
     if (!options?.quiet) setBusy(-1)
   })
   queue = job.then(() => undefined, () => undefined)

@@ -13,11 +13,10 @@ async function postMutation(request: Request) {
     return Response.json({ ok: false, message: "That change could not be read." }, { status: 400 })
   }
   const result = await mutateWorkspace(profile, body.action, body.args, body.revision)
-  if (!result.ok && result.error === "conflict") return Response.json({ error: "conflict" }, { status: 409 })
   if (!result.ok && (result.error === "invite_required" || result.error === "approval_required")) {
     return Response.json({ error: result.error, email: profile.email }, { status: 403 })
   }
-  if (!result.ok && result.error === "unavailable") return Response.json({ ok: false, message: "The workspace is unavailable." }, { status: 500 })
+  if (!result.ok && result.error === "unavailable") return Response.json({ ok: false, message: "The workspace is unavailable." }, { status: 503 })
   if (!result.ok && result.error === "rejected") {
     return Response.json({ ok: false, message: result.message, state: result.state, revision: result.revision })
   }

@@ -1,6 +1,6 @@
 import { hasPortalAccess } from "@/lib/server/signup"
 import { observeRoute } from "@/lib/server/observe"
-import { openWorkspace, peekRevision, sessionProfile } from "@/lib/server/workspace"
+import { openWorkspace, patchesAfter, peekRevision, sessionProfile } from "@/lib/server/workspace"
 
 const headers = { "cache-control": "private, no-store" }
 
@@ -13,7 +13,14 @@ async function readWorkspace(request: Request) {
   if (!profile) return Response.json({ error: "signed_out" }, { status: 401, headers })
   const since = Number(request.headers.get("x-workspace-revision") || 0)
   if (!(await hasPortalAccess(profile.email))) return Response.json({ error: "signed_out" }, { status: 401, headers })
-  if (since > 0 && (await peekRevision()) === since) return new Response(null, { status: 204, headers })
+  if (since > 0) {
+    const current = await peekRevision()
+    if (current === since) return new Response(null, { status: 204, headers })
+    if (current && current > since) {
+      const patches = await patchesAfter(since, current)
+      if (patches) return Response.json({ patches, revision: current }, { headers })
+    }
+  }
   const opened = await openWorkspace(profile)
   if (!opened.ok && (opened.error === "invite_required" || opened.error === "approval_required")) {
     return Response.json({ error: opened.error, email: opened.email }, { status: 403, headers })

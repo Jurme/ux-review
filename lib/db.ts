@@ -4,7 +4,9 @@ import { PGlite } from "@electric-sql/pglite"
 import postgres from "postgres"
 import { finishQuery } from "@/lib/server/observe"
 
-const localDir = path.join(process.cwd(), ".data", "pglite")
+const localDir = process.env.UX_REVIEW_DATA_DIR
+  ? path.join(process.env.UX_REVIEW_DATA_DIR, "pglite")
+  : path.join(process.cwd(), ".data", "pglite")
 
 type Remote = ReturnType<typeof postgres>
 
@@ -165,11 +167,21 @@ async function timedRows<T>(text: string, run: () => Promise<T[]>): Promise<T[]>
 
 const QUERY_MS = 4000
 
-function isTransient(error: unknown) {
+function errorText(error: unknown) {
   const message = error instanceof Error ? error.message : String(error)
   const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : ""
-  return /db_timeout|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED|ECONNABORTED|EAI_AGAIN|ENOTFOUND|EHOSTUNREACH|CONNECT_TIMEOUT|CONNECTION_CLOSED|CONNECTION_ENDED|CONNECTION_DESTROYED|Connection terminated|Connection closed|not queryable|admin_shutdown|timeout exceeded when trying to connect|57P01|57P02|57P03|08000|08001|08003|08004|08006|53300|40001|40P01/i.test(`${message} ${code}`)
+  return `${message} ${code}`
 }
+
+function isTransient(error: unknown) {
+  return /db_timeout|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED|ECONNABORTED|EAI_AGAIN|ENOTFOUND|EHOSTUNREACH|CONNECT_TIMEOUT|CONNECTION_CLOSED|CONNECTION_ENDED|CONNECTION_DESTROYED|Connection terminated|Connection closed|not queryable|admin_shutdown|timeout exceeded when trying to connect|57P01|57P02|57P03|08000|08001|08003|08004|08006|53300|40001|40P01/i.test(errorText(error))
+}
+
+export function isRetryableDatabaseError(error: unknown) {
+  return isTransient(error) || /55P03|57014|lock timeout|canceling statement due to statement timeout|could not obtain lock/i.test(errorText(error))
+}
+
+export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>
 
 async function once<T>(text: string, params: unknown[]): Promise<T[]> {
   const slot = await remote()
@@ -215,17 +227,58 @@ export async function sqlConnected<T = Record<string, unknown>>(text: string, pa
   return sql<T>(text, params)
 }
 
+async function runTransaction<T>(fn: (query: Query) => Promise<T>): Promise<T> {
+  const slot = await remote()
+  if (!slot) {
+    holders.uxReviewLocal ??= startLocal().catch((error: unknown) => {
+      holders.uxReviewLocal = undefined
+      throw error
+    })
+    const db = await holders.uxReviewLocal
+    return db.transaction(async (tx) => {
+      const query = (async (text: string, params: unknown[] = []) => (await tx.query(text, params)).rows) as Query
+      return fn(query)
+    })
+  }
+  slot.inflight += 1
+  try {
+    return await slot.db.begin(async (tx) => {
+      const query = (async (text: string, params: unknown[] = []) => await tx.unsafe(text, params as never[])) as Query
+      await query("select set_config('lock_timeout', '15000', true)")
+      await query("select set_config('statement_timeout', '20000', true)")
+      return fn(query)
+    })
+  } catch (error) {
+    if (isTransient(error)) retire(slot)
+    throw error
+  } finally {
+    slot.inflight = Math.max(0, slot.inflight - 1)
+    if (slot.dead && slot.inflight === 0) void slot.db.end({ timeout: 1 }).catch(() => undefined)
+  }
+}
+
+export async function transaction<T>(fn: (query: Query) => Promise<T>): Promise<T> {
+  const started = performance.now()
+  try {
+    const result = await runTransaction(fn)
+    finishQuery(started, "begin")
+    return result
+  } catch (error) {
+    finishQuery(started, "begin", error)
+    throw error
+  }
+}
+
 async function startLocal(): Promise<PGlite> {
   await mkdir(localDir, { recursive: true })
   const db = new PGlite(localDir)
   await db.waitReady
-  const existing = await db.query<{ workspace: string | null; credentials: string | null; portal: string | null }>(
-    "select to_regclass('public.workspace_state') as workspace, to_regclass('public.account_credentials') as credentials, to_regclass('public.portal_access') as portal",
-  )
-  const row = existing.rows[0]
-  if (row?.workspace && row?.credentials && row?.portal) return db
+  await db.exec("create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())")
+  const done = new Set((await db.query<{ name: string }>("select name from schema_migrations")).rows.map((row) => row.name))
   for (const file of await migrationFiles()) {
+    if (done.has(file)) continue
     await db.exec(await readFile(`migrations/${file}`, "utf8"))
+    await db.query("insert into schema_migrations (name) values ($1) on conflict (name) do nothing", [file])
   }
   return db
 }
