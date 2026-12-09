@@ -178,10 +178,7 @@ export function DashboardView() {
                 <span className="grid size-8 shrink-0 place-items-center bg-[#FF4B9A] text-white [clip-path:polygon(50%_0%,93%_25%,93%_75%,50%_100%,7%_75%,7%_25%)]">
                   {createElement(iconForLevel(level.level), { className: "size-4", strokeWidth: 2.25 })}
                 </span>
-                <div className="min-w-0">
-                  <p className="text-[18px] font-semibold tracking-tight text-[#222]">Level {level.level}</p>
-                  <p className="text-[14px] text-[#222]">{level.title}</p>
-                </div>
+                <p className="min-w-0 text-[18px] font-semibold tracking-tight text-[#222]">Level {level.level} · {level.title}</p>
               </div>
               <p className="text-[13px] font-medium text-[#222]">{level.next ? `${into} / ${span}` : "Done"}</p>
             </div>
