@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { createElement, useEffect, useState } from "react"
 import { SendDesignLink } from "@/components/reviews/create-review"
 import { Flame, Plus } from "lucide-react"
 import { Avatar, EmptyState, pageWrap } from "@/components/common"
+import { iconForLevel } from "@/components/profile/level-path"
 import { boardColumn, levelFor, peerReviewIds, type BoardColumn } from "@/lib/progress"
 import { ReviewSummary } from "@/components/reviews/review-summary"
 import { buttonVariants } from "@/components/ui/button"
@@ -172,11 +173,15 @@ export function DashboardView() {
 
         <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
           <Link href={`/people/${user.id}`} className={cn(card, "block h-full")}>
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[13px] text-[#717171]">Level</p>
-                <p className="mt-1 text-[28px] font-semibold tracking-tight text-[#222]">Level {level.level}</p>
-                <p className="text-[14px] text-[#717171]">{level.title}</p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-8 shrink-0 place-items-center bg-[#FF4B9A] text-white [clip-path:polygon(50%_0%,93%_25%,93%_75%,50%_100%,7%_75%,7%_25%)]">
+                  {createElement(iconForLevel(level.level), { className: "size-4", strokeWidth: 2.25 })}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[18px] font-semibold tracking-tight text-[#222]">Level {level.level}</p>
+                  <p className="text-[14px] text-[#222]">{level.title}</p>
+                </div>
               </div>
               <p className="text-[13px] font-medium text-[#222]">{level.next ? `${into} / ${span}` : "Done"}</p>
             </div>
