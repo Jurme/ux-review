@@ -244,8 +244,8 @@ async function runTransaction<T>(fn: (query: Query) => Promise<T>): Promise<T> {
   try {
     return await slot.db.begin(async (tx) => {
       const query = (async (text: string, params: unknown[] = []) => await tx.unsafe(text, params as never[])) as Query
-      await query("select set_config('lock_timeout', '15000', true)")
-      await query("select set_config('statement_timeout', '20000', true)")
+      await query("select set_config('lock_timeout', '2000', true)")
+      await query("select set_config('statement_timeout', '8000', true)")
       return fn(query)
     })
   } catch (error) {
