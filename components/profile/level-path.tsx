@@ -42,7 +42,7 @@ export function LevelPath({
         <p className="text-[12px] font-extrabold tracking-[0.08em]">SECTION {unit.section}, UNIT {unit.unit}</p>
         <h2 className="mt-0.5 text-[22px] font-extrabold leading-7">{unit.title}</h2>
       </div>
-      <ol className="relative mt-6 pt-12">
+      <ol className="relative mt-6">
         {LEVELS.map((step, index) => {
           const reached = total >= step.need
           const current = step.level === level
@@ -58,21 +58,22 @@ export function LevelPath({
                   <span className="h-px flex-1 bg-[#E5E5E5]" />
                 </div>
               ) : null}
-              <div className="relative h-[136px]" style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
+              <div className={cn("relative", current ? "h-[180px]" : "h-[136px]")} style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
                 {current ? (
-                  <span className="absolute -top-10 left-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-[#FF4B9A] bg-white px-3 py-1 text-[12px] font-extrabold tracking-wide text-[#FF4B9A] shadow-[0_2px_0_#FF4B9A]">
+                  <span className="absolute top-0 left-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-[#FF4B9A] bg-white px-3 py-1 text-[12px] font-extrabold tracking-wide text-[#FF4B9A] shadow-[0_2px_0_#FF4B9A]">
                     JUMP HERE?
-                    <span className="absolute top-full left-1/2 -mt-px -translate-x-1/2 border-x-[7px] border-t-[8px] border-x-transparent border-t-[#FF4B9A]" />
+                    <span className="absolute top-full left-1/2 -translate-x-1/2 border-x-[7px] border-t-[8px] border-x-transparent border-t-[#FF4B9A]" />
                   </span>
                 ) : null}
                 {current ? (
-                  <span className="absolute top-0 -left-[128px] hidden sm:block" aria-hidden>
+                  <span className="absolute top-12 -left-[128px] hidden sm:block" aria-hidden>
                     <Face id={face} color={color} size={76} />
                   </span>
                 ) : null}
                 <span
                   className={cn(
-                    "relative grid size-[76px] -translate-x-1/2 place-items-center rounded-full border-b-4",
+                    "absolute grid size-[76px] -translate-x-1/2 place-items-center rounded-full border-b-4",
+                    current ? "top-12" : "top-0",
                     current
                       ? "border-[#D0126A] bg-[#FF4B9A] text-white shadow-[0_8px_0_rgba(255,75,154,0.25)]"
                       : reached
@@ -83,7 +84,7 @@ export function LevelPath({
                 >
                   {current ? <Play className="size-8 fill-white" /> : <Icon className="size-8" strokeWidth={2.25} />}
                 </span>
-                <span className={cn("absolute top-[88px] left-0 w-28 -translate-x-1/2 text-center text-[12px] font-extrabold", current ? "text-[#222]" : "text-[#AFAFAF]")}>
+                <span className={cn("absolute left-0 w-28 -translate-x-1/2 text-center text-[12px] font-extrabold", current ? "top-[136px] text-[#222]" : "top-[88px] text-[#AFAFAF]")}>
                   {step.title}
                   <span className="mt-0.5 block text-[11px] font-bold">{step.need === 0 ? "Start" : `${step.need} reviews`}</span>
                 </span>
