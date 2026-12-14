@@ -38,9 +38,9 @@ export function LevelPath({
   const unit = UNITS[unitIndex(level)]
   return (
     <div className="relative mx-auto mt-8 w-full max-w-[440px] pb-8">
-      <div className="rounded-2xl bg-[#58CC02] px-4 py-3 text-white shadow-[0_8px_0_#46A302]">
-        <p className="text-[12px] font-extrabold tracking-[0.08em]">SECTION {unit.section}, UNIT {unit.unit}</p>
-        <h2 className="mt-0.5 text-[22px] font-extrabold leading-7">{unit.title}</h2>
+      <div className="border-b border-[#E5E5E5] pb-3">
+        <p className="text-[11px] font-semibold tracking-[0.16em] text-[#A0A0A0] uppercase">Section {unit.section} · Unit {unit.unit}</p>
+        <h2 className="mt-1 text-[18px] font-semibold tracking-tight text-[#222]">{unit.title}</h2>
       </div>
       <ol className="relative mt-6">
         {LEVELS.map((step, index) => {
