@@ -24,6 +24,16 @@ function unitIndex(level: number) {
   return 3
 }
 
+function UnitMark({ title }: { title: string }) {
+  return (
+    <div className="my-6 flex items-center gap-3 px-2">
+      <span className="h-px flex-1 bg-[#E5E5E5]" />
+      <span className="text-[13px] font-extrabold tracking-wide text-[#AFAFAF] uppercase">{title}</span>
+      <span className="h-px flex-1 bg-[#E5E5E5]" />
+    </div>
+  )
+}
+
 export function LevelPath({
   total,
   level,
@@ -38,11 +48,8 @@ export function LevelPath({
   const unit = UNITS[unitIndex(level)]
   return (
     <div className="relative mx-auto mt-8 w-full max-w-[440px] pb-8">
-      <div className="border-b border-[#E5E5E5] pb-3">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-[#A0A0A0] uppercase">Section {unit.section} · Unit {unit.unit}</p>
-        <h2 className="mt-1 text-[18px] font-semibold tracking-tight text-[#222]">{unit.title}</h2>
-      </div>
-      <ol className="relative mt-6">
+      <UnitMark title={unit.title} />
+      <ol className="relative">
         {LEVELS.map((step, index) => {
           const reached = total >= step.need
           const current = step.level === level
@@ -51,13 +58,7 @@ export function LevelPath({
           const bridge = UNITS[unitIndex(step.level)]
           return (
             <li key={step.level}>
-              {showBridge ? (
-                <div className="my-6 flex items-center gap-3 px-2">
-                  <span className="h-px flex-1 bg-[#E5E5E5]" />
-                  <span className="text-[13px] font-extrabold tracking-wide text-[#AFAFAF] uppercase">{bridge.title}</span>
-                  <span className="h-px flex-1 bg-[#E5E5E5]" />
-                </div>
-              ) : null}
+              {showBridge ? <UnitMark title={bridge.title} /> : null}
               <div className={cn("relative", current ? "h-[180px]" : "h-[136px]")} style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
                 {current ? (
                   <span className="absolute top-0 left-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-[#FF4B9A] bg-white px-3 py-1 text-[12px] font-extrabold tracking-wide text-[#FF4B9A] shadow-[0_2px_0_#FF4B9A]">
