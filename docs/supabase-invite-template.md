@@ -22,7 +22,7 @@ HTML body:
     </tr>
     <tr>
       <td style="padding:24px 36px 8px;">
-        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Create and confirm your password to accept this invitation. You’ll then be signed in and taken to the workspace.</p>
+        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Accept the invitation to create your password. You’ll enter it twice for confirmation, then you’ll be signed in and taken to the workspace.</p>
       </td>
     </tr>
     <tr>
