@@ -1,4 +1,4 @@
-import { Award, Crown, Flag, Gem, Medal, Play, Sparkles, Star, Trophy, Zap } from "lucide-react"
+import { Award, Crown, Flag, Gem, Medal, Sparkles, Star, Trophy, Zap } from "lucide-react"
 import { Face } from "@/components/profile/faces"
 import { LEVELS } from "@/lib/progress"
 import { cn } from "@/lib/utils"
@@ -7,6 +7,19 @@ export const LEVEL_ICONS = [Star, Sparkles, Award, Trophy, Gem, Flag, Medal, Cro
 
 export function iconForLevel(level: number) {
   return LEVEL_ICONS[level - 1] ?? Star
+}
+
+export function LevelMark({ level, size = 28 }: { level: number; size?: number }) {
+  const Icon = iconForLevel(level)
+  const icon = Math.round(size * 0.5)
+  return (
+    <span
+      className="grid shrink-0 place-items-center rounded-full border-[#D0126A] bg-[#FF4B9A] text-white"
+      style={{ width: size, height: size, borderBottomWidth: Math.max(2, Math.round(size / 14)) }}
+    >
+      <Icon style={{ width: icon, height: icon }} strokeWidth={2.25} />
+    </span>
+  )
 }
 const WAVE = [68, 78, 62, 46, 30, 20, 34, 48, 64, 76]
 
@@ -88,7 +101,7 @@ export function LevelPath({
                   )}
                   aria-label={`Level ${step.level}, ${step.title}, ${step.need} peer reviews${current ? ", current" : reached ? ", reached" : ", locked"}`}
                 >
-                  {current ? <Play className="size-8 fill-white" /> : <Icon className="size-8" strokeWidth={2.25} />}
+                  <Icon className="size-8" strokeWidth={2.25} />
                 </span>
                 <span className={cn("absolute left-0 w-28 -translate-x-1/2 text-center text-[12px] font-extrabold", current ? "top-[136px] text-[#222]" : "top-[88px] text-[#AFAFAF]")}>
                   {step.title}
