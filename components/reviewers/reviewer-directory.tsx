@@ -114,7 +114,7 @@ function Crown({ place, seat, eyes, faceWidth }: { place: 1 | 2 | 3; seat: numbe
   const height = Math.round(width * crownAspect)
   const head = Math.round(seat * size)
   const aboveEyes = Math.round(eyes * size) - 4
-  const bury = Math.min(Math.round(height * 0.46), Math.max(0, aboveEyes - head))
+  const bury = Math.min(Math.round(height * 0.08), Math.max(0, aboveEyes - head))
   return (
     <span
       aria-hidden
