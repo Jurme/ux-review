@@ -47,10 +47,12 @@ export function Avatar({
   user,
   size = 32,
   link = false,
+  float = true,
 }: {
   user: Pick<User, "name"> & Partial<Pick<User, "id" | "avatar" | "avatarColor">>
   size?: number
   link?: boolean
+  float?: boolean
 }) {
   const color = faceColor(user)
   const face = (
@@ -59,7 +61,7 @@ export function Avatar({
       style={{ width: size, height: size }}
       title={user.name}
     >
-      <Face id={user.avatar || "smile"} color={color} size={size} />
+      <Face id={user.avatar || "smile"} color={color} size={size} float={float} />
     </span>
   )
   if (link && user.id) {

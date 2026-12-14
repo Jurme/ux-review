@@ -3,8 +3,9 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { Avatar, EmptyState, PageHeader, pageWrap } from "@/components/common"
+import { faceAnchor } from "@/components/profile/faces"
 import { levelFor, rankPeople } from "@/lib/progress"
-import { tap } from "@/lib/presentation"
+import { faceColor, tap } from "@/lib/presentation"
 import { useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -60,11 +61,14 @@ function WeekBoard({
       <div className="flex items-end justify-center gap-2 pt-6 sm:gap-10">
         {podium.map((row) => {
           const first = row.place === 1
+          const anchor = faceAnchor(row.person.avatar || "smile", faceColor(row.person))
           return (
             <Link key={row.person.id} href={`/people/${row.person.id}`} className={cn("flex min-w-0 flex-1 flex-col items-center sm:w-[150px] sm:flex-none", first && "mb-4")}>
               <span className="relative">
-                <Crown place={row.place as 1 | 2 | 3} />
-                <Avatar user={row.person} size={96} />
+                <span className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
+                  <Crown place={row.place as 1 | 2 | 3} />
+                  <Avatar user={row.person} size={96} float={false} />
+                </span>
                 <span className={cn(
                   "absolute -bottom-1 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full text-[13px] font-extrabold ring-2 ring-white",
                   row.place === 1 && "bg-[#F0C431] text-white",
@@ -103,22 +107,34 @@ function WeekBoard({
 }
 
 function Crown({ place }: { place: 1 | 2 | 3 }) {
-  const fill = place === 1 ? "#E6B325" : place === 2 ? "#A8B3BE" : "#C4844A"
-  const size = place === 1 ? 36 : 28
+  const metal =
+    place === 1
+      ? { id: "crown-gold", light: "#FFF1B8", mid: "#E6B325", deep: "#B8860B", edge: "#8A6412" }
+      : place === 2
+        ? { id: "crown-silver", light: "#FFFFFF", mid: "#D5DDE6", deep: "#8E9BAA", edge: "#667484" }
+        : { id: "crown-bronze", light: "#F6D2AE", mid: "#C4844A", deep: "#8A4E24", edge: "#6B3A18" }
+  const size = place === 1 ? 42 : 34
   return (
     <svg
       width={size}
       height={Math.round(size * 0.72)}
       viewBox="0 0 36 26"
       aria-hidden
-      className="absolute left-1/2 -translate-x-1/2"
-      style={{ top: place === 1 ? -20 : -16 }}
+      className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2"
+      style={{ top: place === 1 ? -8 : -4 }}
     >
-      <path fill={fill} d="M3.5 21 6 8.4l6.4 5.4L18 3.2l5.6 10.6L30 8.4 32.5 21Z" />
-      <path fill={fill} d="M4 21.2h28v2.6a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 23.8Z" />
-      <circle cx="6" cy="7.6" r="2.2" fill={fill} />
-      <circle cx="18" cy="3.2" r="2.2" fill={fill} />
-      <circle cx="30" cy="7.6" r="2.2" fill={fill} />
+      <defs>
+        <linearGradient id={metal.id} x1="18" y1="1" x2="18" y2="25" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={metal.light} />
+          <stop offset="0.42" stopColor={metal.mid} />
+          <stop offset="1" stopColor={metal.deep} />
+        </linearGradient>
+      </defs>
+      <path fill={`url(#${metal.id})`} stroke={metal.edge} strokeWidth="0.7" strokeLinejoin="round" d="M3.5 21 6 8.4l6.4 5.4L18 3.2l5.6 10.6L30 8.4 32.5 21Z" />
+      <path fill={`url(#${metal.id})`} stroke={metal.edge} strokeWidth="0.7" d="M4 21.2h28v2.6a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 23.8Z" />
+      <circle cx="6" cy="7.6" r="2.2" fill={metal.light} stroke={metal.edge} strokeWidth="0.6" />
+      <circle cx="18" cy="3.2" r="2.2" fill={metal.light} stroke={metal.edge} strokeWidth="0.6" />
+      <circle cx="30" cy="7.6" r="2.2" fill={metal.light} stroke={metal.edge} strokeWidth="0.6" />
     </svg>
   )
 }
