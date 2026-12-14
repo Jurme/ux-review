@@ -103,53 +103,54 @@ export function CalendarBoard() {
         }
       />
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-xl bg-[#F7F7F7] p-1">
-          {(["week", "month", "day"] as View[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => {
-                if (item === "day") setCursor(parseISODate(dateInTimeZone(workspace.timezone)))
-                setView(item)
-              }}
-              className={cn("h-8 rounded-lg px-3 text-[13px] font-medium capitalize", tap, view === item ? "bg-white text-[#222] shadow-sm" : "text-[#717171]")}
-            >
-              {item}
-            </button>
+      <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-[#F7F7F7] p-1">
+            {(["week", "month", "day"] as View[]).map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => {
+                  if (item === "day") setCursor(parseISODate(dateInTimeZone(workspace.timezone)))
+                  setView(item)
+                }}
+                className={cn("h-8 rounded-lg px-3 text-[13px] font-medium capitalize", tap, view === item ? "bg-white text-[#222] shadow-sm" : "text-[#717171]")}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-xl")} onClick={() => shift(-1)} aria-label="Previous">
+            <ChevronLeft />
+          </button>
+          <button type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-xl")} onClick={() => shift(1)} aria-label="Next">
+            <ChevronRight />
+          </button>
+          <Filter
+            label="Type"
+            value={bucket}
+            onChange={(value) => setBucket(value as "all" | "invited" | "sent")}
+            options={[
+              { value: "invited", label: "Invited to review" },
+              { value: "sent", label: "Sent for review" },
+            ]}
+          />
+          <Filter label="Project" value={project} onChange={setProject} options={projects.map((item) => ({ value: item, label: item }))} />
+          <Filter
+            label="Status"
+            value={status}
+            onChange={(value) => setStatus(value as ReviewListStatus | "all")}
+            options={(Object.keys(STATUS_META) as ReviewListStatus[]).map((item) => ({ value: item, label: STATUS_META[item].label }))}
+          />
+        </div>
+        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+          {(Object.keys(STATUS_META) as ReviewListStatus[]).map((item) => (
+            <span key={item} className="inline-flex items-center gap-1.5 text-[12px] text-[#717171]">
+              <span className={cn("size-2 rounded-full", STATUS_META[item].dot)} />
+              {STATUS_META[item].label}
+            </span>
           ))}
         </div>
-        <button type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-xl")} onClick={() => shift(-1)} aria-label="Previous">
-          <ChevronLeft />
-        </button>
-        <button type="button" className={cn(buttonVariants({ variant: "outline", size: "icon" }), "rounded-xl")} onClick={() => shift(1)} aria-label="Next">
-          <ChevronRight />
-        </button>
-        <Filter
-          label="Type"
-          value={bucket}
-          onChange={(value) => setBucket(value as "all" | "invited" | "sent")}
-          options={[
-            { value: "invited", label: "Invited to review" },
-            { value: "sent", label: "Sent for review" },
-          ]}
-        />
-        <Filter label="Project" value={project} onChange={setProject} options={projects.map((item) => ({ value: item, label: item }))} />
-        <Filter
-          label="Status"
-          value={status}
-          onChange={(value) => setStatus(value as ReviewListStatus | "all")}
-          options={(Object.keys(STATUS_META) as ReviewListStatus[]).map((item) => ({ value: item, label: STATUS_META[item].label }))}
-        />
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-3">
-        {(Object.keys(STATUS_META) as ReviewListStatus[]).map((item) => (
-          <span key={item} className="inline-flex items-center gap-1.5 text-[12px] text-[#717171]">
-            <span className={cn("size-2 rounded-full", STATUS_META[item].dot)} />
-            {STATUS_META[item].label}
-          </span>
-        ))}
       </div>
 
       <div className="mt-5">
