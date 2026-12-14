@@ -3,12 +3,10 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
-import { toast } from "sonner"
 import {
   Archive,
   Bell,
   CalendarDays,
-  CircleHelp,
   CircleUser,
   FolderOpen,
   LayoutDashboard,
@@ -190,15 +188,6 @@ export function Sidebar({
           </span>
           {collapsed ? null : "Notifications"}
         </Link>
-        <button
-          type="button"
-          title="Help"
-          className={cn("flex h-11 w-full items-center gap-3 rounded-xl text-[14px] font-medium hover:bg-white/70", collapsed ? "justify-center" : "px-3", tap)}
-          onClick={() => toast("Help is coming soon.")}
-        >
-          <CircleHelp className="size-[18px]" strokeWidth={1.75} />
-          {collapsed ? null : "Help"}
-        </button>
         <DropdownMenu>
           <DropdownMenuTrigger className={cn("flex h-12 w-full items-center gap-3 rounded-xl text-left hover:bg-white/70", collapsed ? "justify-center" : "px-2", tap)}>
             <Avatar user={user} size={40} />
