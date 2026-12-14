@@ -1,8 +1,9 @@
 import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
 import { isEmail } from "@/lib/format"
+import { crossSiteBlocked } from "@/lib/request-origin"
 import { appOrigin } from "@/lib/server/app-origin"
 import { observeRoute } from "@/lib/server/observe"
-import { createPortalInvitation, isExpiredPortalInvitation, listPendingPortalInvitations, revokePortalInvitation } from "@/lib/server/signup"
+import { createPortalInvitation, isExpiredPortalInvitation, isPendingPortalInvitation, listPendingPortalInvitations, revokePortalInvitation } from "@/lib/server/signup"
 import { currentProfile } from "@/lib/server/workspace"
 import { deleteSupabaseAuthUser, inviteSupabaseUser } from "@/lib/server/supabase-auth"
 
@@ -29,6 +30,8 @@ export function POST(request: Request) {
 }
 
 async function sendInvitation(request: Request) {
+  const blocked = crossSiteBlocked(request)
+  if (blocked) return blocked
   const result = await adminProfile()
   if (result.response) return result.response
 
@@ -71,10 +74,14 @@ export function DELETE(request: Request) {
 }
 
 async function cancelInvitation(request: Request) {
+  const blocked = crossSiteBlocked(request)
+  if (blocked) return blocked
   const result = await adminProfile()
   if (result.response) return result.response
   const email = new URL(request.url).searchParams.get("email")?.trim().toLowerCase() ?? ""
   if (!isEmail(email)) return Response.json({ ok: false, message: "Enter a valid email address." }, { status: 400 })
+  const invited = (await isPendingPortalInvitation(email)) || (await isExpiredPortalInvitation(email))
+  if (!invited) return Response.json({ ok: false, message: "That invitation is not pending." }, { status: 404 })
   await revokePortalInvitation(email)
   await deleteSupabaseAuthUser(email).catch(() => undefined)
   return Response.json({ ok: true })

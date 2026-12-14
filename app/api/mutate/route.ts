@@ -1,3 +1,4 @@
+import { crossSiteBlocked } from "@/lib/request-origin"
 import { observeRoute } from "@/lib/server/observe"
 import { currentProfile, isAction, mutateWorkspace } from "@/lib/server/workspace"
 
@@ -6,10 +7,16 @@ export function POST(request: Request) {
 }
 
 async function postMutation(request: Request) {
+  const blocked = crossSiteBlocked(request)
+  if (blocked) return blocked
+  const length = Number(request.headers.get("content-length") || 0)
+  if (Number.isFinite(length) && length > 1_000_000) {
+    return Response.json({ ok: false, message: "That change could not be read." }, { status: 413 })
+  }
   const profile = await currentProfile()
   if (!profile) return Response.json({ error: "signed_out" }, { status: 401, headers: { "cache-control": "private, no-store" } })
   const body = (await request.json().catch(() => null)) as { action?: unknown; args?: unknown; revision?: unknown } | null
-  if (!body || !isAction(body.action) || !Array.isArray(body.args) || typeof body.revision !== "number") {
+  if (!body || !isAction(body.action) || !Array.isArray(body.args) || body.args.length > 8 || typeof body.revision !== "number" || !Number.isFinite(body.revision)) {
     return Response.json({ ok: false, message: "That change could not be read." }, { status: 400 })
   }
   const result = await mutateWorkspace(profile, body.action, body.args, body.revision)

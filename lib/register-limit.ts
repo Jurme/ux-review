@@ -16,6 +16,28 @@ export function clientAddress(request: Request) {
   return forwarded || request.headers.get("x-real-ip")?.trim() || "unknown"
 }
 
+const recoveryBuckets = globalThis as unknown as {
+  uxReviewRecoveryIp?: Map<string, number[]>
+  uxReviewRecoveryAll?: number[]
+}
+
+export function allowRecovery(address: string) {
+  const now = Date.now()
+  const byIp = (recoveryBuckets.uxReviewRecoveryIp ??= new Map())
+  const all = recent(recoveryBuckets.uxReviewRecoveryAll ?? [], now)
+  const mine = recent(byIp.get(address) ?? [], now)
+  if (mine.length >= MAX_PER_IP || all.length >= 30) {
+    byIp.set(address, mine)
+    recoveryBuckets.uxReviewRecoveryAll = all
+    return false
+  }
+  mine.push(now)
+  all.push(now)
+  byIp.set(address, mine)
+  recoveryBuckets.uxReviewRecoveryAll = all
+  return true
+}
+
 export function allowRegistration(address: string) {
   const now = Date.now()
   const byIp = (buckets.uxReviewRegisterIp ??= new Map())

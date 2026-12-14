@@ -11,6 +11,7 @@ import {
 import { boardColumn, PENDING_REMIND_MS, RESOLVE_ARCHIVE_DAYS } from "@/lib/progress"
 import { addDaysISO, clip, dateInTimeZone, diffDays, formatDay, normalizeHttpUrl, timeInTimeZone, uid } from "@/lib/format"
 import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
+import { REMINDER_OPTIONS, TIMEZONES } from "@/lib/constants"
 import type {
   Activity,
   AppState,
@@ -732,6 +733,7 @@ export function updateMember(
 ): Mutation {
   const user = actor(state)
   if (!user || user.role !== "admin") return same(state, "Only an admin can change roles.")
+  if (patch.role !== undefined && patch.role !== "admin" && patch.role !== "member") return same(state, "That role is not valid.")
   const target = state.users.find((item) => item.id === id)
   if (!target) return same(state, "That person is no longer here.")
   if (patch.role === "admin" && target.email.toLowerCase() !== PRIMARY_ADMIN_EMAIL) return same(state, "Only the primary administrator can hold the admin role.")
@@ -821,6 +823,14 @@ export function updateWorkspace(
   if (!user || user.role !== "admin") return same(state, "Only an admin can change workspace settings.")
   const name = clip(patch.name, 60)
   if (!name) return same(state, "The workspace needs a name.")
+  const zones = new Set(TIMEZONES.map((zone) => zone.value))
+  if (typeof patch.timezone !== "string" || (!zones.has(patch.timezone) && patch.timezone !== state.workspace.timezone)) {
+    return same(state, "Choose a time zone from the list.")
+  }
+  const reminders = new Set(REMINDER_OPTIONS.map((item) => Number(item.value)))
+  if (patch.reminderHours !== null && (typeof patch.reminderHours !== "number" || !reminders.has(patch.reminderHours))) {
+    return same(state, "Choose a reminder from the list.")
+  }
   return done({
     ...state,
     workspace: { ...state.workspace, name, timezone: patch.timezone, reminderHours: patch.reminderHours },

@@ -99,8 +99,8 @@ export async function migratePrimaryAdminPassword(email: string, password: strin
   return signInSupabase(email, password)
 }
 
-export async function clearLegacyCredentials() {
-  await sql("delete from account_credentials").catch(() => [])
+export async function clearLegacyCredentials(email: string) {
+  await sql("delete from account_credentials where email = $1", [email.trim().toLowerCase()]).catch(() => [])
 }
 
 export async function inviteSupabaseUser(email: string, name: string, redirectTo: string, title = "") {

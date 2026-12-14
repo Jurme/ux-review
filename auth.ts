@@ -86,7 +86,7 @@ const providers = [
       }
       if (!supabaseUser) throw new NoAccount()
       stage = "legacy_credential_cleanup"
-      if (email === PRIMARY_ADMIN_EMAIL && verifiedWithSupabase) await clearLegacyCredentials()
+      if (email === PRIMARY_ADMIN_EMAIL && verifiedWithSupabase) await clearLegacyCredentials(email)
       stage = "invitation_access_check"
       const gate = await signInGate(email)
       if (gate === "pending") throw new NeedsApproval()

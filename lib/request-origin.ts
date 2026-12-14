@@ -17,6 +17,12 @@ export function withForwardedOrigin(request: NextRequest) {
   return new NextRequest(url, { headers, method: request.method, body: request.body, duplex: "half" })
 }
 
+export function crossSiteBlocked(request: Request) {
+  const site = request.headers.get("sec-fetch-site")
+  if (!site || site === "same-origin" || site === "none") return null
+  return Response.json({ ok: false, message: "That request was blocked." }, { status: 403 })
+}
+
 function first(value: string | null) {
   return value?.split(",")[0]?.trim() ?? ""
 }
