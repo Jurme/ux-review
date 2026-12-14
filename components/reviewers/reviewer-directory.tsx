@@ -67,7 +67,7 @@ function WeekBoard({
             <Link key={row.person.id} href={`/people/${row.person.id}`} className={cn("flex min-w-0 flex-1 flex-col items-center sm:w-[150px] sm:flex-none", first && "mb-4")}>
               <span className="relative">
                 <span className="avatar-float relative inline-flex" style={{ animationDelay: anchor.delay }}>
-                  <Crown place={row.place as 1 | 2 | 3} />
+                  <Crown place={row.place as 1 | 2 | 3} seat={anchor.top} eyes={anchor.eyes} faceWidth={anchor.width} />
                   <Avatar user={row.person} size={96} float={false} />
                 </span>
                 <span className={cn(
@@ -107,14 +107,19 @@ function WeekBoard({
   )
 }
 
-function Crown({ place }: { place: 1 | 2 | 3 }) {
-  const width = place === 1 ? 92 : 76
+function Crown({ place, seat, eyes, faceWidth }: { place: 1 | 2 | 3; seat: number; eyes: number; faceWidth: number }) {
+  const size = 96
+  const headWidth = Math.max(48, Math.round(faceWidth * size))
+  const width = Math.round(headWidth * (place === 1 ? 0.86 : 0.74))
   const height = Math.round(width * crownAspect)
+  const head = Math.round(seat * size)
+  const aboveEyes = Math.round(eyes * size) - 4
+  const bury = Math.min(Math.round(height * 0.46), Math.max(0, aboveEyes - head))
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 [&_svg]:block [&_svg]:size-full"
-      style={{ width, height, top: 26 - height }}
+      className="pointer-events-none absolute left-1/2 -translate-x-1/2 [&_svg]:block [&_svg]:size-full"
+      style={{ width, height, top: head + bury - height }}
       dangerouslySetInnerHTML={{ __html: crownMarkup[place] }}
     />
   )
