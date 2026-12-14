@@ -29,6 +29,7 @@ const blank = (): CriterionDraft => ({
 
 export function CriteriaManager() {
   const { criteria, user } = useWorkspace()
+  const [viewing, setViewing] = useState<Criterion | null>(null)
   const [draft, setDraft] = useState<CriterionDraft | null>(null)
   const [saving, setSaving] = useState(false)
   const [removeId, setRemoveId] = useState<string | null>(null)
@@ -69,13 +70,15 @@ export function CriteriaManager() {
         <ul className="divide-y divide-[#EBEBEB]">
           {shown.map((item, index) => (
               <li key={item.id} className="flex items-start gap-4 px-6 py-3 transition-colors hover:bg-[#F7F7F7]">
-                <span className="w-10 shrink-0 pt-1 text-[13px] text-[#717171]">{String(item.order).padStart(2, "0")}</span>
-                <button type="button" onClick={() => open(item)} className={cn("min-w-0 flex-1 text-left", tap)}>
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{item.name}</span>
-                    {!item.active ? <span className="text-[12px] text-[#717171]">Inactive</span> : null}
+                <button type="button" onClick={() => setViewing(item)} className={cn("flex min-w-0 flex-1 items-start gap-4 text-left", tap)} aria-label={`View ${item.name}`}>
+                  <span className="w-10 shrink-0 pt-1 text-[13px] text-[#717171]">{String(item.order).padStart(2, "0")}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{item.name}</span>
+                      {!item.active ? <span className="text-[12px] text-[#717171]">Inactive</span> : null}
+                    </span>
+                    <span className="mt-1 block text-[14px] leading-6 text-[#717171]">{item.description}</span>
                   </span>
-                  <span className="mt-1 block text-[14px] leading-6 text-[#717171]">{item.description}</span>
                 </button>
                 <RowMenu
                   label={`Actions for ${item.name}`}
@@ -93,6 +96,7 @@ export function CriteriaManager() {
       )}
       </SettingsSection>
 
+      {viewing ? <CriterionView item={viewing} onClose={() => setViewing(null)} /> : null}
       {draft ? (
         <CriterionDialog
           draft={draft}
@@ -127,11 +131,56 @@ export function CriteriaManager() {
             if (result?.ok) {
               setRemoveId(null)
               if (draft?.id === id) setDraft(null)
+              if (viewing?.id === id) setViewing(null)
             }
           })()
         }}
       />
     </>
+  )
+}
+
+function CriterionView({ item, onClose }: { item: Criterion; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose])
+
+  const priority = item.priority ? item.priority.charAt(0).toUpperCase() + item.priority.slice(1) : "None"
+
+  return (
+    <div className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-8">
+      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={onClose} />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[640px] items-center" onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="criterion-view-title" className="relative max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8">
+          <button type="button" className={cn("absolute top-4 right-4 grid size-9 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Close" onClick={onClose}>
+            <X className="size-5" />
+          </button>
+          <p className="text-[13px] font-medium text-[#717171]">{item.category} · {item.active ? "Active" : "Inactive"}</p>
+          <h2 id="criterion-view-title" className="mt-1 pr-10 text-[28px] font-semibold tracking-tight text-[#222]">{item.name}</h2>
+          <dl className="mt-6 space-y-5">
+            <div>
+              <dt className="text-[13px] font-semibold text-[#222]">Description</dt>
+              <dd className="mt-1 text-[15px] leading-6 text-[#222]">{item.description || "No description yet."}</dd>
+            </div>
+            <div>
+              <dt className="text-[13px] font-semibold text-[#222]">Review guidance</dt>
+              <dd className="mt-1 whitespace-pre-wrap text-[15px] leading-6 text-[#222]">{item.guidance || "No guidance yet."}</dd>
+            </div>
+            <div>
+              <dt className="text-[13px] font-semibold text-[#222]">Default priority</dt>
+              <dd className="mt-1 text-[15px] text-[#222]">{priority}</dd>
+            </div>
+          </dl>
+          <div className="mt-6 flex justify-end">
+            <button type="button" className={cn("btn", tap)} onClick={onClose}>Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 
