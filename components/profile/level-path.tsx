@@ -61,7 +61,7 @@ export function LevelPath({
               <div className={cn("relative", current ? "h-[180px]" : "h-[136px]")} style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
                 {current ? (
                   <span className="absolute top-0 left-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-[#FF4B9A] bg-white px-3 py-1 text-[12px] font-extrabold tracking-wide text-[#FF4B9A] shadow-[0_2px_0_#FF4B9A]">
-                    JUMP HERE?
+                    You're here
                     <span className="absolute top-full left-1/2 -translate-x-1/2 border-x-[7px] border-t-[8px] border-x-transparent border-t-[#FF4B9A]" />
                   </span>
                 ) : null}
