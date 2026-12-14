@@ -187,9 +187,6 @@ export function ProfileView({ personId }: { personId: string }) {
     </div>
     <div className={pageWrap("!pt-2 shrink-0")}>
       <section className="mt-6">
-        <p className="text-center text-[14px] font-medium text-[#717171]">
-          {progress.next ? `${total} peer review${total === 1 ? "" : "s"} · ${progress.next.need - total} more to reach Level ${progress.next.level}, ${progress.next.title}.` : `${total} peer review${total === 1 ? "" : "s"}. Every level on the path is done.`}
-        </p>
         <LevelPath total={total} level={progress.level} face={face} color={tone} />
       </section>
       {lookOpen ? (

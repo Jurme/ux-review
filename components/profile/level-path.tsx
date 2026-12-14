@@ -59,7 +59,12 @@ export function LevelPath({
           return (
             <li key={step.level}>
               {showBridge ? <UnitMark title={bridge.title} /> : null}
-              <div className={cn("relative", current ? "h-[180px]" : "h-[136px]")} style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
+              <div className={cn("group relative", current ? "h-[180px]" : "h-[136px]")} style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
+                {step.level === level + 1 ? (
+                  <span className="pointer-events-none absolute top-0 left-0 z-20 hidden w-max max-w-[220px] -translate-x-1/2 -translate-y-[calc(100%+8px)] rounded-xl border border-[#EBEBEB] bg-white px-3 py-2 text-center text-[12px] font-medium leading-5 text-[#222] shadow-[0_8px_24px_rgba(0,0,0,0.08)] group-hover:block">
+                    {total} peer review{total === 1 ? "" : "s"} · {step.need - total} more to reach Level {step.level}, {step.title}.
+                  </span>
+                ) : null}
                 {current ? (
                   <span className="absolute top-0 left-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-xl border-2 border-[#FF4B9A] bg-white px-3 py-1 text-[12px] font-extrabold tracking-wide text-[#FF4B9A] shadow-[0_2px_0_#FF4B9A]">
                     You're here
