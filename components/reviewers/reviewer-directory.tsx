@@ -9,7 +9,7 @@ import { useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 export function ReviewerDirectory() {
-  const { user, users, reviews, feedback } = useWorkspace()
+  const { user, users, reviews, feedback, workspace } = useWorkspace()
   const [scope, setScope] = useState<"week" | "overall">("week")
   const [now, setNow] = useState<number | null>(null)
   useEffect(() => {
@@ -18,13 +18,13 @@ export function ReviewerDirectory() {
   }, [])
   if (!user) return null
 
-  const rows = now === null ? null : rankPeople(users, reviews, feedback, now, scope)
+  const rows = now === null ? null : rankPeople(users, reviews, feedback, now, scope, workspace?.timezone)
 
   return (
     <div className={pageWrap()}>
       <PageHeader
         title="Leaderboard"
-        description={scope === "week" ? "Peer reviews finished in the last 7 days." : "Every peer review finished so far."}
+        description={scope === "week" ? "Peer reviews finished this week." : "Every peer review finished so far."}
       />
       <div className="mt-6 flex flex-wrap gap-2">
         <button type="button" className={cn("chip", scope === "week" && "chip-on", tap)} onClick={() => setScope("week")}>This week</button>

@@ -1,4 +1,5 @@
 import { reviewListStatus } from "@/lib/domain"
+import { dateInTimeZone, timeInTimeZone } from "@/lib/format"
 import type { Feedback, Review, User } from "@/lib/types"
 
 export const LEVELS = [
@@ -79,12 +80,43 @@ export function archiveWarning(resolvedAt: string | undefined, now = Date.now())
   return "Archives in 2 days"
 }
 
-export function weekStart(now = Date.now()) {
-  return now - 7 * DAY
+export function weekStart(now = Date.now(), timeZone = "Asia/Thimphu") {
+  const today = dateInTimeZone(timeZone, new Date(now))
+  return zonedMidnight(timeZone, mondayISO(today))
 }
 
-export function rankPeople(users: User[], reviews: Review[], feedback: Feedback[], now: number, scope: "week" | "overall" = "week") {
-  const since = weekStart(now)
+function mondayISO(iso: string) {
+  const [year, month, day] = iso.split("-").map(Number)
+  const date = new Date(Date.UTC(year || 1970, (month || 1) - 1, day || 1))
+  const weekday = date.getUTCDay()
+  date.setUTCDate(date.getUTCDate() + (weekday === 0 ? -6 : 1 - weekday))
+  const y = date.getUTCFullYear()
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0")
+  const d = String(date.getUTCDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+function zoneOffsetMs(timeZone: string, utcMs: number) {
+  const date = dateInTimeZone(timeZone, new Date(utcMs))
+  const time = timeInTimeZone(timeZone, new Date(utcMs))
+  const [year, month, day] = date.split("-").map(Number)
+  const [hour, minute] = time.split(":").map(Number)
+  return Date.UTC(year || 1970, (month || 1) - 1, day || 1, hour || 0, minute || 0) - utcMs
+}
+
+function zonedMidnight(timeZone: string, iso: string) {
+  const [year, month, day] = iso.split("-").map(Number)
+  let utc = Date.UTC(year || 1970, (month || 1) - 1, day || 1)
+  for (let pass = 0; pass < 3; pass += 1) {
+    const next = Date.UTC(year || 1970, (month || 1) - 1, day || 1) - zoneOffsetMs(timeZone, utc)
+    if (next === utc) break
+    utc = next
+  }
+  return utc
+}
+
+export function rankPeople(users: User[], reviews: Review[], feedback: Feedback[], now: number, scope: "week" | "overall" = "week", timeZone = "Asia/Thimphu") {
+  const since = weekStart(now, timeZone)
   return users
     .filter((person) => person.accountStatus === "active")
     .map((person) => ({
