@@ -30,10 +30,11 @@ export function PasswordSetup() {
   const callbackUrl = useSyncExternalStore(subscribeToCallback, callbackLocation, () => "")
   const query = callbackUrl.split("#")[0] || ""
   const fragment = new URLSearchParams(callbackUrl.split("#")[1] || "")
-  const requestedFlow = new URLSearchParams(query).get("flow") || fragment.get("type")
+  const queryParams = new URLSearchParams(query)
+  const requestedFlow = queryParams.get("flow") || queryParams.get("type") || fragment.get("type")
   const flow: Flow = requestedFlow === "recovery" ? "recovery" : "invite"
-  const fragmentAccessToken = fragment.get("access_token") || new URLSearchParams(query).get("access_token") || ""
-  const tokenHash = fragment.get("token_hash") || new URLSearchParams(query).get("token_hash") || ""
+  const fragmentAccessToken = fragment.get("access_token") || queryParams.get("access_token") || ""
+  const tokenHash = queryParams.get("token_hash") || fragment.get("token_hash") || ""
   const [exchangedAccessToken, setExchangedAccessToken] = useState("")
   const accessToken = fragmentAccessToken || exchangedAccessToken
   const hasUsableLink = Boolean(accessToken || tokenHash)
@@ -43,16 +44,18 @@ export function PasswordSetup() {
   const [confirmation, setConfirmation] = useState("")
   const [message, setMessage] = useState("")
   const [pending, setPending] = useState(false)
-  const queryParams = new URLSearchParams(query)
   const pkceCode = queryParams.get("code") || ""
   const hasCallbackError = fragment.has("error") || fragment.has("error_code") || queryParams.has("error") || queryParams.has("error_code")
   const waitingForCode = Boolean(pkceCode && !fragmentAccessToken)
   const linkInvalid = Boolean(callbackUrl && !exchangePending && !waitingForCode && hasCallbackError)
+  const openedWithoutToken = Boolean(callbackUrl && !hasUsableLink && !exchangePending && !waitingForCode && !hasCallbackError)
   const displayedMessage = message || (exchangePending || waitingForCode
     ? "Verifying your secure link…"
     : callbackUrl && hasCallbackError
       ? "This password link is invalid or expired. Request a new one."
-      : "")
+      : openedWithoutToken
+        ? "This link arrived without its token, so the form stays locked. Ask for a new invitation."
+        : "")
 
   useEffect(() => {
     if (fragmentAccessToken) return
