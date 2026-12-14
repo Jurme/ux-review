@@ -22,7 +22,7 @@ HTML body:
     </tr>
     <tr>
       <td style="padding:24px 36px 8px;">
-        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Choose and confirm a new password. After it is saved, you’ll be signed in to your account.</p>
+        <p style="margin:0;font-size:15px;line-height:1.7;color:#555b66;">Follow the secure link below to choose and confirm a new password. After it’s saved, you’ll be signed in to your workspace.</p>
       </td>
     </tr>
     <tr>
@@ -34,7 +34,7 @@ HTML body:
       <td style="padding:0 36px 30px;">
         <p style="margin:0 0 8px;font-size:12px;line-height:1.6;color:#777d86;">If the button doesn’t work, copy this link into your browser:</p>
         <p style="margin:0;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#777d86;">{{ .SiteURL }}/setup-password?flow=recovery&amp;token_hash={{ .TokenHash }}&amp;type=recovery</p>
-        <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#777d86;">This link is single-use and expires. If you didn’t request a password reset, you can ignore this email; your password will not change.</p>
+        <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#777d86;">This link is single-use and expires. If you didn’t request a password reset, you can safely ignore this email; your password won’t change.</p>
       </td>
     </tr>
   </table>
