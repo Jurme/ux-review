@@ -115,11 +115,12 @@ function Crown({ place, seat, eyes, faceWidth }: { place: 1 | 2 | 3; seat: numbe
   const head = Math.round(seat * size)
   const aboveEyes = Math.round(eyes * size) - 4
   const bury = Math.min(Math.round(height * 0.18), Math.max(0, aboveEyes - head))
+  const drop = 4
   return (
     <span
       aria-hidden
       className="pointer-events-none absolute left-1/2 -translate-x-1/2 [&_svg]:block [&_svg]:size-full"
-      style={{ width, height, top: head + bury - height }}
+      style={{ width, height, top: head + bury - height + drop }}
       dangerouslySetInnerHTML={{ __html: crownMarkup[place] }}
     />
   )
