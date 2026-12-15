@@ -68,14 +68,14 @@ export function ReviewWorkspace({ id }: { id: string }) {
         <ArrowLeft className="size-4" /> All reviews
       </button>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#222] md:text-[30px]">{review.title}</h1>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[28px] font-semibold tracking-tight break-words text-[#222] md:text-[30px]">{review.title}</h1>
           <p className="mt-2 text-[14px] text-[#717171]">
             {[review.project, review.feature, owner?.name, windowLabel(review.startDate, review.deadline)].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {manager && review.lifecycle === "draft" ? (
             <button type="button" className={cn(solidBtn, tap)} onClick={() => act(publishReview(review.id))}>Publish</button>
           ) : null}
