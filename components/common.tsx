@@ -300,14 +300,16 @@ export function NativeSelect({
 export function RowMenu({
   label,
   items,
+  className,
 }: {
   label: string
   items: { label: string; onClick: () => void; destructive?: boolean; disabled?: boolean }[]
+  className?: string
 }) {
   if (items.length === 0) return null
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn("grid size-8 place-items-center rounded-full text-[#717171] hover:bg-[#F7F7F7] hover:text-[#222]", tap)} aria-label={label}>
+      <DropdownMenuTrigger className={cn("grid size-8 place-items-center rounded-full text-[#717171] hover:bg-[#F7F7F7] hover:text-[#222] data-[popup-open]:opacity-100", tap, className)} aria-label={label}>
         <MoreHorizontal className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="bottom" sideOffset={4} className="min-w-[168px] rounded-xl p-1">

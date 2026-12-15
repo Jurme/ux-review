@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, Check, ExternalLink, Pencil, Plus, X } from "lucide-react"
+import { ArrowLeft, Check, ExternalLink, Plus, X } from "lucide-react"
 import { Avatar, EmptyState, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
 import { assignedReviewers, isManager, phaseOf, reviewProgress, reviewToDraft, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
@@ -381,6 +381,17 @@ function Note({
     setEditing(false)
   }
 
+  async function remove() {
+    for (const entry of groupedItems) {
+      const removed = await deleteFeedback(entry.id)
+      if (!removed.ok) {
+        toast.error(removed.message || "Could not delete that feedback.")
+        return
+      }
+    }
+    toast.success("Feedback deleted.")
+  }
+
   return (
     <li className="group/note border-b border-[#EFEFEF] py-6">
       {editing ? (
@@ -413,17 +424,14 @@ function Note({
               <p className="mt-1 text-[13px] text-[#717171]">{author} · {criteriaNames.join(", ")}</p>
             </div>
             {canEdit ? (
-              <button
-                type="button"
-                className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7] focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/note:opacity-100",
-                  tap,
-                )}
-                aria-label="Edit feedback"
-                onClick={startEdit}
-              >
-                <Pencil className="size-4" />
-              </button>
+              <RowMenu
+                label="Feedback actions"
+                className="shrink-0 text-[#222] focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/note:opacity-100"
+                items={[
+                  { label: "Edit", onClick: startEdit },
+                  { label: "Delete", destructive: true, onClick: () => { void remove() } },
+                ]}
+              />
             ) : null}
           </div>
           {item.recommendation ? <p className="mt-3 max-w-[68ch] text-[14px] leading-6 text-[#3C3C3C]">{item.recommendation}</p> : null}
