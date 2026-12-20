@@ -192,8 +192,8 @@ export function ProfileView({ personId }: { personId: string }) {
     </div>
     <div className={pageWrap("!pt-2 shrink-0")}>
       <section className="mt-6">
-        <div className="mx-auto flex w-full max-w-[440px] justify-center">
-          <div className="flex w-full rounded-full bg-[#F3F3F3] p-1.5" role="tablist" aria-label="Profile">
+        <div className="flex justify-center">
+          <div className="inline-grid grid-cols-2 rounded-xl bg-[#F7F7F7] p-1" role="tablist" aria-label="Profile">
             {([
               ["level", "Level"],
               ["collectables", "Collectables"],
@@ -204,9 +204,9 @@ export function ProfileView({ personId }: { personId: string }) {
                 role="tab"
                 aria-selected={tab === id}
                 className={cn(
-                  "h-11 flex-1 rounded-full px-4 text-[16px] font-semibold",
+                  "h-8 rounded-lg px-3 text-[13px] font-medium",
                   tap,
-                  tab === id ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]" : "text-[#8A8A8A]",
+                  tab === id ? "bg-white text-[#222] shadow-sm" : "text-[#717171]",
                 )}
                 onClick={() => setTab(id)}
               >
