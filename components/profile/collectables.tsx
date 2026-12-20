@@ -21,6 +21,11 @@ export function CollectableGrid({
   const earned = owned.length
   const nextAt = earned >= COLLECTABLES.length ? null : (earned + 1) * 10
   const open = COLLECTABLES.find((card) => card.id === openId) ?? null
+  const ordered = [...COLLECTABLES].sort((left, right) => {
+    const leftRevealed = held.get(left.id)?.revealed ? 0 : 1
+    const rightRevealed = held.get(right.id)?.revealed ? 0 : 1
+    return leftRevealed - rightRevealed
+  })
 
   async function reveal(cardId: string) {
     const result = await revealCollectable(cardId)
@@ -43,7 +48,7 @@ export function CollectableGrid({
         </div>
       </div>
       <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {COLLECTABLES.map((card) => {
+        {ordered.map((card) => {
           const mineCard = held.get(card.id)
           const revealed = Boolean(mineCard?.revealed)
           const canReveal = Boolean(mine && mineCard && !revealed)
