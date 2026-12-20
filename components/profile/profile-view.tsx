@@ -41,6 +41,7 @@ export function ProfileView({ personId }: { personId: string }) {
   const [from, setFrom] = useState("")
   const [until, setUntil] = useState("")
   const [savingAway, setSavingAway] = useState(false)
+  const [tab, setTab] = useState<"level" | "collectables">("level")
   useEffect(() => {
     if (!workspace) return
     const id = window.setTimeout(() => setToday(dateInTimeZone(workspace.timezone)), 0)
@@ -185,7 +186,37 @@ export function ProfileView({ personId }: { personId: string }) {
     </div>
     <div className={pageWrap("!pt-2 shrink-0")}>
       <section className="mt-6">
-        <LevelPath total={total} level={progress.level} face={face} color={tone} />
+        <div className="flex justify-center">
+          <div className="inline-flex rounded-full bg-[#F3F3F3] p-1.5" role="tablist" aria-label="Profile">
+            {([
+              ["level", "Level"],
+              ["collectables", "Collectables"],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                className={cn(
+                  "h-11 rounded-full px-6 text-[16px] font-semibold",
+                  tap,
+                  tab === id ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.08)]" : "text-[#8A8A8A]",
+                )}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {tab === "level" ? (
+          <LevelPath total={total} level={progress.level} face={face} color={tone} />
+        ) : (
+          <div className="mx-auto mt-10 max-w-[440px] pb-10 text-center">
+            <p className="text-[18px] font-semibold tracking-tight text-[#222]">No collectables yet</p>
+            <p className="mt-2 text-[14px] leading-6 text-[#717171]">Anything you collect will show up here.</p>
+          </div>
+        )}
       </section>
       {lookOpen ? (
         <div className="fixed inset-0 z-[70] grid place-items-end px-4 py-6 sm:place-items-center">
