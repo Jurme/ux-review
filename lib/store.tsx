@@ -378,6 +378,14 @@ export function updateProfile(patch: { name: string; title: string; avatar?: str
   return run("updateProfile", [patch])
 }
 
+export function claimCollectables(userId: string) {
+  return run("claimCollectables", [userId], { quiet: true })
+}
+
+export function revealCollectable(cardId: string) {
+  return run("revealCollectable", [cardId])
+}
+
 export function setAvailability(range: { from: string; until: string } | null) {
   return run("setAvailability", [range])
 }

@@ -8,7 +8,9 @@ import {
   validateFeedback,
   validateReview,
 } from "@/lib/domain"
-import { boardColumn, PENDING_REMIND_MS, RESOLVE_ARCHIVE_DAYS } from "@/lib/progress"
+import { randomInt } from "crypto"
+import { COLLECTABLE_IDS, COLLECTABLES, cardsEarned } from "@/lib/collectables"
+import { boardColumn, peerReviewIds, PENDING_REMIND_MS, RESOLVE_ARCHIVE_DAYS } from "@/lib/progress"
 import { addDaysISO, clip, dateInTimeZone, diffDays, formatDay, normalizeHttpUrl, timeInTimeZone, uid } from "@/lib/format"
 import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
 import { REMINDER_OPTIONS, TIMEZONES } from "@/lib/constants"
@@ -785,6 +787,58 @@ export function updateProfile(state: AppState, patch: { name: string; title: str
       item.id === user.id ? { ...item, name, title: clip(patch.title, 80), avatar, avatarColor } : item,
     ),
   }, "Profile saved.")
+}
+
+function ownedCards(user: User) {
+  const seen = new Set<string>()
+  const cards: { id: string; revealed?: boolean }[] = []
+  for (const card of user.collectables ?? []) {
+    if (!card || !COLLECTABLE_IDS.has(card.id) || seen.has(card.id)) continue
+    seen.add(card.id)
+    cards.push({ id: card.id, revealed: Boolean(card.revealed) })
+  }
+  return cards
+}
+
+export function claimCollectables(state: AppState, userId: string): Mutation {
+  const actorUser = actor(state)
+  if (!actorUser) return same(state, "Sign in to collect a card.")
+  const person = state.users.find((user) => user.id === userId)
+  if (!person) return same(state, "That person is no longer here.")
+  const owned = ownedCards(person)
+  const entitled = cardsEarned(peerReviewIds(person.id, state.reviews, state.feedback).length)
+  if (owned.length >= entitled) return done(state, "Collection is up to date.")
+  const held = new Set(owned.map((card) => card.id))
+  const next = [...owned]
+  while (next.length < entitled) {
+    const pool = COLLECTABLES.filter((card) => !held.has(card.id))
+    if (!pool.length) break
+    const card = pool[randomInt(pool.length)]
+    held.add(card.id)
+    next.push({ id: card.id, revealed: false })
+  }
+  return done({
+    ...state,
+    users: state.users.map((user) => user.id === person.id ? { ...user, collectables: next } : user),
+  }, next.length === owned.length + 1 ? "A new card is ready to reveal." : "New cards are ready to reveal.")
+}
+
+export function revealCollectable(state: AppState, cardId: string): Mutation {
+  const user = actor(state)
+  if (!user) return same(state, "Sign in to reveal a card.")
+  if (!COLLECTABLE_IDS.has(cardId)) return same(state, "That card is not in this series.")
+  const owned = ownedCards(user)
+  const card = owned.find((item) => item.id === cardId)
+  if (!card) return same(state, "Finish more reviews to earn this card.")
+  if (card.revealed) return done(state, "Already revealed.")
+  return done({
+    ...state,
+    users: state.users.map((item) =>
+      item.id === user.id
+        ? { ...item, collectables: owned.map((entry) => entry.id === cardId ? { ...entry, revealed: true } : entry) }
+        : item,
+    ),
+  }, "Card revealed.")
 }
 
 export function setAvailability(state: AppState, range: { from: string; until: string } | null): Mutation {

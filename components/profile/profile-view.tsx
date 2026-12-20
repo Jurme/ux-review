@@ -8,10 +8,11 @@ import { pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
+import { CollectableGrid } from "@/components/profile/collectables"
 import { LevelMark, LevelPath } from "@/components/profile/level-path"
 import { dateInTimeZone, formatDay, parseISODate, toISODate } from "@/lib/format"
 import { levelFor, peerReviewIds } from "@/lib/progress"
-import { setAvailability, updateProfile, useWorkspace } from "@/lib/store"
+import { claimCollectables, setAvailability, updateProfile, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { faceColor, tap } from "@/lib/presentation"
 import type { User } from "@/lib/types"
@@ -47,6 +48,11 @@ export function ProfileView({ personId }: { personId: string }) {
     const id = window.setTimeout(() => setToday(dateInTimeZone(workspace.timezone)), 0)
     return () => window.clearTimeout(id)
   }, [workspace])
+  const reviewCount = peerReviewIds(personId, reviews, feedback).length
+  useEffect(() => {
+    if (!user) return
+    void claimCollectables(personId)
+  }, [personId, user?.id, reviewCount])
   if (!user) return null
   if (!person) {
     return (
@@ -212,10 +218,7 @@ export function ProfileView({ personId }: { personId: string }) {
         {tab === "level" ? (
           <LevelPath total={total} level={progress.level} face={face} color={tone} />
         ) : (
-          <div className="mx-auto mt-10 max-w-[440px] pb-10 text-center">
-            <p className="text-[18px] font-semibold tracking-tight text-[#222]">No collectables yet</p>
-            <p className="mt-2 text-[14px] leading-6 text-[#717171]">Anything you collect will show up here.</p>
-          </div>
+          <CollectableGrid owned={profile.collectables ?? []} mine={mine} reviewCount={total} />
         )}
       </section>
       {lookOpen ? (

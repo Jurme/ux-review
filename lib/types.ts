@@ -36,6 +36,7 @@ export type User = {
   avatarColor?: string
   unavailableFrom?: string
   unavailableUntil?: string
+  collectables?: { id: string; revealed?: boolean }[]
 }
 
 export type Workspace = {
