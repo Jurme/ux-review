@@ -50,7 +50,7 @@ export function DashboardView() {
   const coming = scoped
     .filter((review) => dueToday(review) && stillOpen(review))
     .sort((a, b) => a.title.localeCompare(b.title))
-  const counts = Object.fromEntries(COMPLETION.map((status) => [status.id, scoped.filter((review) => boardColumn(review, feedback) === status.id).length])) as Record<BoardColumn, number>
+  const counts = Object.fromEntries(COMPLETION.map((status) => [status.id, visible.filter((review) => boardColumn(review, feedback) === status.id).length])) as Record<BoardColumn, number>
   const todayCounts = Object.fromEntries(STATUS_ORDER.map((status) => [status, scoped.filter((review) => dueToday(review) && reviewListStatus(review.id, feedback, review.ownerId) === status).length])) as Record<ReviewListStatus, number>
   const stats = STATUS_ORDER.map((status) => ({ label: STATUS_META[status].label, value: todayCounts[status] }))
   const peerReviews = peerReviewIds(user.id, reviews, feedback).length
@@ -72,9 +72,9 @@ export function DashboardView() {
             <p className="mt-1 text-[14px] text-[#717171]">{workspace.name} · {formatLongDate(new Date())}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href={`/people/${user.id}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#EBEBEB] bg-white pr-4 pl-1">
-              <Avatar user={user} size={32} />
-              <span className="text-[15px] font-medium text-[#222]">Level {level.level}</span>
+            <Link href={`/people/${user.id}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#EBEBEB] bg-white pr-4 pl-1.5">
+              <LevelMark level={level.level} size={32} />
+              <span className="text-[15px] font-medium text-[#222]">L{level.level}: {level.title}</span>
             </Link>
             <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>
               <Plus />
@@ -188,12 +188,12 @@ export function DashboardView() {
             </p>
           </Link>
           <section className={cn(card, "h-full")}>
-            <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">Completion</h2>
-            <p className="mt-1 text-[13px] text-[#717171]">{scoped.length} invited review{scoped.length === 1 ? "" : "s"}. Reviewed after three peer reviews.</p>
+            <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">All reviews</h2>
+            <p className="mt-1 text-[13px] text-[#717171]">{visible.length} review{visible.length === 1 ? "" : "s"}. Reviewed after three peer reviews.</p>
             <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-[#F3F3F3]">
               {COMPLETION.map((status) => {
-                if (!counts[status.id] || scoped.length === 0) return null
-                return <div key={status.id} className={status.dot} style={{ width: `${(counts[status.id] / scoped.length) * 100}%` }} />
+                if (!counts[status.id] || visible.length === 0) return null
+                return <div key={status.id} className={status.dot} style={{ width: `${(counts[status.id] / visible.length) * 100}%` }} />
               })}
             </div>
             <ul className="mt-4 space-y-2">
