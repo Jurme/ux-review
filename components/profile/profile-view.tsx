@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { pageWrap } from "@/components/common"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
 import { CollectableGrid } from "@/components/profile/collectables"
 import { LevelMark, LevelPath } from "@/components/profile/level-path"
@@ -181,12 +182,29 @@ export function ProfileView({ personId }: { personId: string }) {
             </button>
           ) : null}
         </div>
-        <h1 className="mt-4 text-[32px] font-bold tracking-tight text-[#222]">{profile.name}</h1>
+        <h1 className="mt-4 inline-flex flex-wrap items-center justify-center gap-2.5 text-[32px] font-bold tracking-tight text-[#222]">
+          <span>{profile.name}</span>
+          <TooltipProvider delay={100}>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span
+                    tabIndex={0}
+                    role="img"
+                    aria-label={`Level ${progress.level} · ${progress.title}`}
+                    className="inline-flex cursor-default rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#FF4B9A] focus-visible:ring-offset-2"
+                  />
+                }
+              >
+                <LevelMark level={progress.level} size={28} />
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={8}>
+                Level {progress.level} · {progress.title}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </h1>
         <p className="mt-1 text-[16px] font-medium text-[#6B6B6B]">{profile.title || "Reviewer"}</p>
-        <p className="mt-3 inline-flex items-center gap-2 text-[16px] font-semibold text-[#222]">
-          <LevelMark level={progress.level} size={28} />
-          Level {progress.level} · {progress.title}
-        </p>
         {upcoming ? <p className="mt-2 text-[13px] text-[#717171]">Unavailable {spanLabel(upcoming.from, upcoming.until)}</p> : null}
       </div>
     </div>
