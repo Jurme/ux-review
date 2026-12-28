@@ -396,6 +396,12 @@
 :root[data-theme="dark"] .workspace-scroll:hover::-webkit-scrollbar-thumb {
   background: #4a4a4a;
 }
+.board-overlay-thumb {
+  background: #c8c8c8;
+}
+:root[data-theme="dark"] .board-overlay-thumb {
+  background: #4a4a4a;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .avatar-float,
