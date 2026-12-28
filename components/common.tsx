@@ -329,22 +329,259 @@ export function RowMenu({
   )
 }
 
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value))
+}
+
+type Pt = { x: number; y: number }
+
+function solveIK(hip: Pt, foot: Pt, l1: number, l2: number, bend: 1 | -1): Pt {
+  const dx = foot.x - hip.x
+  const dy = foot.y - hip.y
+  const raw = Math.hypot(dx, dy)
+  const dist = clamp(raw, Math.abs(l1 - l2) + 0.4, l1 + l2 - 0.35)
+  const base = Math.atan2(dy, dx)
+  const cosA = clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1)
+  const angle = base + bend * Math.acos(cosA)
+  return { x: hip.x + Math.cos(angle) * l1, y: hip.y + Math.sin(angle) * l1 }
+}
+
+function perp(a: Pt, b: Pt): Pt {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const len = Math.hypot(dx, dy) || 1
+  return { x: -dy / len, y: dx / len }
+}
+
+function legPath(hip: Pt, joint: Pt, ankle: Pt, pawTilt: number, isRear: boolean): string {
+  // Perpendicular unit vectors pointing left/back and right/forward
+  const n1 = perp(hip, joint)
+  const n2 = perp(joint, ankle)
+  const s1 = n1.x >= 0 ? 1 : -1
+  const s2 = n2.x >= 0 ? 1 : -1
+  const f1x = n1.x * s1
+  const f1y = n1.y * s1
+  const f2x = n2.x * s2
+  const f2y = n2.y * s2
+
+  const hipF = isRear ? 10.5 : 8.8
+  const hipB = isRear ? 10.2 : 8.2
+  const jointF = isRear ? 6.6 : 5.8
+  const jointB = isRear ? 6.4 : 5.8
+  const ankleF = isRear ? 4.4 : 4.8
+  const ankleB = isRear ? 4.6 : 4.4
+
+  const hF = { x: hip.x + f1x * hipF, y: hip.y + f1y * hipF }
+  const hB = { x: hip.x - f1x * hipB, y: hip.y - f1y * hipB }
+  const jF = { x: joint.x + f2x * jointF, y: joint.y + f2y * jointF }
+  const jB = { x: joint.x - f2x * jointB, y: joint.y - f2y * jointB }
+  const aF = { x: ankle.x + f2x * ankleF, y: ankle.y + f2y * ankleF }
+  const aB = { x: ankle.x - f2x * ankleB, y: ankle.y - f2y * ankleB }
+
+  // Broad polar bear paw with slight natural tilt during swing phase
+  const c = Math.cos(pawTilt)
+  const s = Math.sin(pawTilt)
+  const rot = (dx: number, dy: number): Pt => ({
+    x: ankle.x + dx * c - dy * s,
+    y: ankle.y + dx * s + dy * c,
+  })
+  const toeTop = rot(isRear ? 8.2 : 9.0, 0.8)
+  const toeTip = rot(isRear ? 9.6 : 10.4, 3.8)
+  const toeBot = rot(isRear ? 7.4 : 8.2, 5.2)
+  const heelBot = rot(-5.2, 5.2)
+  const heelBack = rot(-6.4, 2.6)
+
+  const midF = { x: (hF.x + jF.x) / 2 + (isRear ? 1.8 : 0.8), y: (hF.y + jF.y) / 2 }
+  const midB = { x: (hB.x + jB.x) / 2 - (isRear ? 2.2 : 1.0), y: (hB.y + jB.y) / 2 }
+  const shinF = { x: (jF.x + aF.x) / 2 + (isRear ? 0.6 : 0.4), y: (jF.y + aF.y) / 2 }
+  const shinB = { x: (jB.x + aB.x) / 2 - (isRear ? 1.6 : 0.8), y: (jB.y + aB.y) / 2 }
+
+  const f = (n: number) => n.toFixed(1)
+  return [
+    `M ${f(hB.x)} ${f(hB.y)}`,
+    `Q ${f(midB.x)} ${f(midB.y)} ${f(jB.x)} ${f(jB.y)}`,
+    `Q ${f(shinB.x)} ${f(shinB.y)} ${f(aB.x)} ${f(aB.y)}`,
+    `Q ${f(heelBack.x)} ${f(heelBack.y)} ${f(heelBot.x)} ${f(heelBot.y)}`,
+    `L ${f(toeBot.x)} ${f(toeBot.y)}`,
+    `Q ${f(toeTip.x)} ${f(toeTip.y)} ${f(toeTop.x)} ${f(toeTop.y)}`,
+    `Q ${f(aF.x + 1.2)} ${f(aF.y + 0.4)} ${f(aF.x)} ${f(aF.y)}`,
+    `Q ${f(shinF.x)} ${f(shinF.y)} ${f(jF.x)} ${f(jF.y)}`,
+    `Q ${f(midF.x)} ${f(midF.y)} ${f(hF.x)} ${f(hF.y)}`,
+    "Z",
+  ].join(" ")
+}
+
+function legCrease(joint: Pt, ankle: Pt, isRear: boolean): string {
+  const f = (n: number) => n.toFixed(1)
+  const ox = isRear ? -5.8 : -5.0
+  return `M ${f(joint.x + ox * 0.6)} ${f(joint.y - 10)} Q ${f(joint.x + ox)} ${f(joint.y)} ${f(ankle.x + ox * 0.7)} ${f(ankle.y - 4)}`
+}
+
+const BEAR_CIRCLE = 168
+const BEAR_SVG_W = 140
+const BEAR_SVG_H = 90
+const BEAR_W = 126
+const BEAR_H = 81
+const BEAR_SCALE = BEAR_W / BEAR_SVG_W
+const BEAR_START_X = -BEAR_W - 8
+const BEAR_END_X = BEAR_CIRCLE + 8
+const BEAR_TRAVEL_PX = BEAR_END_X - BEAR_START_X
+const BEAR_DUTY = 0.6
+const BEAR_STRIDES = 10
+const BEAR_STRIDE_MS = 1250
+const BEAR_CROSS_MS = BEAR_STRIDES * BEAR_STRIDE_MS
+const BEAR_ADVANCE_SVG = BEAR_TRAVEL_PX / BEAR_STRIDES / BEAR_SCALE
+const BEAR_SWEEP_HALF = (BEAR_ADVANCE_SVG * BEAR_DUTY) / 2
+const BEAR_GROUND_Y = 74.5
+const BEAR_ANKLE_Y = BEAR_GROUND_Y - 5.2
+
+function footSample(phase: number, neutralX: number, liftHeight: number) {
+  const p = ((phase % 1) + 1) % 1
+  if (p < BEAR_DUTY) {
+    // Stance phase: foot sweeps linearly backward at exact body speed (zero slip)
+    const u = p / BEAR_DUTY
+    const x = neutralX + BEAR_SWEEP_HALF * (1 - 2 * u)
+    // Tiny heel-to-toe roll only at very beginning/end of stance
+    const tilt = u < 0.14 ? -0.14 * (1 - u / 0.14) : u > 0.84 ? 0.22 * ((u - 0.84) / 0.16) : 0
+    return { x, y: BEAR_ANKLE_Y, tilt, planted: true }
+  }
+  // Swing phase: smooth arc lifting foot off ground and swinging forward
+  const v = (p - BEAR_DUTY) / (1 - BEAR_DUTY)
+  const ease = v * v * (3 - 2 * v)
+  const x = neutralX - BEAR_SWEEP_HALF + ease * (BEAR_SWEEP_HALF * 2)
+  const lift = Math.sin(v * Math.PI) ** 1.15 * liftHeight
+  const tilt = v < 0.45 ? 0.28 * Math.sin((v / 0.45) * Math.PI * 0.5) : 0.28 * Math.cos(((v - 0.45) / 0.55) * Math.PI) - 0.08 * Math.sin(((v - 0.45) / 0.55) * Math.PI)
+  return { x, y: BEAR_ANKLE_Y - lift, tilt, planted: false }
+}
+
+const BEAR_TORSO =
+  "M 23.5 40.5 C 21.5 34.0, 24.0 24.5, 34.0 19.8 C 44.5 15.0, 58.0 16.5, 70.0 18.8 C 77.5 15.8, 86.0 15.0, 94.0 17.6 C 101.0 19.8, 105.0 23.0, 105.5 29.0 C 106.0 37.5, 101.0 46.5, 92.0 50.0 C 80.0 53.0, 62.0 52.8, 49.0 52.0 C 37.0 51.2, 26.5 49.0, 23.5 40.5 Z"
+
+const BEAR_TAIL = "M 24.8 33.5 C 20.8 35.0, 20.0 40.8, 22.8 43.2 C 25.0 44.8, 27.2 42.0, 26.8 37.5 Z"
+
+const BEAR_HEAD =
+  "M 93.0 22.0 C 99.0 19.2, 108.0 19.0, 114.2 21.4 C 115.0 18.6, 117.8 18.6, 118.2 21.4 C 121.0 22.4, 123.5 24.4, 125.0 27.2 L 130.6 31.8 C 132.0 33.0, 131.6 35.4, 129.6 36.4 C 126.8 38.0, 122.4 39.2, 117.8 39.0 C 112.0 41.2, 103.5 42.6, 95.5 39.8 C 91.5 38.2, 89.5 31.5, 93.0 22.0 Z"
+
+function WalkingBear() {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<SVGGElement>(null)
+  const headRef = useRef<SVGGElement>(null)
+  const shadowRef = useRef<SVGEllipseElement>(null)
+  const farRearRef = useRef<SVGPathElement>(null)
+  const farFrontRef = useRef<SVGPathElement>(null)
+  const nearRearRef = useRef<SVGPathElement>(null)
+  const nearFrontRef = useRef<SVGPathElement>(null)
+  const rearCreaseRef = useRef<SVGPathElement>(null)
+  const frontCreaseRef = useRef<SVGPathElement>(null)
+
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+
+    function render(stridePhase: number, xPos: number) {
+      // Polar bear lateral-sequence ambling gait
+      const bob = -Math.cos(stridePhase * Math.PI * 4) * 1.45
+      const pitch = Math.sin(stridePhase * Math.PI * 4 - 0.5) * 1.15
+      const headNod = Math.sin(stridePhase * Math.PI * 4 - 1.35) * 2.2
+      const headDrop = Math.cos(stridePhase * Math.PI * 4 - 1.0) * 1.0
+
+      if (wrapRef.current) {
+        wrapRef.current.style.transform = `translate3d(${xPos.toFixed(2)}px, 0, 0)`
+      }
+      if (bodyRef.current) {
+        bodyRef.current.setAttribute("transform", `translate(0, ${bob.toFixed(2)}) rotate(${pitch.toFixed(2)} 66 36)`)
+      }
+      if (headRef.current) {
+        headRef.current.setAttribute("transform", `translate(0, ${headDrop.toFixed(2)}) rotate(${headNod.toFixed(2)} 97 29)`)
+      }
+      if (shadowRef.current) {
+        shadowRef.current.setAttribute("rx", (46 - bob * 1.1).toFixed(1))
+        shadowRef.current.setAttribute("opacity", (0.18 + bob * 0.015).toFixed(3))
+      }
+
+      const rearHipY = 40.5 + bob - pitch * 0.3
+      const frontHipY = 41.5 + bob + pitch * 0.3
+
+      const farRearFoot = footSample(stridePhase + 0.0, 39.5, 6.2)
+      const farFrontFoot = footSample(stridePhase + 0.24, 86.5, 6.8)
+      const nearRearFoot = footSample(stridePhase + 0.5, 42.5, 6.8)
+      const nearFrontFoot = footSample(stridePhase + 0.74, 89.5, 7.2)
+
+      const farRearHip = { x: 39.5, y: rearHipY - 0.5 }
+      const farFrontHip = { x: 86.5, y: frontHipY - 0.5 }
+      const nearRearHip = { x: 42.5, y: rearHipY }
+      const nearFrontHip = { x: 89.5, y: frontHipY }
+
+      // Backward bend (+1 in +x right / +y down SVG coords) matches polar bear hock & elbow silhouette
+      const frj = solveIK(farRearHip, farRearFoot, 18.8, 18.2, 1)
+      const ffj = solveIK(farFrontHip, farFrontFoot, 18.0, 17.5, 1)
+      const nrj = solveIK(nearRearHip, nearRearFoot, 19.2, 18.5, 1)
+      const nfj = solveIK(nearFrontHip, nearFrontFoot, 18.5, 17.8, 1)
+
+      farRearRef.current?.setAttribute("d", legPath(farRearHip, frj, farRearFoot, farRearFoot.tilt, true))
+      farFrontRef.current?.setAttribute("d", legPath(farFrontHip, ffj, farFrontFoot, farFrontFoot.tilt, false))
+      nearRearRef.current?.setAttribute("d", legPath(nearRearHip, nrj, nearRearFoot, nearRearFoot.tilt, true))
+      nearFrontRef.current?.setAttribute("d", legPath(nearFrontHip, nfj, nearFrontFoot, nearFrontFoot.tilt, false))
+      rearCreaseRef.current?.setAttribute("d", legCrease(nrj, nearRearFoot, true))
+      frontCreaseRef.current?.setAttribute("d", legCrease(nfj, nearFrontFoot, false))
+    }
+
+    if (reduce) {
+      render(0.18, (BEAR_CIRCLE - BEAR_W) / 2)
+      return
+    }
+
+    let raf = 0
+    // Start mid-circle so the bear is immediately visible on mount
+    const initialOffset = 0.42 * BEAR_CROSS_MS
+    const start = performance.now() - initialOffset
+
+    const tick = (now: number) => {
+      const elapsed = now - start
+      const crossProgress = ((elapsed % BEAR_CROSS_MS) + BEAR_CROSS_MS) % BEAR_CROSS_MS / BEAR_CROSS_MS
+      const stridePhase = (elapsed / BEAR_STRIDE_MS) % 1
+      const xPos = BEAR_START_X + crossProgress * BEAR_TRAVEL_PX
+      render(stridePhase, xPos)
+      raf = window.requestAnimationFrame(tick)
+    }
+
+    raf = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(raf)
+  }, [])
+
+  return (
+    <div className="bear-sky relative mx-auto size-[168px] overflow-hidden rounded-full bg-[#F3F5F7]" aria-hidden>
+      {/* Subtle snowy ground horizon aligned with paw contact at y = 118px */}
+      <div className="bear-ground absolute inset-x-0 bottom-0 h-[53px] bg-[#E8EDF1]" />
+      <div
+        ref={wrapRef}
+        className="absolute bottom-[36px] left-0 will-change-transform"
+        style={{ width: BEAR_W, height: BEAR_H }}
+      >
+        <svg viewBox={`0 0 ${BEAR_SVG_W} ${BEAR_SVG_H}`} width={BEAR_W} height={BEAR_H} className="overflow-visible">
+          <ellipse ref={shadowRef} cx="65" cy="74.8" rx="46" ry="2.8" fill="#8C9AA8" opacity="0.18" />
+          <path ref={farRearRef} fill="#B8C4CF" />
+          <path ref={farFrontRef} fill="#B8C4CF" />
+          <g ref={bodyRef}>
+            <path d={BEAR_TAIL} fill="#CBD5DF" />
+            <path d={BEAR_TORSO} fill="#CBD5DF" />
+            <g ref={headRef}>
+              <path d={BEAR_HEAD} fill="#CBD5DF" />
+            </g>
+          </g>
+          <path ref={nearRearRef} fill="#CFD9E2" />
+          <path ref={rearCreaseRef} fill="none" stroke="#B4C0CC" strokeWidth="1.2" strokeLinecap="round" opacity="0.55" />
+          <path ref={nearFrontRef} fill="#CFD9E2" />
+          <path ref={frontCreaseRef} fill="none" stroke="#B4C0CC" strokeWidth="1.2" strokeLinecap="round" opacity="0.55" />
+        </svg>
+      </div>
+    </div>
+  )
+}
+
 export function EmptyState({ action }: { title?: string; body?: string; action?: ReactNode }) {
   return (
     <div className="px-4 py-10 text-center">
-      <div className="relative mx-auto size-[168px] overflow-hidden rounded-full bg-[#F3F5F7]">
-        <div
-          className="absolute top-1/2 left-0 h-[72px] w-[112px] animate-bear-cross motion-reduce:left-1/2 motion-reduce:-translate-x-1/2 motion-reduce:-translate-y-1/2 motion-reduce:animate-none"
-          aria-hidden
-        >
-          <div className="absolute inset-0 animate-bear-bob motion-reduce:animate-none">
-            <span
-              className="absolute inset-0 animate-bear-frames bg-no-repeat motion-reduce:animate-none"
-              style={{ backgroundImage: "url(/bear-walk.png)", backgroundSize: "896px 72px" }}
-            />
-          </div>
-        </div>
-      </div>
+      <WalkingBear />
       <p className="mt-6 text-[18px] font-medium tracking-tight text-[#222]">Nothing here yet</p>
       <p className="mx-auto mt-2 max-w-[360px] text-[14px] leading-6 text-[#8A8A8A]">There is nothing to show here yet.</p>
       {action ? <div className="mt-4">{action}</div> : null}

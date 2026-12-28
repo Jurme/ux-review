@@ -100,6 +100,12 @@
 :root[data-theme="dark"] [class*="border-[#EBEBEB]"] {
   border-color: #303030;
 }
+:root[data-theme="dark"] .bear-sky {
+  background-color: #23262a;
+}
+:root[data-theme="dark"] .bear-ground {
+  background-color: #1b1e21;
+}
 
 :root[data-theme="dark"] {
   --canvas: #202020;
@@ -276,21 +282,6 @@
 }
 
 @theme {
-  --animate-bear-cross: bear-cross 13s linear infinite;
-  --animate-bear-frames: bear-frames 1.2s steps(8) infinite;
-  --animate-bear-bob: bear-bob 0.6s ease-in-out infinite;
-  @keyframes bear-cross {
-    from { transform: translate3d(-115%, -50%, 0); }
-    to { transform: translate3d(250%, -50%, 0); }
-  }
-  @keyframes bear-frames {
-    from { background-position: 0 0; }
-    to { background-position: -896px 0; }
-  }
-  @keyframes bear-bob {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(1.5px); }
-  }
   --animate-login-float: login-float 9s ease-in-out infinite;
   @keyframes login-float {
     0%, 100% { transform: translateY(0) rotate(-2deg); }
