@@ -3,7 +3,7 @@ import { observeRoute } from "@/lib/server/observe"
 import { currentProfile, isAction, mutateWorkspace } from "@/lib/server/workspace"
 
 export function POST(request: Request) {
-  return observeRoute("POST /api/mutate", () => postMutation(request))
+  return observeRoute("POST /api/mutate", () => postMutation(request), request)
 }
 
 async function postMutation(request: Request) {
@@ -19,7 +19,14 @@ async function postMutation(request: Request) {
   if (!body || !isAction(body.action) || !Array.isArray(body.args) || body.args.length > 8 || typeof body.revision !== "number" || !Number.isFinite(body.revision)) {
     return Response.json({ ok: false, message: "That change could not be read." }, { status: 400 })
   }
-  const result = await mutateWorkspace(profile, body.action, body.args, body.revision)
+  let result: Awaited<ReturnType<typeof mutateWorkspace>>
+  try {
+    result = await mutateWorkspace(profile, body.action, body.args, body.revision)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(JSON.stringify({ kind: "mutate_error", action: body.action, message: message.slice(0, 300) }))
+    return Response.json({ ok: false, message: "That change did not save. Try again." }, { status: 500 })
+  }
   if (!result.ok && (result.error === "invite_required" || result.error === "approval_required")) {
     return Response.json({ error: result.error, email: profile.email }, { status: 403 })
   }

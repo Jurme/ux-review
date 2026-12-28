@@ -154,8 +154,21 @@ async function deleteIds(query: Query, kind: string, ids: string[]) {
 }
 
 async function writeOrder(query: Query, kind: string, order: string[]) {
-  for (let index = 0; index < order.length; index += 1) {
-    await query("update workspace_records set position = $1 where kind = $2 and id = $3", [index, kind, order[index]])
+  if (order.length === 0) return
+  for (let start = 0; start < order.length; start += 100) {
+    const slice = order.slice(start, start + 100)
+    const params: unknown[] = [kind]
+    const tuples = slice.map((id, offset) => {
+      const base = offset * 2 + 2
+      params.push(id, start + offset)
+      return `($${base}::text, $${base + 1}::integer)`
+    })
+    await query(
+      `update workspace_records as r set position = v.position
+       from (values ${tuples.join(", ")}) as v(id, position)
+       where r.kind = $1 and r.id = v.id and r.position is distinct from v.position`,
+      params,
+    )
   }
 }
 
@@ -186,7 +199,7 @@ export async function commitIfCurrent(previous: { state: AppState; revision: num
   if (!rootChanged && Object.keys(patch).length === 0) return previous.revision
   try {
     return await transaction(async (query) => {
-      await query("select set_config('lock_timeout', '40ms', true)")
+      await query("select set_config('lock_timeout', '500ms', true)")
       const updated = await query<{ revision: number | string }>(
         "update workspace_state set revision = revision + 1, updated_at = now() where id = $1 and revision = $2 and document = '{}' returning revision",
         [ID, previous.revision],
@@ -195,7 +208,10 @@ export async function commitIfCurrent(previous: { state: AppState; revision: num
       if (rootChanged) await upsertDocument(query, "root", "main", nextRoot)
       await applyPatchRecords(query, patch)
       const revision = Number(updated[0].revision)
-      await query("insert into workspace_patches (revision, patch) values ($1, $2)", [revision, JSON.stringify(patch)])
+      await query(
+        "insert into workspace_patches (revision, patch) values ($1, $2) on conflict (revision) do update set patch = excluded.patch",
+        [revision, JSON.stringify(patch)],
+      )
       await query("delete from workspace_patches where revision <= $1", [revision - PATCH_KEEP])
       return revision
     })

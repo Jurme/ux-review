@@ -239,10 +239,13 @@ async function send(action: string, args: unknown[], attempt = 0): Promise<Mutat
     await pause(150 * (attempt + 1))
     return send(action, args, attempt + 1)
   }
-  const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string; id?: string; state?: AppState; revision?: number; email?: string } | null
+  const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; message?: string; id?: string; state?: AppState; revision?: number; email?: string } | null
   if (response.status === 403) {
-    publish({ gate: "invite", email: body?.email ?? "" })
-    return { state: fallbackState(), ok: false, message: "This workspace has not invited you." }
+    if (body?.error === "invite_required" || body?.error === "approval_required") {
+      publish({ gate: "invite", email: body.email ?? "" })
+      return { state: fallbackState(), ok: false, message: "This workspace has not invited you." }
+    }
+    return { state: fallbackState(), ok: false, message: body?.message || "That request was blocked." }
   }
   if (body?.state && typeof body.revision === "number") {
     publish({ gate: "ready", state: body.state, revision: body.revision })

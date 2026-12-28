@@ -113,8 +113,8 @@ async function openedWorkspace(profile: Profile) {
 }
 
 export async function openWorkspace(profile: Profile) {
-  const allowedEmails = new Set(await activePortalEmails())
   try {
+    const allowedEmails = new Set(await activePortalEmails())
     const deadline = Date.now() + 5000
     for (let attempt = 0; attempt < 80 && Date.now() < deadline; attempt += 1) {
       try {
@@ -217,13 +217,13 @@ const actions = {
 export type ActionName = keyof typeof actions
 
 export function isAction(value: unknown): value is ActionName {
-  return typeof value === "string" && value in actions
+  return typeof value === "string" && Object.hasOwn(actions, value)
 }
 
 export async function mutateWorkspace(profile: Profile, action: ActionName, args: unknown[], _expected: number) {
   void _expected
-  const allowedEmails = new Set(await activePortalEmails())
   try {
+    const allowedEmails = new Set(await activePortalEmails())
     const deadline = Date.now() + 5000
     for (let attempt = 0; attempt < 80 && Date.now() < deadline; attempt += 1) {
       try {
