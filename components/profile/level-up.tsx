@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Award, Gift, Sparkles } from "lucide-react"
-import { toast } from "sonner"
 import { cardsEarned } from "@/lib/collectables"
 import { levelFor, LEVELS, peerReviewIds } from "@/lib/progress"
 import { claimCollectables, useWorkspace } from "@/lib/store"
@@ -17,14 +16,14 @@ type Celebration = {
 }
 
 const SPARKS = [
-  { x: "-76px", y: "-46px", delay: "0.05s", color: "#FF385C", size: "size-2.5", shape: "rounded-full" },
-  { x: "78px", y: "-44px", delay: "0.1s", color: "#F5A524", size: "size-2", shape: "rounded-full" },
-  { x: "-64px", y: "30px", delay: "0.14s", color: "#2F6FED", size: "size-2", shape: "rounded-sm" },
-  { x: "66px", y: "28px", delay: "0.08s", color: "#1F9D55", size: "size-2.5", shape: "rounded-sm" },
-  { x: "-26px", y: "-68px", delay: "0.18s", color: "#7C5CFF", size: "size-2", shape: "rounded-full" },
-  { x: "30px", y: "-66px", delay: "0.12s", color: "#FF385C", size: "size-1.5", shape: "rounded-sm" },
-  { x: "-92px", y: "-6px", delay: "0.2s", color: "#F6D365", size: "size-2", shape: "rounded-full" },
-  { x: "92px", y: "-8px", delay: "0.16s", color: "#7C5CFF", size: "size-2", shape: "rounded-full" },
+  { x: "-72px", y: "-42px", delay: "0.04s", color: "#FF385C", size: "size-2.5", shape: "rounded-full" },
+  { x: "74px", y: "-40px", delay: "0.1s", color: "#F5A524", size: "size-2", shape: "rounded-full" },
+  { x: "-60px", y: "28px", delay: "0.16s", color: "#2F6FED", size: "size-2", shape: "rounded-sm" },
+  { x: "62px", y: "26px", delay: "0.08s", color: "#1F9D55", size: "size-2.5", shape: "rounded-sm" },
+  { x: "-24px", y: "-62px", delay: "0.18s", color: "#7C5CFF", size: "size-2", shape: "rounded-full" },
+  { x: "28px", y: "-60px", delay: "0.12s", color: "#FF385C", size: "size-1.5", shape: "rounded-sm" },
+  { x: "-84px", y: "-4px", delay: "0.22s", color: "#F6D365", size: "size-2", shape: "rounded-full" },
+  { x: "84px", y: "-6px", delay: "0.14s", color: "#7C5CFF", size: "size-2", shape: "rounded-full" },
 ] as const
 
 export function LevelUp() {
@@ -87,43 +86,17 @@ export function LevelUp() {
   const reached = celebration.level
   const meta = reached !== null ? LEVELS.find((step) => step.level === reached) : null
   const gotCards = celebration.cards > 0
-  const cardNoun = celebration.cards === 1 ? "collectable" : "collectables"
+  const cardLabel = celebration.cards === 1 ? "a new collectable" : `${celebration.cards} new collectables`
+  const cardPronoun = celebration.cards === 1 ? "it" : "them"
   const profileHref = `/people/${user.id}`
 
-  const eyebrow =
+  const heading = reached !== null ? `Level ${reached}!` : "Congratulations!"
+  const message =
     reached !== null && gotCards
-      ? "Congratulations"
+      ? `Congratulations, ${firstName}! You’re now Level ${reached}${meta ? ` · ${meta.title}` : ""} and unlocked ${cardLabel}. Go to your profile to reveal ${cardPronoun}.`
       : gotCards
-        ? "New collectable unlocked"
-        : "Congratulations"
-
-  const heading =
-    reached !== null
-      ? `You are now Level ${reached}`
-      : celebration.cards === 1
-        ? "You earned a collectable!"
-        : `You earned ${celebration.cards} collectables!`
-
-  const subtitle =
-    reached !== null
-      ? `Awesome work, ${firstName}! You reached Level ${reached}${meta ? ` — ${meta.title}` : ""} after completing ${celebration.count} peer review${celebration.count === 1 ? "" : "s"}.`
-      : `Amazing milestone, ${firstName}! You completed ${celebration.count} peer reviews and earned ${celebration.cards === 1 ? "a new mystery card" : `${celebration.cards} new mystery cards`}.`
-
-  const line =
-    reached !== null && gotCards
-      ? `${firstName} reached Level ${reached}${meta ? `, ${meta.title}` : ""}, and unlocked ${celebration.cards === 1 ? "a new collectable" : `${celebration.cards} new collectables`} on UX Review.`
-      : reached !== null
-        ? `${firstName} reached Level ${reached}${meta ? `, ${meta.title}` : ""}, on UX Review.`
-        : `${firstName} unlocked ${celebration.cards === 1 ? "a new collectable" : `${celebration.cards} new collectables`} after ${celebration.count} peer reviews on UX Review.`
-
-  async function share() {
-    try {
-      await navigator.clipboard.writeText(line)
-      toast.success("Copied. Share it wherever you like.")
-    } catch {
-      toast.error("Could not copy that card.")
-    }
-  }
+        ? `Awesome work, ${firstName}! You unlocked ${cardLabel} after ${celebration.count} reviews. Go to your profile to reveal ${cardPronoun}.`
+        : `Congratulations, ${firstName}! You’re now Level ${reached}${meta ? ` · ${meta.title}` : ""}.`
 
   return (
     <div
@@ -136,17 +109,17 @@ export function LevelUp() {
       }}
     >
       <style>{`
-        @keyframes level-pop { 0% { transform: scale(0.6) translateY(14px); opacity: 0; } 60% { transform: scale(1.05) translateY(-2px); opacity: 1; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
-        @keyframes level-burst { 0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.75; } 100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; } }
-        @keyframes level-spark { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1) rotate(140deg); opacity: 0; } }
-        @keyframes level-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-        .level-card { animation: level-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .level-burst { animation: level-burst 1.3s ease-out infinite; }
-        .level-spark { animation: level-spark 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--sd) infinite; }
-        .level-float { animation: level-float 2.4s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .level-card, .level-burst, .level-spark, .level-float { animation: none; } }
+        @keyframes level-pop { 0% { transform: scale(0.65) translateY(16px); opacity: 0; } 55% { transform: scale(1.06) translateY(-3px); opacity: 1; } 78% { transform: scale(0.98) translateY(1px); } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+        @keyframes level-burst { 0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.75; } 100% { transform: translate(-50%, -50%) scale(1.95); opacity: 0; } }
+        @keyframes level-spark { 0% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1.1) rotate(160deg); opacity: 0; } }
+        @keyframes level-bounce { 0%, 100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-6px) rotate(-6deg); } 50% { transform: translateY(0) rotate(0deg); } 75% { transform: translateY(-4px) rotate(6deg); } }
+        .level-card { animation: level-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .level-burst { animation: level-burst 1.25s ease-out infinite; }
+        .level-spark { animation: level-spark 1.15s cubic-bezier(0.16, 1, 0.3, 1) var(--sd) infinite; }
+        .level-bounce { animation: level-bounce 1.8s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .level-card, .level-burst, .level-spark, .level-bounce { animation: none; } }
       `}</style>
-      <div className="level-card relative w-full max-w-[400px] overflow-hidden rounded-3xl bg-white px-6 py-8 text-center shadow-[0_16px_50px_rgba(0,0,0,0.16)]">
+      <div className="level-card relative w-full max-w-[360px] overflow-hidden rounded-3xl bg-white px-6 py-8 text-center shadow-[0_16px_50px_rgba(0,0,0,0.16)]">
         <div className="relative mx-auto flex size-20 items-center justify-center">
           <span className="level-burst pointer-events-none absolute top-1/2 left-1/2 size-20 rounded-full border border-[#FF385C]" />
           {SPARKS.map((spark, index) => (
@@ -162,7 +135,7 @@ export function LevelUp() {
               } as React.CSSProperties}
             />
           ))}
-          <span className="level-float relative grid size-16 place-items-center rounded-2xl bg-[#FFF0F3] text-[#FF385C]">
+          <span className="level-bounce relative grid size-16 place-items-center rounded-2xl bg-[#FFF0F3] text-[#FF385C]">
             {reached !== null && gotCards ? (
               <Sparkles className="size-8" aria-hidden />
             ) : gotCards ? (
@@ -173,43 +146,19 @@ export function LevelUp() {
           </span>
         </div>
 
-        <p className="mt-4 text-[13px] font-semibold text-[#FF385C]">{eyebrow}</p>
-        <h2 id="level-up-title" className="mt-1.5 text-[28px] font-semibold tracking-tight text-[#222]">
+        <h2 id="level-up-title" className="mt-5 text-[26px] font-semibold tracking-tight text-[#222]">
           {heading}
         </h2>
-        <p className="mt-2 text-[14px] leading-6 text-[#717171]">{subtitle}</p>
+        <p className="mt-2 text-[14px] leading-6 text-[#717171]">{message}</p>
 
-        {gotCards ? (
-          <div className="mt-4 rounded-2xl border border-[#EBEBEB] bg-[#F7F7F7] px-4 py-3 text-left">
-            <p className="flex items-center gap-2 text-[13px] font-semibold text-[#222]">
-              <Gift className="size-4 shrink-0 text-[#FF385C]" aria-hidden />
-              {celebration.cards === 1 ? "1 new collectable card waiting" : `${celebration.cards} new collectable cards waiting`}
-            </p>
-            <p className="mt-1 text-[13px] leading-5 text-[#717171]">
-              Go to your profile to reveal your new {cardNoun} yourself and see who you unlocked!
-            </p>
-          </div>
-        ) : null}
-
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button type="button" className={cn("btn", tap)} onClick={() => setCelebration(null)}>Close</button>
-          {gotCards ? (
-            <Link href={profileHref} className={cn("btn btn-primary", tap)} onClick={() => setCelebration(null)}>
-              Go to profile
-            </Link>
-          ) : (
-            <button type="button" className={cn("btn btn-primary", tap)} onClick={() => void share()}>
-              Copy card
-            </button>
-          )}
-        </div>
-
-        {gotCards ? (
-          <button type="button" className={cn("mt-3 text-[12px] font-medium text-[#717171] underline underline-offset-2", tap)} onClick={() => void share()}>
-            Copy celebration card
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <button type="button" className={cn("btn", tap)} onClick={() => setCelebration(null)}>
+            Close
           </button>
-        ) : null}
-        <p className="mt-3 text-[12px] text-[#717171]">{line}</p>
+          <Link href={profileHref} className={cn("btn btn-primary", tap)} onClick={() => setCelebration(null)}>
+            Go to profile
+          </Link>
+        </div>
       </div>
     </div>
   )

@@ -51,10 +51,17 @@ export function ReviewsList() {
       <div className="shrink-0">
         <PageHeader
           title="All reviews"
+          action={
+            <SendDesignLink className={cn(buttonVariants({ size: "lg" }))}>
+              <Plus />
+              Send a design
+            </SendDesignLink>
+          }
         />
       </div>
 
-      <div className="mt-6 flex shrink-0 flex-wrap items-center gap-2">
+      <div className="mt-6 flex shrink-0 flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Filter
             label="Type"
             value={bucket}
@@ -71,24 +78,19 @@ export function ReviewsList() {
             onChange={(value) => setListStatus(value as ReviewListStatus | "all")}
             options={(Object.keys(LIST_STATUS) as ReviewListStatus[]).map((item) => ({ value: item, label: LIST_STATUS[item].label }))}
           />
-          <div className="ml-auto flex items-center gap-2">
-            <div className="flex rounded-full bg-[#F7F7F7] p-1">
-              {(["board", "list"] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={cn("h-8 rounded-full px-3 text-[13px] font-medium capitalize", view === item ? "bg-white text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-[#717171]", tap)}
-                  onClick={() => setView(item)}
-                >
-                  {item === "list" ? "List" : "Board"}
-                </button>
-              ))}
-            </div>
-            <SendDesignLink className={cn(buttonVariants({ size: "lg" }), "h-10")}>
-              <Plus />
-              Send a design
-            </SendDesignLink>
-          </div>
+        </div>
+        <div className="ml-auto flex shrink-0 rounded-full bg-[#F7F7F7] p-1">
+          {(["board", "list"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={cn("h-8 rounded-full px-3 text-[13px] font-medium capitalize", view === item ? "bg-white text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-[#717171]", tap)}
+              onClick={() => setView(item)}
+            >
+              {item === "list" ? "List" : "Board"}
+            </button>
+          ))}
+        </div>
       </div>
 
       {shown.length === 0 ? (
