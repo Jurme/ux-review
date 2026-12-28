@@ -1,17 +1,19 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeft, Check, ExternalLink, Plus, X } from "lucide-react"
-import { Avatar, EmptyState, PhasePill, RowMenu, SeverityPill, pageWrap } from "@/components/common"
+import { Avatar, EmptyState, NativeSelect, PhasePill, RowMenu, SeverityPill, Spinner, pageWrap } from "@/components/common"
+import { DEFAULT_REMINDER_MINUTES, REMINDER_OPTIONS } from "@/lib/constants"
 import { assignedReviewers, isManager, phaseOf, reviewProgress, reviewToDraft, visibleFeedback } from "@/lib/domain"
 import { windowLabel } from "@/lib/format"
 import { SEVERITY_META, tap } from "@/lib/presentation"
 import {
   publishReview,
   deleteFeedback,
+  refreshWorkspace,
   respondToFeedback,
   saveFeedback,
   saveReview,
@@ -193,12 +195,64 @@ const solidBtn = "inline-flex h-9 items-center rounded-full bg-[#111] px-4 text-
 const linkPill = "inline-flex h-7 items-center gap-1 rounded-full border border-[#D5E4FF] bg-[#F3F7FF] px-2.5 text-[12px] font-medium text-[#2F6FED]"
 
 function EditSentDetails({ review, onClose }: { review: Review; onClose: () => void }) {
+  const { users, reviews, workspace } = useWorkspace()
+  const [project, setProject] = useState(review.project)
   const [title, setTitle] = useState(review.title)
   const [figmaLinks, setFigmaLinks] = useState(() => {
     const links = [review.figmaUrl, ...review.referenceUrls].map((item) => item.trim()).filter(Boolean)
     return links.length ? links : [""]
   })
+  const [reminder, setReminder] = useState(() => {
+    const current = String(review.reminderHours ?? "")
+    return REMINDER_OPTIONS.some((item) => item.value === current) ? Number(current) : DEFAULT_REMINDER_MINUTES
+  })
+  const [reviewerIds, setReviewerIds] = useState<string[]>(() =>
+    review.reviewers.map((item) => item.userId).filter((id) => id !== review.ownerId),
+  )
+  const [query, setQuery] = useState("")
+  const [note, setNote] = useState(review.description)
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    void refreshWorkspace({ quiet: true })
+  }, [])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || saving) return
+      if (document.querySelector("[role=listbox]")) return
+      onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose, saving])
+
+  const projects = useMemo(() => {
+    const fromReviews = reviews.map((item) => item.project)
+    return [...new Set([...(workspace?.projects ?? []), ...fromReviews, review.project])].filter(Boolean).sort()
+  }, [reviews, workspace?.projects, review.project])
+
+  const eligibleUsers = users.filter(
+    (person) => person.id !== review.ownerId && (person.accountStatus === "active" || reviewerIds.includes(person.id)),
+  )
+  const selected = reviewerIds
+    .map((id) => eligibleUsers.find((person) => person.id === id))
+    .filter((person) => person !== undefined)
+  const trimmedQuery = query.trim().toLowerCase()
+  const suggestions = trimmedQuery
+    ? eligibleUsers
+        .filter((person) => !reviewerIds.includes(person.id) && `${person.name} ${person.email}`.toLowerCase().includes(trimmedQuery))
+        .slice(0, 6)
+    : eligibleUsers.filter((person) => !reviewerIds.includes(person.id))
+
+  function removeReviewer(id: string) {
+    setReviewerIds((current) => current.filter((item) => item !== id))
+  }
+
+  function addReviewer(id: string) {
+    setReviewerIds((current) => (current.includes(id) ? current : [...current, id]))
+    setQuery("")
+  }
 
   function updateLink(index: number, value: string) {
     setFigmaLinks((current) => current.map((item, itemIndex) => (itemIndex === index ? value : item)))
@@ -208,10 +262,18 @@ function EditSentDetails({ review, onClose }: { review: Review; onClose: () => v
     if (saving) return
     setSaving(true)
     const links = figmaLinks.map((item) => item.trim()).filter(Boolean)
+    const existingFocus = new Map(review.reviewers.map((item) => [item.userId, item.focus]))
     const draft = reviewToDraft(review)
+    draft.project = project
     draft.title = title
     draft.figmaUrl = links[0] ?? ""
     draft.referenceUrls = links.slice(1)
+    draft.reminderHours = reminder
+    draft.reviewers = reviewerIds.map((userId) => ({
+      userId,
+      focus: existingFocus.get(userId) ?? "General",
+    }))
+    draft.description = note
     const result = await saveReview(draft, "publish", review.id)
     setSaving(false)
     if (result.ok) {
@@ -223,16 +285,23 @@ function EditSentDetails({ review, onClose }: { review: Review; onClose: () => v
   return (
     <div className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-8">
       <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => { if (!saving) onClose() }} />
-      <div className="relative mx-auto flex min-h-full w-full max-w-[640px] items-center">
-        <div role="dialog" aria-modal="true" aria-labelledby="edit-sent-title" className="relative max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8">
+      <div className="relative mx-auto flex min-h-full w-full max-w-[880px] items-center" onClick={(event) => { if (event.target === event.currentTarget && !saving) onClose() }}>
+        <div role="dialog" aria-modal="true" aria-labelledby="edit-sent-title" className="relative max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8 md:p-10">
           <button type="button" className={cn("absolute top-4 right-4 grid size-9 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)} aria-label="Close" onClick={() => { if (!saving) onClose() }}>
             <X className="size-5" />
           </button>
-          <h2 id="edit-sent-title" className="pr-10 text-[28px] font-semibold tracking-tight text-[#222]">Edit this review</h2>
-          <p className="mt-1 text-[14px] text-[#717171]">Update the title and Figma links. Reviewers keep the same invitation.</p>
+          <h2 id="edit-sent-title" className="pr-10 text-[28px] font-semibold tracking-tight text-[#222]">Edit review details</h2>
+          <p className="mt-1 text-[14px] text-[#717171]">Update the project, title, Figma links, reminders, reviewers, or note.</p>
           <form className="mt-6" autoComplete="off" onSubmit={(event) => { event.preventDefault(); void save() }}>
-            <label className="field-label mt-1" htmlFor="edit-review-title">Review title</label>
-            <input id="edit-review-title" className="field" value={title} onChange={(event) => setTitle(event.target.value)} />
+            <label className="mt-1 block text-[13px] font-semibold">Project</label>
+            <NativeSelect className="mt-1" name="ux-review-project" aria-label="Project" value={project} onChange={(event) => setProject(event.target.value)}>
+              <option value="">Choose a project</option>
+              {projects.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </NativeSelect>
+            <label className="field-label" htmlFor="edit-review-title">Review title</label>
+            <input id="edit-review-title" className="field" name="ux-review-title" autoComplete="off" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Access management flow" />
             <div className="mt-3.5 flex items-center justify-between gap-3">
               <label className="text-[13px] font-semibold">Figma links</label>
               <button type="button" className={cn("inline-flex items-center gap-1 text-[13px] font-medium", tap)} onClick={() => setFigmaLinks((current) => [...current, ""])}>
@@ -245,6 +314,8 @@ function EditSentDetails({ review, onClose }: { review: Review; onClose: () => v
                 <div key={index} className="flex items-center gap-2">
                   <input
                     className="field mt-0 min-w-0 flex-1"
+                    name={`ux-review-figma-${index}`}
+                    autoComplete="off"
                     value={link}
                     onChange={(event) => updateLink(index, event.target.value)}
                     placeholder="https://figma.com/design/…"
@@ -258,9 +329,71 @@ function EditSentDetails({ review, onClose }: { review: Review; onClose: () => v
                 </div>
               ))}
             </div>
+            <label className="field-label">Remind reviewers</label>
+            <NativeSelect className="mt-1" aria-label="Remind reviewers" value={String(reminder)} onChange={(event) => setReminder(Number(event.target.value))}>
+              {REMINDER_OPTIONS.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
+              ))}
+            </NativeSelect>
+            <label className="field-label">Reviewers</label>
+            <p className="text-[13px] text-[#717171]">Remove anyone who should sit this one out, or add people back from the field.</p>
+            {eligibleUsers.length === 0 ? (
+              <p className="mt-3 text-[13px] text-[#717171]">No one else has signed in yet.</p>
+            ) : (
+              <>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-[12px] border border-[#EBEBEB] bg-white px-2 py-2">
+                  {selected.map((person) => (
+                    <span key={person.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#F1F3F4] py-0.5 pr-1 pl-1 text-[13px] font-medium text-[#222]">
+                      <Avatar user={person} size={26} />
+                      <span className="truncate px-0.5">{person.name}</span>
+                      <button type="button" className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[#5F6368] hover:bg-[#E0E0E0]", tap)} aria-label={`Remove ${person.name}`} onClick={() => removeReviewer(person.id)}>
+                        <X className="size-3" />
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    className="min-w-[160px] flex-1 bg-transparent px-2 py-1 text-[14px] outline-none"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && suggestions[0]) {
+                        event.preventDefault()
+                        addReviewer(suggestions[0].id)
+                      }
+                      if (event.key === "Backspace" && !query && selected.length) removeReviewer(selected[selected.length - 1].id)
+                    }}
+                    placeholder={selected.length ? "" : "Add a reviewer"}
+                    aria-label="Add a reviewer"
+                  />
+                </div>
+                {suggestions.length ? (
+                  <ul className="mt-1 overflow-hidden rounded-[12px] border border-[#EBEBEB]">
+                    {suggestions.map((person) => (
+                      <li key={person.id}>
+                        <button type="button" className={cn("flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[#F7F7F7]", tap)} onClick={() => addReviewer(person.id)}>
+                          <Avatar user={person} size={32} />
+                          <span className="min-w-0">
+                            <span className="block truncate text-[14px]">{person.name}</span>
+                            <span className="block truncate text-[12px] text-[#717171]">{person.email}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            )}
+            <label className="field-label" htmlFor="edit-review-note">Note to reviewers (optional)</label>
+            <textarea id="edit-review-note" className="field min-h-[76px]" name="ux-review-note" autoComplete="off" value={note} onChange={(event) => setNote(event.target.value)} />
+            <p className="mt-4 text-[13px] text-[#717171]">
+              {selected.length} reviewer{selected.length === 1 ? "" : "s"} invited
+            </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button type="button" className={cn("btn", tap)} disabled={saving} onClick={onClose}>Cancel</button>
-              <button type="submit" className={cn("btn btn-primary", tap)} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+              <button type="submit" className={cn("btn btn-primary inline-flex items-center gap-2", tap)} disabled={saving}>
+                {saving ? <Spinner /> : null}
+                {saving ? "Saving…" : "Save changes"}
+              </button>
             </div>
           </form>
         </div>
