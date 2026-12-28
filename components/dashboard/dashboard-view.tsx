@@ -189,7 +189,6 @@ export function DashboardView() {
           </Link>
           <section className={cn(card, "h-full")}>
             <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">All reviews</h2>
-            <p className="mt-1 text-[13px] text-[#717171]">{visible.length} review{visible.length === 1 ? "" : "s"}. Reviewed after three peer reviews.</p>
             <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-[#F3F3F3]">
               {COMPLETION.map((status) => {
                 if (!counts[status.id] || visible.length === 0) return null
