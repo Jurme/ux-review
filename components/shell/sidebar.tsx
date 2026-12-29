@@ -6,6 +6,7 @@ import { signOut } from "next-auth/react"
 import {
   Archive,
   Bell,
+  BookOpen,
   CalendarDays,
   CircleUser,
   FolderOpen,
@@ -27,7 +28,7 @@ import { leaveWorkspace, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { tap } from "@/lib/presentation"
 
-function FilledNavIcon({ name }: { name: "dashboard" | "reviews" | "calendar" | "leaderboard" | "profile" | "archive" | "settings" | "notifications" }) {
+function FilledNavIcon({ name }: { name: "dashboard" | "reviews" | "calendar" | "leaderboard" | "profile" | "archive" | "knowledge" | "settings" | "notifications" }) {
   return (
     <svg viewBox="0 0 24 24" className="size-[18px] overflow-visible" fill="currentColor" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
       {name === "dashboard" ? (
@@ -73,6 +74,13 @@ function FilledNavIcon({ name }: { name: "dashboard" | "reviews" | "calendar" | 
           <path stroke="none" fillRule="evenodd" d="M3.125 8h17.75V19a2.875 2.875 0 0 1-2.875 2.875H6A2.875 2.875 0 0 1 3.125 19V8Zm6.875 3.125h4v1.75h-4v-1.75Z" />
         </>
       ) : null}
+      {name === "knowledge" ? (
+        <path
+          stroke="none"
+          fillRule="evenodd"
+          d="M2.5 5.25A2.75 2.75 0 0 1 5.25 2.5h4.25c1.05 0 1.98.58 2.5 1.44A2.9 2.9 0 0 1 14.5 2.5h4.25a2.75 2.75 0 0 1 2.75 2.75v12.5a2 2 0 0 1-2 2H14.5c-.76 0-1.45.34-1.91.94a.75.75 0 0 1-1.18 0 2.4 2.4 0 0 0-1.91-.94H4.5a2 2 0 0 1-2-2V5.25Zm8.75 12.66V5.4c0-.69-.56-1.25-1.25-1.25H5.25c-.61 0-1.1.49-1.1 1.1v12.5c0 .2.16.35.35.35h5c.63 0 1.24.16 1.75.46V17.91Z"
+        />
+      ) : null}
       {name === "settings" ? (
         <path
           fillRule="evenodd"
@@ -115,6 +123,7 @@ export function Sidebar({
     { href: "/teams", label: "Leaderboard", icon: Trophy, glyph: "leaderboard" },
     { href: `/people/${user.id}`, label: "Profile", icon: CircleUser, glyph: "profile" },
     { href: "/archive", label: "Archive", icon: Archive, glyph: "archive" },
+    { href: "/knowledge", label: "Knowledge cards", icon: BookOpen, glyph: "knowledge" },
     { href: "/settings", label: "Settings", icon: Settings, glyph: "settings" },
   ] as const
 

@@ -402,6 +402,26 @@
 :root[data-theme="dark"] .board-overlay-thumb {
   background: #4a4a4a;
 }
+.quiz-correct {
+  border-color: #008a5b;
+  background-color: #ecfdf5;
+  color: #046b48;
+}
+.quiz-wrong {
+  border-color: #d93b3b;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+:root[data-theme="dark"] .quiz-correct {
+  border-color: #10b981;
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+}
+:root[data-theme="dark"] .quiz-wrong {
+  border-color: #f06a6a;
+  background-color: rgba(240, 106, 106, 0.14);
+  color: #fca5a5;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .avatar-float,

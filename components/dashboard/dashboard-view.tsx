@@ -8,7 +8,9 @@ import { Avatar, EmptyState, pageWrap } from "@/components/common"
 import { LevelMark } from "@/components/profile/level-path"
 import { boardColumn, levelFor, peerReviewIds, type BoardColumn } from "@/lib/progress"
 import { ReviewSummary } from "@/components/reviews/review-summary"
+import { CardThumbnail } from "@/components/knowledge/card-visuals"
 import { buttonVariants } from "@/components/ui/button"
+import { featuredKnowledgeCard, KNOWLEDGE_CATEGORY_MAP } from "@/lib/knowledge-cards"
 import { assignedReviewers, canSeeReview, reviewBucket, reviewListStatus, reviewProgress, type ReviewListStatus } from "@/lib/domain"
 import { dateInTimeZone, formatDay, formatLongDate, greeting, timeAgo } from "@/lib/format"
 import { useWorkspace } from "@/lib/store"
@@ -208,7 +210,43 @@ export function DashboardView() {
             </ul>
           </section>
         </div>
+
+        <FeaturedKnowledgeSpotlight />
     </div>
+  )
+}
+
+function FeaturedKnowledgeSpotlight() {
+  const featured = featuredKnowledgeCard()
+  const category = KNOWLEDGE_CATEGORY_MAP[featured.category]
+  return (
+    <section className={cn(card, "mt-4")}>
+      <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[12px] text-[#717171]">
+              Knowledge card of the day · {category.label} · {featured.readMinutes} min read
+            </p>
+            <Link href="/knowledge" className="shrink-0 text-[13px] font-medium text-[#222] underline-offset-4 hover:underline md:hidden">
+              All cards
+            </Link>
+          </div>
+          <h2 className="mt-1.5 text-[18px] font-semibold tracking-tight text-[#222]">{featured.title}</h2>
+          <p className="mt-1 max-w-2xl text-[14px] leading-6 text-[#717171]">{featured.summary}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <Link href={`/knowledge?card=${featured.id}`} className={cn(buttonVariants({ variant: "outline" }), "h-9 px-4 text-[13px]")}>
+              Explore card
+            </Link>
+            <Link href="/knowledge" className="hidden text-[13px] font-medium text-[#222] underline-offset-4 hover:underline md:inline">
+              Browse all cards
+            </Link>
+          </div>
+        </div>
+        <Link href={`/knowledge?card=${featured.id}`} className="block rounded-xl focus-visible:ring-2 focus-visible:ring-[#222] focus-visible:outline-none">
+          <CardThumbnail card={featured} className="h-[132px]" />
+        </Link>
+      </div>
+    </section>
   )
 }
 
