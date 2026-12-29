@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bell,
-  Bookmark,
   Check,
   ChevronRight,
   HelpCircle,
@@ -182,17 +181,61 @@ function ComparisonScene({ kind, good }: { kind: Kind; good: boolean }) {
 
     case "heuristics":
       return good ? (
-        <div className="w-full space-y-1.5 rounded-lg border border-[#EBEBEB] p-2.5">
-          <p className="text-[11px] font-semibold text-[#222]">Link couldn’t be opened</p>
-          <p className="text-[10px] text-[#717171]">Check that it starts with https:// and try again.</p>
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#2563EB]">
-            Edit link <ChevronRight className="size-3" />
-          </span>
+        <div className="grid w-full grid-cols-5 gap-1.5">
+          {Array.from({ length: 10 }, (_, idx) => (
+            <span
+              key={idx}
+              className="grid h-7 place-items-center rounded-md border border-[#EBEBEB] bg-white text-[10px] font-semibold text-[#222] tabular-nums"
+            >
+              {idx + 1}
+            </span>
+          ))}
         </div>
       ) : (
         <div className="w-full space-y-1.5 rounded-lg border border-[#EBEBEB] p-2.5">
           <p className="font-mono text-[10px] font-semibold text-[#D93B3B]">ERR_VAL_402</p>
           <p className="text-[10px] text-[#717171]">Invalid payload syntax detected.</p>
+        </div>
+      )
+
+    case "form-validation":
+      return good ? (
+        <div className="w-full space-y-1">
+          <span className="block text-[10px] font-semibold text-[#222]">Work email</span>
+          <div className="rounded-md border border-[#D93B3B] px-2.5 py-1 text-[10px] text-[#222]">alex@team</div>
+          <span className="block text-[10px] text-[#D93B3B]">Enter a full email like alex@team.com</span>
+        </div>
+      ) : (
+        <div className="w-full space-y-1.5">
+          <div className="rounded-md bg-[#FBEAE9] px-2 py-1 text-[10px] text-[#D93B3B]">Please fix errors above</div>
+          <div className="rounded-md border border-[#EBEBEB] px-2.5 py-1 text-[10px] text-[#717171]">Email</div>
+        </div>
+      )
+
+    case "empty-state":
+      return good ? (
+        <div className="flex w-full flex-col items-center rounded-lg border border-dashed border-[#EBEBEB] px-3 py-3 text-center">
+          <p className="text-[11px] font-semibold text-[#222]">No reviews yet</p>
+          <span className="mt-2 rounded-full bg-[#FF385C] px-2.5 py-1 text-[10px] font-medium text-white">
+            Send a design
+          </span>
+        </div>
+      ) : (
+        <div className="flex h-16 w-full items-center justify-center rounded-lg border border-[#EBEBEB]">
+          <span className="font-mono text-[10px] text-[#717171]">0 rows</span>
+        </div>
+      )
+
+    case "microcopy":
+      return good ? (
+        <div className="flex w-full items-center justify-end gap-1.5 rounded-lg border border-[#EBEBEB] px-2.5 py-2">
+          <span className="rounded-full border border-[#EBEBEB] px-2.5 py-1 text-[10px] text-[#222]">Keep draft</span>
+          <span className="rounded-full bg-[#D93B3B] px-2.5 py-1 text-[10px] font-medium text-white">Delete draft</span>
+        </div>
+      ) : (
+        <div className="flex w-full items-center justify-end gap-1.5 rounded-lg border border-[#EBEBEB] px-2.5 py-2">
+          <span className="rounded-full border border-[#EBEBEB] px-2.5 py-1 text-[10px] text-[#717171]">Cancel</span>
+          <span className="rounded-full bg-[#222] px-2.5 py-1 text-[10px] font-medium text-white">OK</span>
         </div>
       )
 
@@ -271,6 +314,24 @@ function ComparisonScene({ kind, good }: { kind: Kind; good: boolean }) {
           <p className="text-[13px] font-semibold text-[#C8C8C8]">Hard to read text</p>
           <p className="text-[11px] leading-4 text-[#D6D6D6]">Pale foreground blends into the card surface.</p>
           <span className="text-[10px] font-medium text-[#C2410C] tabular-nums">1.8:1 · Fail</span>
+        </div>
+      )
+
+    case "whitespace":
+      return good ? (
+        <div className="w-full rounded-lg border border-[#EBEBEB] p-3">
+          <div className="h-2.5 w-20 rounded-full bg-[var(--foreground)]/75" />
+          <div className="mt-2 h-2 w-full rounded-full bg-[var(--border)]" />
+          <div className="mt-4 inline-block h-5 w-16 rounded-md bg-[#7C3AED]" />
+        </div>
+      ) : (
+        <div className="w-full space-y-1 rounded-lg border border-[#EBEBEB] p-1">
+          <div className="h-2.5 w-20 rounded-full bg-[var(--foreground)]/75" />
+          <div className="h-2 w-full rounded-full bg-[var(--border)]" />
+          <div className="h-px w-full bg-[#EBEBEB]" />
+          <div className="h-2 w-full rounded-full bg-[var(--border)]" />
+          <div className="h-px w-full bg-[#EBEBEB]" />
+          <div className="h-5 w-16 rounded-md bg-[#7C3AED]" />
         </div>
       )
 
@@ -365,13 +426,21 @@ function ComparisonScene({ kind, good }: { kind: Kind; good: boolean }) {
 
     case "wcag":
       return good ? (
-        <div className="flex w-full flex-col gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#008A5B]">
-            <Check className="size-3.5" /> Review complete
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#D93B3B]">
-            <AlertTriangle className="size-3.5" /> Action required
-          </span>
+        <div className="grid w-full grid-cols-2 gap-1.5">
+          {[
+            ["P", "Perceivable"],
+            ["O", "Operable"],
+            ["U", "Understandable"],
+            ["R", "Robust"],
+          ].map(([letter, label]) => (
+            <div
+              key={letter}
+              className="flex items-center gap-1.5 rounded-md border border-[#EBEBEB] bg-white px-2 py-1"
+            >
+              <span className="text-[10px] font-semibold text-[#059669]">{letter}</span>
+              <span className="truncate text-[10px] text-[#222]">{label}</span>
+            </div>
+          ))}
         </div>
       ) : (
         <div className="flex w-full items-center justify-center gap-4">
@@ -402,14 +471,14 @@ function ComparisonScene({ kind, good }: { kind: Kind; good: boolean }) {
       return good ? (
         <div className="flex w-full items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#EBEBEB] bg-[#F7F7F7] text-[#222]">
-            <Bookmark className="size-4 fill-[#FF385C] text-[#FF385C]" />
+            <X className="size-4" />
           </span>
-          <span className="text-[11px] leading-4 text-[#222]">“Bookmark card, pressed”</span>
+          <span className="text-[11px] leading-4 text-[#222]">“Close dialog, button”</span>
         </div>
       ) : (
         <div className="flex w-full items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-[#EBEBEB] bg-[#F7F7F7] text-[#222]">
-            <Bookmark className="size-4" />
+            <X className="size-4" />
           </span>
           <span className="text-[11px] leading-4 text-[#717171]">“button”</span>
         </div>

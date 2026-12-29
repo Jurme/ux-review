@@ -26,6 +26,8 @@ export type KnowledgeCard = {
   definition: string
   example: string
   checklist: string[]
+  itemsHeading?: string
+  items?: { title: string; detail: string }[]
   takeaway: string
   comparison: {
     badTitle: string
@@ -36,6 +38,9 @@ export type KnowledgeCard = {
       | "target-size"
       | "choices"
       | "status"
+      | "form-validation"
+      | "empty-state"
+      | "microcopy"
       | "error-prevention"
       | "undo"
       | "consistency"
@@ -43,6 +48,7 @@ export type KnowledgeCard = {
       | "gestalt"
       | "hierarchy"
       | "contrast"
+      | "whitespace"
       | "alignment"
       | "balance"
       | "familiarity"
@@ -134,19 +140,62 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
     slug: "nielsens-10-heuristics",
     title: "Nielsen’s 10 Usability Heuristics",
     category: "usability",
-    readMinutes: 4,
-    summary: "Ten broad rules of thumb for spotting usability issues during a design review.",
+    readMinutes: 5,
+    summary: "All 10 classic rules of thumb for evaluating usability—together in one reference card.",
     definition:
-      "Jakob Nielsen’s 10 heuristics are practical principles—like clear status, real-world language, error prevention, and user freedom—used to evaluate interfaces quickly without waiting for a full usability study.",
+      "Jakob Nielsen’s 10 heuristics are the foundational checklist for reviewing user interfaces quickly without waiting for a full usability study. Open this card whenever you want to scan all 10 principles in one place.",
     example:
-      "During a checkout review, checking each screen against the 10 heuristics catches missing progress indicators, vague error messages, and irreversible actions before engineering begins.",
-    checklist: [
-      "Does the interface clearly show what is happening right now?",
-      "Does copy use the customer’s everyday language rather than internal jargon?",
-      "Can users recover easily if they click the wrong button?",
-      "Are common actions consistent across every screen?",
+      "During a checkout or review flow critique, walk through heuristics #1–#10 to catch missing status indicators, jargon, irreversible deletes, inconsistent buttons, and cryptic errors before build.",
+    itemsHeading: "All 10 heuristics",
+    items: [
+      {
+        title: "Visibility of system status",
+        detail: "Keep users informed with timely progress, loading, and confirmation feedback.",
+      },
+      {
+        title: "Match between system and real world",
+        detail: "Speak the user’s everyday language and follow real-world mental order, not internal jargon.",
+      },
+      {
+        title: "User control and freedom",
+        detail: "Provide an obvious emergency exit—Cancel, Back, Escape, or Undo—for mistaken actions.",
+      },
+      {
+        title: "Consistency and standards",
+        detail: "Use the same labels, icons, styles, and positions for identical actions everywhere.",
+      },
+      {
+        title: "Error prevention",
+        detail: "Design constraints, smart defaults, and confirmations that stop mistakes before they happen.",
+      },
+      {
+        title: "Recognition rather than recall",
+        detail: "Keep options, labels, and recent context visible so users don’t memorize details between steps.",
+      },
+      {
+        title: "Flexibility and efficiency of use",
+        detail: "Offer shortcuts and quick actions that speed up experts without cluttering things for newcomers.",
+      },
+      {
+        title: "Aesthetic and minimalist design",
+        detail: "Keep only relevant content and controls—every extra element competes for attention.",
+      },
+      {
+        title: "Help recognize, diagnose & recover from errors",
+        detail: "Explain what went wrong in plain language and offer a direct action to fix it.",
+      },
+      {
+        title: "Help and documentation",
+        detail: "Make concise, task-focused guidance easy to find right where users might get stuck.",
+      },
     ],
-    takeaway: "Walk through each flow with the 10 heuristics to catch high-impact friction early.",
+    checklist: [
+      "Does the flow clearly show live status and use everyday language (#1–#2)?",
+      "Are Cancel/Undo exits, consistent patterns, and safeguards in place (#3–#5)?",
+      "Are options visible, shortcuts helpful, and clutter stripped away (#6–#8)?",
+      "Do errors explain how to recover, with contextual help if needed (#9–#10)?",
+    ],
+    takeaway: "Use all 10 heuristics as a single quick lens to spot usability friction during peer reviews.",
     comparison: {
       badTitle: "Vague jargon & no recovery",
       badCaption: "Generic error codes leave people stuck with no clear next step.",
@@ -155,162 +204,162 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       kind: "heuristics",
     },
     quiz: {
-      question: "What is the main value of Nielsen’s 10 heuristics in peer reviews?",
+      question: "Which Nielsen heuristic asks interfaces to keep options visible instead of making users memorize them?",
       options: [
-        "They guarantee zero bugs after launch",
-        "They give reviewers a fast shared lens for spotting usability gaps",
-        "They replace all user interviews and testing",
+        "Flexibility and efficiency of use",
+        "Recognition rather than recall",
+        "Match between system and the real world",
       ],
       correctIndex: 1,
-      explanation: "Heuristics are rules of thumb that help teams catch common usability problems systematically before testing with real users.",
+      explanation: "Recognition rather than recall reduces memory effort by keeping relevant choices, labels, and cues visible on screen.",
     },
   },
   {
     id: "kc-002",
     code: "KC-002",
-    slug: "visibility-of-system-status",
-    title: "Visibility of System Status",
+    slug: "perceived-performance",
+    title: "Perceived Performance",
     category: "usability",
     readMinutes: 2,
-    summary: "Always keep users informed about what is going on within a reasonable time.",
+    summary: "Make wait times feel shorter with instant feedback, skeletons, and optimistic updates.",
     definition:
-      "Users should never wonder whether an action worked, failed, or is still running. Timely feedback—loading indicators, saved timestamps, step progress, and confirmations—builds trust.",
+      "Users judge speed by how quickly the UI acknowledges their action, not just server response time. Around 400ms (the Doherty Threshold), keeping the interface responsive via loading cues or skeleton layouts preserves flow.",
     example:
-      "When uploading a large design asset, show a progress bar and clear completion message instead of leaving a button frozen with no change.",
+      "When switching tabs or loading a board, render lightweight skeleton placeholders or update a toggle optimistically instead of freezing on a blank white screen.",
     checklist: [
-      "Do async actions show immediate pending or loading feedback?",
-      "Are success and failure states clearly communicated after saving?",
-      "Can users tell which step they are on in multi-step flows?",
-      "Is empty vs. loading data clearly distinguished?",
+      "Does the interface respond visibly within ~150–400ms of a click?",
+      "Do slower data fetches show structured skeletons or calm progress bars?",
+      "Are layout shifts avoided when real content finishes loading?",
+      "Do safe actions like saving a toggle feel instant instead of blocking the screen?",
     ],
-    takeaway: "Never leave users guessing whether their click or save actually worked.",
+    takeaway: "Fast, calm feedback beats staring at a blank screen—design how waiting feels.",
     comparison: {
-      badTitle: "Silent action",
-      badCaption: "Nothing visibly changes while saving, inviting repeated clicks.",
-      goodTitle: "Clear live state",
-      goodCaption: "Inline progress and confirmation show the exact current status.",
+      badTitle: "Frozen blank wait",
+      badCaption: "No visible response makes even a 1-second load feel broken.",
+      goodTitle: "Live progress cue",
+      goodCaption: "Clear progress and immediate feedback keep the user confident.",
       kind: "status",
     },
     quiz: {
-      question: "Which state best demonstrates Visibility of System Status?",
+      question: "What keeps a 1–2 second load feeling significantly faster?",
       options: [
-        "Disabling a button silently with no explanation",
-        "Showing a saving indicator followed by a clear saved confirmation",
-        "Redirecting users after a long blank screen",
+        "Leaving the screen blank until every byte arrives",
+        "Showing immediate feedback or structured skeleton placeholders",
+        "Disabling the browser scrollbar until complete",
       ],
       correctIndex: 1,
-      explanation: "Timely, visible status updates reassure people that the system received their action and completed it.",
+      explanation: "Immediate visual response and skeletons reassure users that content is actively arriving.",
     },
   },
   {
     id: "kc-003",
     code: "KC-003",
-    slug: "error-prevention",
-    title: "Error Prevention",
+    slug: "form-usability",
+    title: "Form Usability & Inline Validation",
     category: "usability",
     readMinutes: 2,
-    summary: "Design flows that prevent mistakes before an error message is ever needed.",
+    summary: "Reduce form friction with single-column layout, smart defaults, and clear inline checks.",
     definition:
-      "Even good error messages are inferior to a design that stops errors from happening in the first place. Use sensible defaults, clear constraints, inline hints, and confirmation steps for destructive actions.",
+      "Forms are where users complete high-intent tasks. Grouping fields in a single readable column, keeping labels visible above inputs, validating at the right moment (on blur), and preserving typed work dramatically lifts completion rates.",
     example:
-      "Instead of letting someone pick an end date earlier than the start date and failing on submit, disable invalid dates right inside the date picker.",
+      "Validate an email field gently after the user moves to the next input rather than flashing red errors on every keystroke or wiping the whole form after submit.",
     checklist: [
-      "Are invalid inputs prevented or constrained before submission?",
-      "Do destructive actions require deliberate confirmation?",
-      "Are helpful format hints shown upfront rather than only after failure?",
-      "Can default values reduce manual typing mistakes?",
+      "Are labels always visible rather than hidden inside disappearing placeholders?",
+      "Do inputs flow in a clean, scannable single-column reading order?",
+      "Does validation run calmly on blur or submit without nagging mid-typing?",
+      "Are previously entered values preserved if one field fails validation?",
     ],
-    takeaway: "Prevent predictable slips upfront instead of relying on post-submit error alerts.",
+    takeaway: "Keep labels visible, validate calmly next to the field, and never wipe user input.",
     comparison: {
-      badTitle: "Unguarded delete",
-      badCaption: "A single accidental click permanently removes important work.",
-      goodTitle: "Protected confirmation",
-      goodCaption: "A clear safeguard explains the impact before deleting.",
-      kind: "error-prevention",
+      badTitle: "Placeholder-only, harsh alert",
+      badCaption: "No visible label and a generic banner at the top leave users hunting.",
+      goodTitle: "Clear label & inline hint",
+      goodCaption: "Persistent label paired with specific inline guidance right beside the input.",
+      kind: "form-validation",
     },
     quiz: {
-      question: "Which approach is strongest for preventing user errors?",
+      question: "When is the least frustrating moment to show an inline format error?",
       options: [
-        "Displaying a red alert banner after the user submits bad data",
-        "Constraining inputs and asking for confirmation on risky actions",
-        "Writing a longer FAQ explaining common mistakes",
+        "After the user finishes typing in the field (on blur) or on submit",
+        "Immediately after typing the very first letter",
+        "Only inside a separate popup after clearing all inputs",
       ],
-      correctIndex: 1,
-      explanation: "Stopping errors through constraints, smart defaults, and confirmation dialogs is far smoother than recovering from them afterward.",
+      correctIndex: 0,
+      explanation: "Validating on blur or submit avoids interrupting users mid-keystroke while still catching mistakes right beside the field.",
     },
   },
   {
     id: "kc-004",
     code: "KC-004",
-    slug: "user-control-and-freedom",
-    title: "User Control and Freedom",
+    slug: "empty-states",
+    title: "Empty & First-Run States",
     category: "usability",
     readMinutes: 2,
-    summary: "Give people an obvious emergency exit, undo, or cancel path everywhere.",
+    summary: "Turn blank screens into clear, welcoming moments with an obvious next step.",
     definition:
-      "Users frequently choose features by mistake or change their mind mid-flow. Clear Cancel buttons, Back links, Escape-to-close modals, and Undo actions keep them feeling safe to explore.",
+      "Empty lists, fresh workspaces, and zero-match filters are easy to forget during design—yet they shape first impressions. A strong empty state explains why nothing is here and offers one calm action to get started.",
     example:
-      "When someone archives an item, show a brief confirmation with an Undo action so they can reverse a slip in one click.",
+      "When a project has no reviews yet, show a short line ('No reviews yet') and a single 'Send a design' button instead of an awkward white rectangle.",
     checklist: [
-      "Can every modal, drawer, and multi-step flow be exited cleanly?",
-      "Is there a clear Undo or restore path for reversible actions?",
-      "Does closing a form warn or preserve work if edits would be lost?",
-      "Do Back and Cancel behave predictably?",
+      "Does every list, table, and calendar view include a thoughtful empty state?",
+      "Does the message distinguish between 'nothing created yet' and 'no filter matches'?",
+      "Is there one clear primary action to populate the view or reset filters?",
+      "Is the tone warm, concise, and free of technical phrasing like '0 rows returned'?",
     ],
-    takeaway: "Make exiting, going back, and undoing effortless in every flow.",
+    takeaway: "Never ship a dead blank screen—explain the empty state and offer one clear next step.",
     comparison: {
-      badTitle: "Dead-end modal",
-      badCaption: "No close or cancel option forces users to complete or refresh.",
-      goodTitle: "Clear escape & undo",
-      goodCaption: "Visible Cancel, Close, and Undo keep users in control.",
-      kind: "undo",
+      badTitle: "Silent dead end",
+      badCaption: "An empty gray box leaves users wondering whether data failed to load.",
+      goodTitle: "Helpful next step",
+      goodCaption: "Brief context paired with a single clear button invites action.",
+      kind: "empty-state",
     },
     quiz: {
-      question: "Why is an Undo option valuable even when a task is low risk?",
+      question: "What should a good empty state always include?",
       options: [
-        "It increases page length for visual balance",
-        "It lets people act confidently without fear of irreversible mistakes",
-        "It removes the need for clear button labels",
+        "A raw database message such as 'NULL_RESULT'",
+        "A short explanation of why it’s empty and a clear action to move forward",
+        "Multiple competing popups asking for feedback",
       ],
       correctIndex: 1,
-      explanation: "Providing an easy escape or Undo builds confidence and reduces hesitation during everyday workflows.",
+      explanation: "Explaining the empty state with one clear next action keeps users oriented and moving forward.",
     },
   },
   {
     id: "kc-005",
     code: "KC-005",
-    slug: "consistency-and-standards",
-    title: "Consistency and Standards",
+    slug: "actionable-microcopy",
+    title: "Actionable Microcopy",
     category: "usability",
     readMinutes: 2,
-    summary: "Keep labels, icons, and patterns uniform across screens and flows.",
+    summary: "Write crisp, verb-first labels so users know exactly what each click will do.",
     definition:
-      "Internal consistency means the same action looks, sounds, and sits in the same place everywhere in your product. External consistency aligns with familiar platform conventions.",
+      "Small UI words—button labels, confirmation titles, tooltips, and helper notes—carry huge weight. Replacing vague verbs like 'OK', 'Submit', or 'Yes' with concrete outcomes prevents hesitation and costly mistakes.",
     example:
-      "If primary actions always sit at the bottom right of dialogs and use the same verb (for example, 'Save'), users never pause to re-learn each screen.",
+      "In a delete dialog, pair 'Keep draft' and 'Delete draft' instead of 'Cancel' and 'OK', so users can act confidently without re-reading the prompt.",
     checklist: [
-      "Do identical actions use the same label and icon across screens?",
-      "Are button positions and primary/secondary styles predictable?",
-      "Do links, buttons, and inputs match existing component patterns?",
-      "Are platform conventions respected for common icons and shortcuts?",
+      "Do buttons start with clear action verbs naming the outcome?",
+      "Do confirmation dialogs avoid ambiguous 'Yes / No / OK' choices?",
+      "Is helper copy concise, scannable, and right where the decision happens?",
+      "Do tooltips clarify unfamiliar concepts without repeating the button label?",
     ],
-    takeaway: "Reuse familiar patterns and wording so users never have to decode the same control twice.",
+    takeaway: "Say what the button actually does—'Send design' beats 'Submit' every time.",
     comparison: {
-      badTitle: "Mixed button patterns",
-      badCaption: "Inconsistent verbs, styles, and positions slow every task.",
-      goodTitle: "Predictable controls",
-      goodCaption: "Shared hierarchy and consistent placement build instant fluency.",
-      kind: "consistency",
+      badTitle: "Vague generic labels",
+      badCaption: "'OK' and 'Cancel' force users to re-read the paragraph to be sure.",
+      goodTitle: "Specific verb-first labels",
+      goodCaption: "'Delete draft' and 'Keep draft' communicate the exact outcome instantly.",
+      kind: "microcopy",
     },
     quiz: {
-      question: "What happens when the same action is labeled 'Remove', 'Trash', and 'Clear' on different pages?",
+      question: "Which button pair is clearest inside a confirmation dialog to delete a draft?",
       options: [
-        "It makes the interface feel more creative",
-        "Users pause to wonder if the actions do different things",
-        "It speeds up first-time onboarding",
+        "Yes / No",
+        "OK / Cancel",
+        "Delete draft / Keep draft",
       ],
-      correctIndex: 1,
-      explanation: "Inconsistent terminology creates doubt—people expect different words to mean different behaviors.",
+      correctIndex: 2,
+      explanation: "Naming the exact outcome on each button eliminates guesswork even for users who skim quickly.",
     },
   },
 
@@ -327,6 +376,33 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "Gestalt principles explain how our brain automatically groups visual elements. Placing related items close together (Proximity) and styling peers alike (Similarity) reduces the need for heavy borders.",
     example:
       "Keep a form label closer to its own input than to the previous field so users scan each label–input pair effortlessly.",
+    itemsHeading: "All 6 Gestalt principles",
+    items: [
+      {
+        title: "Proximity",
+        detail: "Elements placed close together are perceived as belonging to the same group.",
+      },
+      {
+        title: "Similarity",
+        detail: "Items sharing color, shape, size, or typography appear related or equal in role.",
+      },
+      {
+        title: "Common region",
+        detail: "A shared card surface, subtle fill, or border encloses related items cleanly.",
+      },
+      {
+        title: "Continuity",
+        detail: "The eye follows aligned paths, timelines, and straight edges smoothly.",
+      },
+      {
+        title: "Closure",
+        detail: "People mentally complete familiar partial shapes, icons, and cropped carousels.",
+      },
+      {
+        title: "Figure–ground",
+        detail: "Clear contrast separates active foreground content (modals, cards) from the backdrop.",
+      },
+    ],
     checklist: [
       "Are related elements spaced noticeably closer than unrelated groups?",
       "Do similar controls share the same visual style?",
@@ -392,38 +468,38 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
   {
     id: "kc-008",
     code: "KC-008",
-    slug: "contrast",
-    title: "Contrast",
+    slug: "whitespace",
+    title: "Whitespace & Breathing Room",
     category: "visual",
     readMinutes: 2,
-    summary: "Use deliberate differences in value, size, and color to sharpen meaning.",
+    summary: "Use generous empty space to separate ideas, calm density, and sharpen focus.",
     definition:
-      "Contrast separates foreground from background, active from inactive, and primary from secondary. Strong contrast improves both aesthetic clarity and legibility across lighting conditions.",
+      "Whitespace isn’t wasted space—it is an active visual element that gives content room to breathe, lowers clutter, and draws the eye naturally to what matters most without heavy dividers.",
     example:
-      "Pair dark charcoal headings against a crisp neutral surface while reserving muted gray strictly for supporting metadata that remains comfortably readable.",
+      "Adding extra vertical padding between sections and around card content lets readers absorb headings and actions effortlessly instead of scanning a cramped wall of boxes.",
     checklist: [
-      "Is body text sharply distinct from its background surface?",
-      "Do primary actions clearly stand apart from secondary buttons?",
-      "Are active tabs or selected states unmistakably different from unselected ones?",
-      "Does contrast hold up in both light and dark modes?",
+      "Is there enough breathing room between distinct sections on the page?",
+      "Does text feel comfortably padded inside cards and dialogs?",
+      "Can heavy borders or dividers be replaced with clean spacing?",
+      "Does the primary focus stand out because of open space around it?",
     ],
-    takeaway: "Make key differences unmistakable in lightness, scale, or weight—not subtle tints.",
+    takeaway: "Give sections and actions generous open space so layouts feel calm and effortless.",
     comparison: {
-      badTitle: "Low contrast",
-      badCaption: "Pale gray copy and faint buttons strain the eye.",
-      goodTitle: "Crisp contrast",
-      goodCaption: "High legibility separates headings, body copy, and actions cleanly.",
-      kind: "contrast",
+      badTitle: "Cramped layout",
+      badCaption: "Tight gaps and stacked dividers make simple content feel overwhelming.",
+      goodTitle: "Generous whitespace",
+      goodCaption: "Open spacing separates sections clearly without extra borders.",
+      kind: "whitespace",
     },
     quiz: {
-      question: "Where should strong contrast appear first on a screen?",
+      question: "What is the primary benefit of generous whitespace in a UI?",
       options: [
-        "On decorative background patterns",
-        "Between primary text/actions and their background surfaces",
-        "Only inside footer copyright notices",
+        "It hides important actions below the fold",
+        "It improves scanability and separates ideas without extra visual clutter",
+        "It removes the need for headings or labels",
       ],
       correctIndex: 1,
-      explanation: "Strong contrast on core content and actions makes the interface effortless to read and navigate.",
+      explanation: "Strategic empty space guides attention, reduces clutter, and makes content noticeably easier to scan.",
     },
   },
   {
@@ -662,6 +738,15 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "Good UI doesn’t stop at the default state. Designing complete interaction states confirms every user action within ~150ms, making the product feel crisp, responsive, and reliable.",
     example:
       "When a user hovers a card, subtly lift it; when focused by keyboard, show a crisp focus ring; when pressed, give brief tactile feedback.",
+    itemsHeading: "All 6 essential control states",
+    items: [
+      { title: "Default", detail: "Resting appearance that clearly signals interactivity." },
+      { title: "Hover", detail: "Subtle surface, lift, or underline shift under pointer." },
+      { title: "Focus-visible", detail: "Unmistakable outline or ring for keyboard navigation." },
+      { title: "Active / Pressed", detail: "Brief tactile press feedback confirming the click." },
+      { title: "Loading", detail: "Inline spinner or disabled state preventing double submits." },
+      { title: "Disabled", detail: "Visually muted and non-interactive when currently unavailable." },
+    ],
     checklist: [
       "Do buttons define hover, active, focus-visible, loading, and disabled states?",
       "Do transitions feel brisk and calm rather than sluggish?",
@@ -693,26 +778,45 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
     id: "kc-016",
     code: "KC-016",
     slug: "wcag-principles",
-    title: "WCAG Principles (POUR)",
+    title: "WCAG 2.2 Principles (POUR)",
     category: "accessibility",
-    readMinutes: 3,
-    summary: "Ensure every screen is Perceivable, Operable, Understandable, and Robust.",
+    readMinutes: 4,
+    summary: "All four WCAG accessibility pillars—Perceivable, Operable, Understandable, and Robust—in one card.",
     definition:
-      "WCAG organizes web accessibility around four pillars: users must be able to perceive content, operate every control, understand how it works, and rely on it across assistive technologies.",
+      "The Web Content Accessibility Guidelines (WCAG 2.2) group every success criterion under four foundational principles known as POUR. Use this reference card to check all four pillars together during any design review.",
     example:
-      "Pairing an icon with text (Perceivable), supporting Tab/Enter (Operable), writing plain error messages (Understandable), and using semantic HTML (Robust).",
-    checklist: [
-      "Can information be perceived without relying on color or audio alone?",
-      "Can every flow be operated using only a keyboard?",
-      "Are instructions, labels, and errors easy to understand?",
-      "Are native semantic elements used (buttons, links, headings, labels)?",
+      "Pair icons with text (Perceivable), support full Tab/Enter/Escape navigation (Operable), write plain error messages (Understandable), and use native semantic HTML (Robust).",
+    itemsHeading: "All 4 WCAG 2.2 principles",
+    items: [
+      {
+        title: "Perceivable",
+        detail: "Info must be visible or readable through more than one sense—alt text, captions, AA contrast (4.5:1), and icons paired with color.",
+      },
+      {
+        title: "Operable",
+        detail: "Every control must work via keyboard, pointer, and touch—logical Tab order, visible focus rings, no traps, and 24px+ target size.",
+      },
+      {
+        title: "Understandable",
+        detail: "Content and flows must be clear and predictable—plain language, consistent labels, upfront input hints, and helpful error recovery.",
+      },
+      {
+        title: "Robust",
+        detail: "Markup must work reliably across browsers and assistive tech—native <button>, <a>, <label>, ordered headings, and proper ARIA names.",
+      },
     ],
-    takeaway: "Quickly test Perceivable, Operable, Understandable, and Robust on every major flow.",
+    checklist: [
+      "Is every key piece of status perceivable without relying on color alone?",
+      "Can the entire flow be operated comfortably with only a keyboard?",
+      "Are labels, instructions, and errors plain and predictable?",
+      "Are native semantic elements used for controls, forms, and headings?",
+    ],
+    takeaway: "Walk through Perceivable, Operable, Understandable, and Robust together on every major flow.",
     comparison: {
       badTitle: "Color-only status",
-      badCaption: "A lone colored dot conveys meaning that some users cannot perceive.",
-      goodTitle: "Icon + clear text",
-      goodCaption: "Dual-coded cues communicate status to everyone equally.",
+      badCaption: "A lone colored dot leaves meaning invisible to some users.",
+      goodTitle: "POUR at a glance",
+      goodCaption: "Perceivable, Operable, Understandable, and Robust cover every barrier.",
       kind: "wcag",
     },
     quiz: {
@@ -723,7 +827,7 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
         "Primary, Optional, Unified, Reliable",
       ],
       correctIndex: 1,
-      explanation: "POUR is the foundation of WCAG: content must be perceivable, operable, understandable, and robust.",
+      explanation: "POUR is the foundation of WCAG: interfaces must be perceivable, operable, understandable, and robust.",
     },
   },
   {
@@ -803,7 +907,7 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
     definition:
       "Screen readers rely on the DOM structure rather than pixels. Semantic `<button>`, `<a>`, `<label>`, ordered headings, and descriptive `aria-label` attributes on icon-only buttons convey intent accurately.",
     example:
-      "An icon-only bookmark button needs `aria-label='Bookmark Fitts’s Law'` and `aria-pressed={saved}` so screen readers announce both what it does and its current state.",
+      "An icon-only close button needs `aria-label='Close dialog'` so screen readers announce what it does instead of just saying 'button'.",
     checklist: [
       "Do icon-only buttons include descriptive aria-labels?",
       "Are form inputs connected to real visible labels?",
@@ -814,8 +918,8 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
     comparison: {
       badTitle: "Unlabeled icon button",
       badCaption: "Announced only as 'button', giving no clue what it triggers.",
-      goodTitle: "Accessible label + state",
-      goodCaption: "Announced clearly as 'Bookmark card, toggle button, pressed'.",
+      goodTitle: "Accessible label",
+      goodCaption: "Announced clearly as 'Close dialog, button'.",
       kind: "screen-reader",
     },
     quiz: {
@@ -841,6 +945,13 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "Inclusive design recognizes that human abilities vary permanently, temporarily, and situationally—from bright sunlight and one-handed mobile use to reduced motion preferences and varied reading fluency.",
     example:
       "Respect `prefers-reduced-motion` for animations, allow text expansion for longer translations, and avoid overly technical jargon.",
+    itemsHeading: "3 ability contexts + language",
+    items: [
+      { title: "Permanent", detail: "Long-term disabilities such as low vision, deafness, or limited mobility." },
+      { title: "Temporary", detail: "Short-term situations like a broken wrist, eye strain, or ear infection." },
+      { title: "Situational", detail: "Everyday contexts such as bright sunlight, noisy rooms, or one-handed use." },
+      { title: "Language & motion", detail: "Support 30–40% longer translated copy, plain phrasing, and reduced motion." },
+    ],
     checklist: [
       "Does the layout stay intact if translated labels are 30–40% longer?",
       "Do animations respect prefers-reduced-motion settings?",
@@ -916,7 +1027,7 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
     definition:
       "Progressive disclosure keeps screens calm for everyday tasks while still supporting power users. Defer rarely used fields, detailed explanations, and secondary actions into clean drawers, tabs, or expandable panels.",
     example:
-      "Show the card title, category, and summary in the Knowledge Hub grid, then reveal the full example, checklist, and quiz when the user opens the card.",
+      "Show the card title, category, and summary in the Knowledge grid, then reveal the full example, checklist, and quiz when the user opens the card.",
     checklist: [
       "Are everyday essentials immediately visible without extra clicks?",
       "Are rare or advanced settings tucked cleanly behind 'More options' or a detail view?",
@@ -954,6 +1065,12 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "Cognitive load is the total mental effort required to use an interface. Every extra border, badge, competing color, or unclear word adds friction that steals attention from the user’s real task.",
     example:
       "Replace rows of colorful pill badges with quiet unboxed metadata (`Interaction · 3 min`) so readers focus directly on the principle title.",
+    itemsHeading: "3 types of cognitive load",
+    items: [
+      { title: "Intrinsic load", detail: "The natural complexity of the task itself—manage it with clear steps." },
+      { title: "Extraneous load", detail: "Unneeded clutter, extra borders, and confusing words—remove it ruthlessly." },
+      { title: "Germane load", detail: "Helpful mental effort spent learning—support it with familiar patterns." },
+    ],
     checklist: [
       "Can any decorative borders, badges, or redundant text be removed?",
       "Is each screen focused on one clear user goal?",
@@ -990,7 +1107,14 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
     definition:
       "Clear navigation orients users instantaneously. Keep top-level labels short and mutually exclusive, highlight the current route distinctly, and match navigation depth to the size of the product.",
     example:
-      "A persistent sidebar with crisp active highlighting lets designers jump between Dashboard, All reviews, Calendar, and Knowledge cards without losing context.",
+      "A persistent sidebar with crisp active highlighting lets designers jump between Dashboard, All reviews, Calendar, and Knowledge without losing context.",
+    itemsHeading: "4 common navigation patterns",
+    items: [
+      { title: "Persistent sidebar", detail: "Best for focused web apps with 5–10 clear top-level sections." },
+      { title: "Segmented tab bar", detail: "Switches between peer views inside the same page without losing context." },
+      { title: "Breadcrumbs", detail: "Shows hierarchy in nested folders or deep detail pages with one-click ascent." },
+      { title: "Global command / search", detail: "Lets power users jump straight to any record or screen instantly." },
+    ],
     checklist: [
       "Are navigation labels short, clear, and non-overlapping?",
       "Is the active page unmistakably highlighted?",
@@ -1104,6 +1228,14 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "A journey map captures what users try to do, feel, and encounter before, during, and after a screen. Reviewing context across steps reveals handoff gaps, missing empty states, and needless repetition.",
     example:
       "Don’t just inspect the review feedback form—also check how the reviewer received the link, understood the goal, and saw confirmation afterward.",
+    itemsHeading: "Core journey stages",
+    items: [
+      { title: "Trigger & entry", detail: "What prompted the user to arrive (invite email, link, dashboard cue)?" },
+      { title: "Orientation", detail: "Do they immediately grasp what this screen is and what to do next?" },
+      { title: "Core action", detail: "Is completing the main task smooth, fast, and forgiving?" },
+      { title: "Confirmation", detail: "Is success or next status clearly communicated right afterward?" },
+      { title: "Follow-up", detail: "Where do they go next—or how do they return later?" },
+    ],
     checklist: [
       "Is it clear what happened right before the user arrived on this screen?",
       "What happens next once the user completes the primary action?",
@@ -1141,6 +1273,15 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "Cognitive biases influence both designers and users. Default bias makes people keep preselected options; anchoring causes the first value shown to shape judgment; confirmation bias leads teams to seek validation over critique.",
     example:
       "During peer reviews, avoid leading questions like 'Isn’t this clean?'—ask open questions tied to real tasks and user goals instead.",
+    itemsHeading: "6 key UX cognitive biases",
+    items: [
+      { title: "Anchoring bias", detail: "The first number or option shown heavily shapes every judgment that follows." },
+      { title: "Confirmation bias", detail: "Teams look for evidence supporting their idea while overlooking flaws." },
+      { title: "Default bias", detail: "Most users keep preselected settings—choose defaults responsibly." },
+      { title: "Loss aversion", detail: "People feel losing work or access twice as strongly as gaining something new." },
+      { title: "Social proof", detail: "Users look to peer activity and signals when deciding what to trust." },
+      { title: "Peak–End rule", detail: "Experiences are judged mostly by their most intense moment and the ending." },
+    ],
     checklist: [
       "Are defaults chosen responsibly in the user’s best interest?",
       "Are review prompts neutral rather than nudging for agreement?",
@@ -1178,6 +1319,13 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "User-centred design keeps the people using the product at the heart of every iteration. Solutions start by understanding the problem deeply, testing lightweight prototypes, and refining based on evidence.",
     example:
       "Before adding a new dashboard widget, verify what decision it helps reviewers make during their actual daily workflow.",
+    itemsHeading: "4 phases of User-Centred Design",
+    items: [
+      { title: "Understand context", detail: "Learn who is using the product, where, and what constraints they face." },
+      { title: "Specify user needs", detail: "Turn observations into clear goals, tasks, and success criteria." },
+      { title: "Design solutions", detail: "Draft practical options focused on the most common user workflows." },
+      { title: "Evaluate with users", detail: "Test assumptions with real people and iterate based on evidence." },
+    ],
     checklist: [
       "What real user problem or job-to-be-done does this screen solve?",
       "Is the proposed feature tied to actual user evidence rather than preference?",
@@ -1215,6 +1363,14 @@ export const KNOWLEDGE_CARDS: KnowledgeCard[] = [
       "Design Thinking is an iterative loop rather than a rigid checklist. Understanding real needs, framing the right problem, exploring options, prototyping quickly, and testing early prevent teams from building the wrong solution.",
     example:
       "When a design review exposes an unclear workflow, step back to reframe the problem and sketch two quick alternatives before polishing pixels.",
+    itemsHeading: "All 5 Design Thinking stages",
+    items: [
+      { title: "Empathize", detail: "Observe and listen to real users to understand their goals and friction." },
+      { title: "Define", detail: "Frame the core problem clearly before jumping to interface solutions." },
+      { title: "Ideate", detail: "Explore multiple directions quickly rather than fixing on the first sketch." },
+      { title: "Prototype", detail: "Build low-cost testable drafts at the right fidelity for learning." },
+      { title: "Test", detail: "Validate with users, learn what fails, and loop back into earlier stages." },
+    ],
     checklist: [
       "Did we clearly define the problem before debating visual polish?",
       "Were alternative directions explored before committing?",

@@ -453,6 +453,33 @@ function KnowledgeCardModal({
             </div>
           </div>
 
+          {card.items && card.items.length > 0 ? (
+            <div className="mt-6 border-t border-[#EBEBEB] pt-6">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-[14px] font-semibold text-[#222]">
+                  {card.itemsHeading ?? `Key principles (${card.items.length})`}
+                </h3>
+                <span className="text-[12px] text-[#717171] tabular-nums">{card.items.length} items</span>
+              </div>
+              <ol className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {card.items.map((entry, idx) => (
+                  <li
+                    key={entry.title}
+                    className="flex gap-3 rounded-xl border border-[#EBEBEB] bg-[#F7F7F7]/60 px-3.5 py-3"
+                  >
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-[12px] font-semibold text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)] tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold leading-5 text-[#222]">{entry.title}</p>
+                      <p className="mt-0.5 text-[12px] leading-4.5 text-[#717171]">{entry.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+
           <div className="mt-6 border-t border-[#EBEBEB] pt-6">
             <h3 className="text-[14px] font-semibold text-[#222]">Good vs. bad design</h3>
             <div className="mt-3">
