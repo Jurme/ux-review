@@ -84,24 +84,19 @@ export function CardThumbnail({ card, className }: { card: KnowledgeCard; classN
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-xl border border-[#EBEBEB] bg-[#F7F7F7] p-4",
+        "flex items-center justify-center rounded-xl border border-[#EBEBEB] bg-[#F7F7F7] p-4 text-[#717171]/65",
         className,
       )}
       aria-hidden
     >
-      <div className="relative grid size-[72px] place-items-center">
-        <span className="absolute inset-0 translate-x-1 translate-y-1 rounded-2xl border border-[#EBEBEB] bg-[var(--hover)]" />
-        <span className="relative grid size-[64px] place-items-center rounded-2xl border-[1.5px] border-[#222]/85 bg-white text-[#222]">
-          {renderCardIcon(card.id)}
-        </span>
-      </div>
+      {renderCardIcon(card.id)}
     </div>
   )
 }
 
 function renderCardIcon(id: string) {
-  const cls = "size-8"
-  const sw = 1.65
+  const cls = "size-10"
+  const sw = 1.35
   switch (id) {
     // Usability Heuristics
     case "kc-001": return <ListChecks className={cls} strokeWidth={sw} />
