@@ -48,6 +48,21 @@ function readProgress(key: string): KnowledgeProgress {
   }
 }
 
+function pickRecommendedIds(excludeId: string, explored: string[], count = 3): string[] {
+  const seen = new Set(explored)
+  const candidates = KNOWLEDGE_CARDS.filter((card) => card.id !== excludeId)
+  const unseen = candidates.filter((card) => !seen.has(card.id))
+  const pool = unseen.length >= count ? unseen : candidates
+  const copy = [...pool]
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const tmp = copy[i]
+    copy[i] = copy[j]
+    copy[j] = tmp
+  }
+  return copy.slice(0, count).map((card) => card.id)
+}
+
 export function KnowledgeHub() {
   const { user } = useWorkspace()
   const searchParams = useSearchParams()
@@ -55,15 +70,18 @@ export function KnowledgeHub() {
   const [progress, setProgress] = useState<KnowledgeProgress>(EMPTY_PROGRESS)
   const [category, setCategory] = useState<"all" | KnowledgeCategoryId>("all")
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [recommendedIds, setRecommendedIds] = useState<string[] | null>(null)
   const featured = useMemo(() => featuredKnowledgeCard(), [])
 
   useEffect(() => {
     if (!storageKey) return
     const id = window.setTimeout(() => {
-      setProgress(readProgress(storageKey))
+      const loaded = readProgress(storageKey)
+      setProgress(loaded)
+      setRecommendedIds((current) => current ?? pickRecommendedIds(featured.id, loaded.explored))
     }, 0)
     return () => window.clearTimeout(id)
-  }, [storageKey])
+  }, [storageKey, featured.id])
 
   useEffect(() => {
     const param = searchParams.get("card")
@@ -128,6 +146,17 @@ export function KnowledgeHub() {
     return KNOWLEDGE_CARDS.filter((card) => card.category === category)
   }, [category])
 
+  const nextLearning = useMemo(() => {
+    const byId = new Map(KNOWLEDGE_CARDS.map((card) => [card.id, card]))
+    if (recommendedIds) {
+      const picked = recommendedIds
+        .map((id) => byId.get(id))
+        .filter((item): item is KnowledgeCard => item !== undefined)
+      if (picked.length > 0) return picked
+    }
+    return KNOWLEDGE_CARDS.filter((card) => card.id !== featured.id).slice(0, 3)
+  }, [recommendedIds, featured.id])
+
   const activeCard = useMemo(
     () => (activeId ? KNOWLEDGE_CARDS.find((item) => item.id === activeId) ?? null : null),
     [activeId],
@@ -167,7 +196,7 @@ export function KnowledgeHub() {
       <div className="mt-6 flex flex-wrap items-center">
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#F7F7F7] p-1">
           <FilterTab active={category === "all"} onClick={() => setCategory("all")}>
-            All
+            Overview
           </FilterTab>
           {KNOWLEDGE_CATEGORIES.map((item) => (
             <FilterTab key={item.id} active={category === item.id} onClick={() => setCategory(item.id)}>
@@ -212,6 +241,7 @@ export function KnowledgeHub() {
             {KNOWLEDGE_CATEGORIES.map((item) => {
               const catCards = KNOWLEDGE_CARDS.filter((card) => card.category === item.id)
               const done = catCards.filter((card) => exploredSet.has(card.id)).length
+              const quizzesPassed = catCards.filter((card) => Boolean(progress.quizzes[card.id]?.correct)).length
               const pct = Math.round((done / catCards.length) * 100)
               return (
                 <button
@@ -236,6 +266,9 @@ export function KnowledgeHub() {
                       style={{ width: `${pct}%`, backgroundColor: item.accent }}
                     />
                   </div>
+                  <p className="mt-2 text-[12px] text-[#717171] tabular-nums">
+                    {quizzesPassed}/{catCards.length} {quizzesPassed === 1 ? "quiz" : "quizzes"} passed
+                  </p>
                 </button>
               )
             })}
@@ -243,24 +276,34 @@ export function KnowledgeHub() {
         </section>
       ) : null}
 
-      <section className="mt-8" aria-label="Explore principles">
+      <section className="mt-8" aria-label={category === "all" ? "Your next learning" : "Explore principles"}>
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">
-            {category === "all" ? "All principles" : KNOWLEDGE_CATEGORY_MAP[category].label}
+            {category === "all" ? "Your next learning" : KNOWLEDGE_CATEGORY_MAP[category].label}
           </h2>
-          <span className="text-[13px] text-[#717171] tabular-nums">
-            {filtered.length} card{filtered.length === 1 ? "" : "s"}
-          </span>
+          {category === "all" ? (
+            <button
+              type="button"
+              onClick={() => setRecommendedIds(pickRecommendedIds(featured.id, progress.explored))}
+              className="text-[13px] font-medium text-[#717171] underline-offset-4 hover:text-[#222] hover:underline"
+            >
+              Shuffle
+            </button>
+          ) : (
+            <span className="text-[13px] text-[#717171] tabular-nums">
+              {filtered.length} card{filtered.length === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
 
-        {filtered.length === 0 ? (
+        {(category === "all" ? nextLearning : filtered).length === 0 ? (
           <EmptyState
             title="No principles in this category"
-            body="Switch back to all categories to keep exploring."
+            body="Switch back to overview to keep exploring."
           />
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((card) => {
+            {(category === "all" ? nextLearning : filtered).map((card) => {
               const cat = KNOWLEDGE_CATEGORY_MAP[card.category]
               const explored = exploredSet.has(card.id)
               const passed = Boolean(progress.quizzes[card.id]?.correct)
