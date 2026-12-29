@@ -5,10 +5,8 @@ import { useSearchParams } from "next/navigation"
 import {
   ArrowLeft,
   ArrowRight,
-  Bookmark,
   Check,
   Copy,
-  Search,
   X,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -28,13 +26,11 @@ import { cn } from "@/lib/utils"
 
 type KnowledgeProgress = {
   explored: string[]
-  bookmarks: string[]
   quizzes: Record<string, { selected: number; correct: boolean }>
 }
 
 const EMPTY_PROGRESS: KnowledgeProgress = {
   explored: [],
-  bookmarks: [],
   quizzes: {},
 }
 
@@ -45,7 +41,6 @@ function readProgress(key: string): KnowledgeProgress {
     const parsed = JSON.parse(raw) as Partial<KnowledgeProgress>
     return {
       explored: Array.isArray(parsed.explored) ? parsed.explored.filter((v): v is string => typeof v === "string") : [],
-      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks.filter((v): v is string => typeof v === "string") : [],
       quizzes: parsed.quizzes && typeof parsed.quizzes === "object" ? parsed.quizzes : {},
     }
   } catch {
@@ -58,8 +53,7 @@ export function KnowledgeHub() {
   const searchParams = useSearchParams()
   const storageKey = user ? `ux-review.knowledge.${user.id}` : null
   const [progress, setProgress] = useState<KnowledgeProgress>(EMPTY_PROGRESS)
-  const [category, setCategory] = useState<"all" | "saved" | KnowledgeCategoryId>("all")
-  const [query, setQuery] = useState("")
+  const [category, setCategory] = useState<"all" | KnowledgeCategoryId>("all")
   const [activeId, setActiveId] = useState<string | null>(null)
   const featured = useMemo(() => featuredKnowledgeCard(), [])
 
@@ -119,17 +113,6 @@ export function KnowledgeHub() {
     )
   }
 
-  function toggleBookmark(card: KnowledgeCard) {
-    const alreadySaved = progress.bookmarks.includes(card.id)
-    persist((current) => ({
-      ...current,
-      bookmarks: alreadySaved
-        ? current.bookmarks.filter((id) => id !== card.id)
-        : [...current.bookmarks, card.id],
-    }))
-    toast.success(alreadySaved ? "Removed from saved cards." : "Saved to your bookmarks.")
-  }
-
   function recordQuiz(cardId: string, selected: number, correct: boolean) {
     persist((current) => ({
       ...current,
@@ -139,23 +122,11 @@ export function KnowledgeHub() {
   }
 
   const exploredSet = useMemo(() => new Set(progress.explored), [progress.explored])
-  const bookmarkSet = useMemo(() => new Set(progress.bookmarks), [progress.bookmarks])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return KNOWLEDGE_CARDS.filter((card) => {
-      if (category === "saved" && !bookmarkSet.has(card.id)) return false
-      if (category !== "all" && category !== "saved" && card.category !== category) return false
-      if (!q) return true
-      const catLabel = KNOWLEDGE_CATEGORY_MAP[card.category].label.toLowerCase()
-      return (
-        card.title.toLowerCase().includes(q) ||
-        card.summary.toLowerCase().includes(q) ||
-        card.code.toLowerCase().includes(q) ||
-        catLabel.includes(q)
-      )
-    })
-  }, [category, query, bookmarkSet])
+    if (category === "all") return KNOWLEDGE_CARDS
+    return KNOWLEDGE_CARDS.filter((card) => card.category === category)
+  }, [category])
 
   const activeCard = useMemo(
     () => (activeId ? KNOWLEDGE_CARDS.find((item) => item.id === activeId) ?? null : null),
@@ -168,7 +139,7 @@ export function KnowledgeHub() {
 
   if (!user) return null
 
-  const showFeatured = category === "all" && query.trim() === ""
+  const showFeatured = category === "all"
 
   return (
     <div className={pageWrap()}>
@@ -181,7 +152,7 @@ export function KnowledgeHub() {
               {totalExplored} of {totalCards} explored
             </p>
             <p className="mt-0.5 text-[12px] text-[#717171] tabular-nums">
-              {bookmarkSet.size} saved · {totalQuizzes} quiz{totalQuizzes === 1 ? "" : "zes"} passed
+              {totalQuizzes} quiz{totalQuizzes === 1 ? "" : "zes"} passed
             </p>
             <div className="mt-2 h-1.5 w-44 overflow-hidden rounded-full bg-[#F7F7F7]">
               <div
@@ -193,25 +164,10 @@ export function KnowledgeHub() {
         }
       />
 
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#717171]" aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search UX principles…"
-            aria-label="Search UX principles"
-            className="h-10 w-full rounded-xl border border-[#EBEBEB] bg-white pr-3 pl-9 text-[14px] text-[#222] placeholder:text-[#717171] focus:border-[#222] focus:outline-none"
-          />
-        </div>
-
+      <div className="mt-6 flex flex-wrap items-center">
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#F7F7F7] p-1">
           <FilterTab active={category === "all"} onClick={() => setCategory("all")}>
             All
-          </FilterTab>
-          <FilterTab active={category === "saved"} onClick={() => setCategory("saved")}>
-            Saved ({bookmarkSet.size})
           </FilterTab>
           {KNOWLEDGE_CATEGORIES.map((item) => (
             <FilterTab key={item.id} active={category === item.id} onClick={() => setCategory(item.id)}>
@@ -243,15 +199,6 @@ export function KnowledgeHub() {
                 <button type="button" className={cn("btn btn-primary whitespace-nowrap", tap)} onClick={() => openCard(featured.id)}>
                   Explore principle
                 </button>
-                <button
-                  type="button"
-                  aria-pressed={bookmarkSet.has(featured.id)}
-                  className={cn("btn inline-flex items-center gap-2 whitespace-nowrap", tap)}
-                  onClick={() => toggleBookmark(featured)}
-                >
-                  <Bookmark className={cn("size-4", bookmarkSet.has(featured.id) && "fill-[#FF385C] text-[#FF385C]")} aria-hidden />
-                  {bookmarkSet.has(featured.id) ? "Saved" : "Save"}
-                </button>
               </div>
             </div>
             <CardThumbnail card={featured} className="min-h-[180px]" />
@@ -259,51 +206,47 @@ export function KnowledgeHub() {
         </section>
       ) : null}
 
-      <section className="mt-6" aria-label="Category progress">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {KNOWLEDGE_CATEGORIES.map((item) => {
-            const catCards = KNOWLEDGE_CARDS.filter((card) => card.category === item.id)
-            const done = catCards.filter((card) => exploredSet.has(card.id)).length
-            const pct = Math.round((done / catCards.length) * 100)
-            const active = category === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setCategory(active ? "all" : item.id)}
-                className={cn(
-                  "rounded-2xl border bg-white p-4 text-left transition-colors duration-150",
-                  active ? "border-[#222]" : "border-[#EBEBEB] hover:bg-[#F7F7F7]",
-                  tap,
-                )}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-[14px] font-semibold text-[#222]">{item.label}</span>
-                  <span className="shrink-0 text-[12px] text-[#717171] tabular-nums">
-                    {done}/{catCards.length}
-                  </span>
-                </div>
-                <p className="mt-1 line-clamp-1 text-[12px] text-[#717171]">{item.description}</p>
-                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#F7F7F7]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${pct}%`, backgroundColor: item.accent }}
-                  />
-                </div>
-              </button>
-            )
-          })}
-        </div>
-      </section>
+      {category === "all" ? (
+        <section className="mt-6" aria-label="Category progress">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {KNOWLEDGE_CATEGORIES.map((item) => {
+              const catCards = KNOWLEDGE_CARDS.filter((card) => card.category === item.id)
+              const done = catCards.filter((card) => exploredSet.has(card.id)).length
+              const pct = Math.round((done / catCards.length) * 100)
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCategory(item.id)}
+                  className={cn(
+                    "rounded-2xl border border-[#EBEBEB] bg-white p-4 text-left transition-colors duration-150 hover:bg-[#F7F7F7]",
+                    tap,
+                  )}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[14px] font-semibold text-[#222]">{item.label}</span>
+                    <span className="shrink-0 text-[12px] text-[#717171] tabular-nums">
+                      {done}/{catCards.length}
+                    </span>
+                  </div>
+                  <p className="mt-1 line-clamp-1 text-[12px] text-[#717171]">{item.description}</p>
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#F7F7F7]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${pct}%`, backgroundColor: item.accent }}
+                    />
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-8" aria-label="Explore principles">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">
-            {category === "all"
-              ? "All principles"
-              : category === "saved"
-                ? "Saved principles"
-                : KNOWLEDGE_CATEGORY_MAP[category].label}
+            {category === "all" ? "All principles" : KNOWLEDGE_CATEGORY_MAP[category].label}
           </h2>
           <span className="text-[13px] text-[#717171] tabular-nums">
             {filtered.length} card{filtered.length === 1 ? "" : "s"}
@@ -312,18 +255,13 @@ export function KnowledgeHub() {
 
         {filtered.length === 0 ? (
           <EmptyState
-            title={category === "saved" ? "No saved cards yet" : "No matching principles"}
-            body={
-              category === "saved"
-                ? "Bookmark any knowledge card to keep it handy for peer reviews."
-                : "Try another search term or switch back to all categories."
-            }
+            title="No principles in this category"
+            body="Switch back to all categories to keep exploring."
           />
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((card) => {
               const cat = KNOWLEDGE_CATEGORY_MAP[card.category]
-              const saved = bookmarkSet.has(card.id)
               const explored = exploredSet.has(card.id)
               const passed = Boolean(progress.quizzes[card.id]?.correct)
               return (
@@ -339,26 +277,9 @@ export function KnowledgeHub() {
                   />
                   <CardThumbnail card={card} className="pointer-events-none h-[136px]" />
                   <div className="mt-4 flex flex-1 flex-col">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="min-w-0 truncate text-[12px] text-[#717171]">
-                        {cat.shortLabel} · {card.readMinutes} min
-                      </p>
-                      <button
-                        type="button"
-                        aria-label={saved ? `Remove bookmark for ${card.title}` : `Bookmark ${card.title}`}
-                        aria-pressed={saved}
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          toggleBookmark(card)
-                        }}
-                        className={cn(
-                          "relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-[#717171] hover:bg-[#F7F7F7] hover:text-[#222]",
-                          tap,
-                        )}
-                      >
-                        <Bookmark className={cn("size-4", saved && "fill-[#FF385C] text-[#FF385C]")} aria-hidden />
-                      </button>
-                    </div>
+                    <p className="min-w-0 truncate text-[12px] text-[#717171]">
+                      {cat.shortLabel} · {card.readMinutes} min
+                    </p>
                     <h3 className="mt-1 text-[16px] font-semibold tracking-tight text-[#222] group-hover:underline">
                       {card.title}
                     </h3>
@@ -395,9 +316,7 @@ export function KnowledgeHub() {
         <KnowledgeCardModal
           key={activeCard.id}
           card={activeCard}
-          saved={bookmarkSet.has(activeCard.id)}
           quizState={progress.quizzes[activeCard.id]}
-          onToggleBookmark={() => toggleBookmark(activeCard)}
           onAnswerQuiz={(selected, correct) => recordQuiz(activeCard.id, selected, correct)}
           onClose={() => setActiveId(null)}
           onNavigate={(direction) => {
@@ -439,17 +358,13 @@ function FilterTab({
 
 function KnowledgeCardModal({
   card,
-  saved,
   quizState,
-  onToggleBookmark,
   onAnswerQuiz,
   onClose,
   onNavigate,
 }: {
   card: KnowledgeCard
-  saved: boolean
   quizState?: { selected: number; correct: boolean }
-  onToggleBookmark: () => void
   onAnswerQuiz: (selected: number, correct: boolean) => void
   onClose: () => void
   onNavigate: (direction: -1 | 1) => void
@@ -496,8 +411,9 @@ function KnowledgeCardModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="knowledge-card-title"
-          className="relative max-h-[calc(100dvh-3rem)] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-[0_16px_48px_rgba(0,0,0,0.18)] sm:p-8"
+          className="relative flex max-h-[calc(100dvh-3rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_16px_48px_rgba(0,0,0,0.18)]"
         >
+          <div className="workspace-scroll min-h-0 flex-1 overflow-y-auto p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[12px] text-[#717171]">
@@ -508,25 +424,14 @@ function KnowledgeCardModal({
               </h2>
               <p className="mt-1.5 text-[15px] leading-6 text-[#717171]">{card.summary}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                aria-label={saved ? "Remove bookmark" : "Bookmark card"}
-                aria-pressed={saved}
-                onClick={onToggleBookmark}
-                className={cn("grid size-9 place-items-center rounded-full border border-[#EBEBEB] text-[#222] hover:bg-[#F7F7F7]", tap)}
-              >
-                <Bookmark className={cn("size-4", saved && "fill-[#FF385C] text-[#FF385C]")} aria-hidden />
-              </button>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={onClose}
-                className={cn("grid size-9 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)}
-              >
-                <X className="size-5" aria-hidden />
-              </button>
-            </div>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={onClose}
+              className={cn("grid size-9 shrink-0 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)}
+            >
+              <X className="size-5" aria-hidden />
+            </button>
           </div>
 
           <div className="mt-6 grid gap-6 border-t border-[#EBEBEB] pt-6 sm:grid-cols-2">
@@ -644,8 +549,9 @@ function KnowledgeCardModal({
               ) : null}
             </div>
           </div>
+          </div>
 
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#EBEBEB] pt-5">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#EBEBEB] bg-white px-6 py-4 sm:px-8">
             <button
               type="button"
               onClick={() => onNavigate(-1)}
