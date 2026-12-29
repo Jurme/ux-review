@@ -1,17 +1,47 @@
 "use client"
 
 import {
+  Accessibility,
   AlertTriangle,
+  AlignLeft,
   ArrowLeft,
+  AudioLines,
   Bell,
+  Brain,
   Check,
   ChevronRight,
+  Compass,
+  Contrast,
+  Eye,
+  Gauge,
+  GitBranch,
   HelpCircle,
+  Inbox,
+  Keyboard,
+  Layers,
+  LayoutGrid,
+  LayoutTemplate,
+  Lightbulb,
+  ListChecks,
+  ListTree,
   Loader2,
+  Maximize2,
   Menu,
+  MessageSquareText,
+  MousePointerClick,
+  PanelTopOpen,
+  RefreshCw,
+  Route,
+  Scale,
   Search,
+  Shapes,
+  ShieldCheck,
+  SlidersHorizontal,
+  Target,
+  TextCursorInput,
   Trash2,
   Undo2,
+  Users,
   X,
 } from "lucide-react"
 import type { KnowledgeCard } from "@/lib/knowledge-cards"
@@ -59,11 +89,58 @@ export function CardThumbnail({ card, className }: { card: KnowledgeCard; classN
       )}
       aria-hidden
     >
-      <div className="w-full max-w-[240px]">
-        <ComparisonScene kind={card.comparison.kind} good />
+      <div className="relative grid size-[72px] place-items-center">
+        <span className="absolute inset-0 translate-x-1 translate-y-1 rounded-2xl border border-[#EBEBEB] bg-[var(--hover)]" />
+        <span className="relative grid size-[64px] place-items-center rounded-2xl border-[1.5px] border-[#222]/85 bg-white text-[#222]">
+          {renderCardIcon(card.id)}
+        </span>
       </div>
     </div>
   )
+}
+
+function renderCardIcon(id: string) {
+  const cls = "size-8"
+  const sw = 1.65
+  switch (id) {
+    // Usability Heuristics
+    case "kc-001": return <ListChecks className={cls} strokeWidth={sw} />
+    case "kc-002": return <Gauge className={cls} strokeWidth={sw} />
+    case "kc-003": return <TextCursorInput className={cls} strokeWidth={sw} />
+    case "kc-004": return <Inbox className={cls} strokeWidth={sw} />
+    case "kc-005": return <MessageSquareText className={cls} strokeWidth={sw} />
+    // Visual Design Principles
+    case "kc-006": return <Shapes className={cls} strokeWidth={sw} />
+    case "kc-007": return <Layers className={cls} strokeWidth={sw} />
+    case "kc-008": return <Maximize2 className={cls} strokeWidth={sw} />
+    case "kc-009": return <AlignLeft className={cls} strokeWidth={sw} />
+    case "kc-010": return <Scale className={cls} strokeWidth={sw} />
+    // Interaction Design
+    case "kc-011": return <Target className={cls} strokeWidth={sw} />
+    case "kc-012": return <GitBranch className={cls} strokeWidth={sw} />
+    case "kc-013": return <LayoutTemplate className={cls} strokeWidth={sw} />
+    case "kc-014": return <MousePointerClick className={cls} strokeWidth={sw} />
+    case "kc-015": return <SlidersHorizontal className={cls} strokeWidth={sw} />
+    // Accessibility & Inclusion
+    case "kc-016": return <ShieldCheck className={cls} strokeWidth={sw} />
+    case "kc-017": return <Contrast className={cls} strokeWidth={sw} />
+    case "kc-018": return <Keyboard className={cls} strokeWidth={sw} />
+    case "kc-019": return <AudioLines className={cls} strokeWidth={sw} />
+    case "kc-020": return <Accessibility className={cls} strokeWidth={sw} />
+    // Information Architecture
+    case "kc-021": return <LayoutGrid className={cls} strokeWidth={sw} />
+    case "kc-022": return <PanelTopOpen className={cls} strokeWidth={sw} />
+    case "kc-023": return <Brain className={cls} strokeWidth={sw} />
+    case "kc-024": return <Compass className={cls} strokeWidth={sw} />
+    case "kc-025": return <ListTree className={cls} strokeWidth={sw} />
+    // UX Research & Psychology
+    case "kc-026": return <Lightbulb className={cls} strokeWidth={sw} />
+    case "kc-027": return <Route className={cls} strokeWidth={sw} />
+    case "kc-028": return <Eye className={cls} strokeWidth={sw} />
+    case "kc-029": return <Users className={cls} strokeWidth={sw} />
+    case "kc-030": return <RefreshCw className={cls} strokeWidth={sw} />
+    default: return <Layers className={cls} strokeWidth={sw} />
+  }
 }
 
 function ComparisonScene({ kind, good }: { kind: Kind; good: boolean }) {
