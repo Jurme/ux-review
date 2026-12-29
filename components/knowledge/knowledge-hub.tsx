@@ -13,7 +13,6 @@ import { toast } from "sonner"
 import { EmptyState, PageHeader, pageWrap } from "@/components/common"
 import { CardThumbnail, ComparisonPair } from "@/components/knowledge/card-visuals"
 import {
-  featuredKnowledgeCard,
   KNOWLEDGE_CARDS,
   KNOWLEDGE_CATEGORIES,
   KNOWLEDGE_CATEGORY_MAP,
@@ -48,11 +47,10 @@ function readProgress(key: string): KnowledgeProgress {
   }
 }
 
-function pickRecommendedIds(excludeId: string, explored: string[], count = 3): string[] {
+function pickRecommendedIds(explored: string[], count = 3): string[] {
   const seen = new Set(explored)
-  const candidates = KNOWLEDGE_CARDS.filter((card) => card.id !== excludeId)
-  const unseen = candidates.filter((card) => !seen.has(card.id))
-  const pool = unseen.length >= count ? unseen : candidates
+  const unseen = KNOWLEDGE_CARDS.filter((card) => !seen.has(card.id))
+  const pool = unseen.length >= count ? unseen : KNOWLEDGE_CARDS
   const copy = [...pool]
   for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -71,17 +69,16 @@ export function KnowledgeHub() {
   const [category, setCategory] = useState<"all" | KnowledgeCategoryId>("all")
   const [activeId, setActiveId] = useState<string | null>(null)
   const [recommendedIds, setRecommendedIds] = useState<string[] | null>(null)
-  const featured = useMemo(() => featuredKnowledgeCard(), [])
 
   useEffect(() => {
     if (!storageKey) return
     const id = window.setTimeout(() => {
       const loaded = readProgress(storageKey)
       setProgress(loaded)
-      setRecommendedIds((current) => current ?? pickRecommendedIds(featured.id, loaded.explored))
+      setRecommendedIds((current) => current ?? pickRecommendedIds(loaded.explored))
     }, 0)
     return () => window.clearTimeout(id)
-  }, [storageKey, featured.id])
+  }, [storageKey])
 
   useEffect(() => {
     const param = searchParams.get("card")
@@ -154,8 +151,8 @@ export function KnowledgeHub() {
         .filter((item): item is KnowledgeCard => item !== undefined)
       if (picked.length > 0) return picked
     }
-    return KNOWLEDGE_CARDS.filter((card) => card.id !== featured.id).slice(0, 3)
-  }, [recommendedIds, featured.id])
+    return KNOWLEDGE_CARDS.slice(0, 3)
+  }, [recommendedIds])
 
   const activeCard = useMemo(
     () => (activeId ? KNOWLEDGE_CARDS.find((item) => item.id === activeId) ?? null : null),
@@ -168,25 +165,23 @@ export function KnowledgeHub() {
 
   if (!user) return null
 
-  const showFeatured = category === "all"
-
   return (
     <div className={pageWrap()}>
       <PageHeader
-        title="Knowledge cards"
+        title="Knowledge"
         description="Bite-sized UX principles, visual examples, and quick checks to apply during peer reviews."
         action={
           <div className="shrink-0 text-right">
             <p className="text-[13px] font-medium text-[#222] tabular-nums">
-              {totalExplored} of {totalCards} explored
+              {totalQuizzes} of {totalCards} {totalQuizzes === 1 ? "quiz" : "quizzes"} passed
             </p>
             <p className="mt-0.5 text-[12px] text-[#717171] tabular-nums">
-              {totalQuizzes} quiz{totalQuizzes === 1 ? "" : "zes"} passed
+              {totalExplored} of {totalCards} explored
             </p>
             <div className="mt-2 h-1.5 w-44 overflow-hidden rounded-full bg-[#F7F7F7]">
               <div
                 className="h-full rounded-full bg-[#FF385C] transition-[width] duration-300"
-                style={{ width: `${Math.round((totalExplored / totalCards) * 100)}%` }}
+                style={{ width: `${Math.round((totalQuizzes / totalCards) * 100)}%` }}
               />
             </div>
           </div>
@@ -206,43 +201,13 @@ export function KnowledgeHub() {
         </div>
       </div>
 
-      {showFeatured ? (
-        <section className="mt-6 rounded-3xl border border-[#EBEBEB] bg-white p-5 sm:p-6">
-          <div className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="flex flex-col justify-between">
-              <div>
-                <p className="text-[12px] text-[#717171]">
-                  Featured principle · {KNOWLEDGE_CATEGORY_MAP[featured.category].label} · {featured.readMinutes} min read
-                </p>
-                <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-[#222] sm:text-[26px]">
-                  {featured.title}
-                </h2>
-                <p className="mt-2 max-w-xl text-[15px] leading-6 text-[#717171]">
-                  {featured.definition}
-                </p>
-                <p className="mt-3 text-[13px] font-medium text-[#222]">
-                  Review takeaway: <span className="font-normal text-[#717171]">{featured.takeaway}</span>
-                </p>
-              </div>
-              <div className="mt-5 flex flex-wrap items-center gap-2">
-                <button type="button" className={cn("btn btn-primary whitespace-nowrap", tap)} onClick={() => openCard(featured.id)}>
-                  Explore principle
-                </button>
-              </div>
-            </div>
-            <CardThumbnail card={featured} className="min-h-[180px]" />
-          </div>
-        </section>
-      ) : null}
-
       {category === "all" ? (
         <section className="mt-6" aria-label="Category progress">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {KNOWLEDGE_CATEGORIES.map((item) => {
               const catCards = KNOWLEDGE_CARDS.filter((card) => card.category === item.id)
-              const done = catCards.filter((card) => exploredSet.has(card.id)).length
               const quizzesPassed = catCards.filter((card) => Boolean(progress.quizzes[card.id]?.correct)).length
-              const pct = Math.round((done / catCards.length) * 100)
+              const pct = Math.round((quizzesPassed / catCards.length) * 100)
               return (
                 <button
                   key={item.id}
@@ -256,13 +221,13 @@ export function KnowledgeHub() {
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-[14px] font-semibold text-[#222]">{item.label}</span>
                     <span className="shrink-0 text-[12px] text-[#717171] tabular-nums">
-                      {done}/{catCards.length}
+                      {quizzesPassed}/{catCards.length}
                     </span>
                   </div>
                   <p className="mt-1 line-clamp-1 text-[12px] text-[#717171]">{item.description}</p>
                   <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#F7F7F7]">
                     <div
-                      className="h-full rounded-full"
+                      className="h-full rounded-full transition-[width] duration-300"
                       style={{ width: `${pct}%`, backgroundColor: item.accent }}
                     />
                   </div>
@@ -284,7 +249,7 @@ export function KnowledgeHub() {
           {category === "all" ? (
             <button
               type="button"
-              onClick={() => setRecommendedIds(pickRecommendedIds(featured.id, progress.explored))}
+              onClick={() => setRecommendedIds(pickRecommendedIds(progress.explored))}
               className="text-[13px] font-medium text-[#717171] underline-offset-4 hover:text-[#222] hover:underline"
             >
               Shuffle

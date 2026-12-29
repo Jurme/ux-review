@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { KnowledgeHub } from "@/components/knowledge/knowledge-hub"
 
-export const metadata: Metadata = { title: "Knowledge cards" }
+export const metadata: Metadata = { title: "Knowledge" }
 
 export default function KnowledgePage() {
   return (

@@ -123,7 +123,7 @@ export function Sidebar({
     { href: "/teams", label: "Leaderboard", icon: Trophy, glyph: "leaderboard" },
     { href: `/people/${user.id}`, label: "Profile", icon: CircleUser, glyph: "profile" },
     { href: "/archive", label: "Archive", icon: Archive, glyph: "archive" },
-    { href: "/knowledge", label: "Knowledge cards", icon: BookOpen, glyph: "knowledge" },
+    { href: "/knowledge", label: "Knowledge", icon: BookOpen, glyph: "knowledge" },
     { href: "/settings", label: "Settings", icon: Settings, glyph: "settings" },
   ] as const
 
