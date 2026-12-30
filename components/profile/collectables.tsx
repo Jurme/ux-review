@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { X } from "lucide-react"
 import { toast } from "sonner"
 import { COLLECTABLES } from "@/lib/collectables"
 import { revealCollectable } from "@/lib/store"
@@ -233,6 +234,17 @@ export function CollectableGrid({
               background: `radial-gradient(ellipse 72% 72% at 50% 48%, rgba(${gr}, ${gg}, ${gb}, 0.08) 0%, rgba(${edgeR}, ${edgeG}, ${edgeB}, 0.42) 68%, rgba(4, 6, 6, 0.76) 100%)`,
             }}
           />
+          <button
+            type="button"
+            onClick={() => setOpenId(null)}
+            aria-label="Close card"
+            className={cn(
+              "fixed top-5 right-5 z-10 grid size-10 place-items-center rounded-full border border-white/15 bg-white/10 text-white/90 backdrop-blur-md transition-colors duration-150 hover:bg-white/20 hover:text-white",
+              tap,
+            )}
+          >
+            <X className="size-5" aria-hidden />
+          </button>
           <img
             ref={openImgRef}
             src={open.src}
