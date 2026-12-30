@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useSyncExternalStore } from "react"
 import { hasSessionHint, readCachedWorkspace, saveCachedWorkspace, sessionHint } from "@/lib/local-workspace"
-import type { AppState, Mutation } from "@/lib/types"
+import type { AppState, Mutation, UserKnowledgeProgress } from "@/lib/types"
 import { applyPatch, type PatchEntry } from "@/lib/workspace-patch"
 
 type Snap =
@@ -387,6 +387,10 @@ export function claimCollectables(userId: string) {
 
 export function revealCollectable(cardId: string) {
   return run("revealCollectable", [cardId])
+}
+
+export function saveKnowledgeProgress(progress: UserKnowledgeProgress) {
+  return run("saveKnowledgeProgress", [progress], { quiet: true })
 }
 
 export function setAvailability(range: { from: string; until: string } | null) {

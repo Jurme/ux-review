@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { Check } from "lucide-react"
 import { EmptyState, PageHeader, pageWrap } from "@/components/common"
@@ -16,30 +16,53 @@ import {
 } from "@/lib/knowledge-cards"
 import {
   EMPTY_KNOWLEDGE_PROGRESS,
+  knowledgeProgressEquals,
   knowledgeStorageKey,
+  mergeKnowledgeProgress,
   normalizeQuizResult,
   readKnowledgeProgress,
+  writeKnowledgeProgress,
   type KnowledgeProgress,
 } from "@/lib/knowledge-progress"
 import { tap } from "@/lib/presentation"
-import { useWorkspace } from "@/lib/store"
+import { saveKnowledgeProgress, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 export function KnowledgeHub() {
   const { user } = useWorkspace()
   const searchParams = useSearchParams()
   const storageKey = user ? knowledgeStorageKey(user.id) : null
-  const [progress, setProgress] = useState<KnowledgeProgress>(EMPTY_KNOWLEDGE_PROGRESS)
+  const [localProgress, setLocalProgress] = useState<KnowledgeProgress>(EMPTY_KNOWLEDGE_PROGRESS)
   const [category, setCategory] = useState<KnowledgeCategoryId>(KNOWLEDGE_CATEGORIES[0].id)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const syncedUserRef = useRef<string | null>(null)
+  const serverKnowledge = user?.knowledge
+
+  const progress = useMemo(
+    () => mergeKnowledgeProgress(localProgress, serverKnowledge),
+    [localProgress, serverKnowledge],
+  )
+
+  const userId = user?.id ?? null
 
   useEffect(() => {
-    if (!storageKey) return
+    if (!storageKey || !userId) return
     const id = window.setTimeout(() => {
-      setProgress(readKnowledgeProgress(storageKey))
+      const local = readKnowledgeProgress(storageKey)
+      const merged = mergeKnowledgeProgress(local, serverKnowledge)
+      setLocalProgress(merged)
+      if (!knowledgeProgressEquals(merged, local)) {
+        writeKnowledgeProgress(storageKey, merged)
+      }
+      if (syncedUserRef.current !== userId) {
+        syncedUserRef.current = userId
+        if (!knowledgeProgressEquals(merged, serverKnowledge)) {
+          void saveKnowledgeProgress(merged)
+        }
+      }
     }, 0)
     return () => window.clearTimeout(id)
-  }, [storageKey])
+  }, [storageKey, userId, serverKnowledge])
 
   useEffect(() => {
     const param = searchParams.get("card")
@@ -54,42 +77,33 @@ export function KnowledgeHub() {
     const id = window.setTimeout(() => {
       setActiveId(match.id)
       if (storageKey) {
-        setProgress((current) => {
-          if (current.explored.includes(match.id)) return current
-          const next = { ...current, explored: [...current.explored, match.id] }
-          try {
-            window.localStorage.setItem(storageKey, JSON.stringify(next))
-          } catch {
-            // ignore storage errors
-          }
-          return next
-        })
+        const local = readKnowledgeProgress(storageKey)
+        const base = mergeKnowledgeProgress(local, serverKnowledge)
+        if (!base.explored.includes(match.id)) {
+          const next = mergeKnowledgeProgress(
+            { ...base, explored: [...base.explored, match.id] },
+            serverKnowledge,
+          )
+          setLocalProgress(next)
+          writeKnowledgeProgress(storageKey, next)
+          void saveKnowledgeProgress(next)
+        }
       }
     }, 0)
     return () => window.clearTimeout(id)
-  }, [searchParams, storageKey])
+  }, [searchParams, storageKey, serverKnowledge])
 
   function persist(updater: (current: KnowledgeProgress) => KnowledgeProgress) {
-    setProgress((current) => {
-      const next = updater(current)
-      if (storageKey) {
-        try {
-          window.localStorage.setItem(storageKey, JSON.stringify(next))
-        } catch {
-          // ignore storage errors
-        }
-      }
-      return next
-    })
+    const next = mergeKnowledgeProgress(updater(progress), serverKnowledge)
+    setLocalProgress(next)
+    if (storageKey) writeKnowledgeProgress(storageKey, next)
+    void saveKnowledgeProgress(next)
   }
 
   function openCard(cardId: string) {
     setActiveId(cardId)
-    persist((current) =>
-      current.explored.includes(cardId)
-        ? current
-        : { ...current, explored: [...current.explored, cardId] },
-    )
+    if (progress.explored.includes(cardId)) return
+    persist((current) => ({ ...current, explored: [...current.explored, cardId] }))
   }
 
   function recordQuizResult(

@@ -24,6 +24,19 @@ export type NotificationKind =
   | "completed"
   | "reopened"
 
+export type KnowledgeQuizResult = {
+  selected?: number
+  correct: boolean
+  score?: number
+  total?: number
+  answers?: number[]
+}
+
+export type UserKnowledgeProgress = {
+  explored: string[]
+  quizzes: Record<string, KnowledgeQuizResult>
+}
+
 export type User = {
   id: string
   name: string
@@ -37,6 +50,7 @@ export type User = {
   unavailableFrom?: string
   unavailableUntil?: string
   collectables?: { id: string; revealed?: boolean }[]
+  knowledge?: UserKnowledgeProgress
 }
 
 export type Workspace = {

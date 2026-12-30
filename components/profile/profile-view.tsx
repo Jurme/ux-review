@@ -243,6 +243,7 @@ export function ProfileView({ personId }: { personId: string }) {
           <SkillsSection
             personId={profile.id}
             mine={mine}
+            knowledge={profile.knowledge}
             reviews={reviews}
             feedback={feedback}
             criteria={criteria}

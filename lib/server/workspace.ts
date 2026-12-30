@@ -203,6 +203,7 @@ const actions = {
   updateProfile: mutations.updateProfile,
   claimCollectables: mutations.claimCollectables,
   revealCollectable: mutations.revealCollectable,
+  saveKnowledgeProgress: mutations.saveKnowledgeProgress,
   setAvailability: mutations.setAvailability,
   updateWorkspace: mutations.updateWorkspace,
   addProject: mutations.addProject,
@@ -236,7 +237,7 @@ export async function mutateWorkspace(profile: Profile, action: ActionName, args
         const run = actions[action] as (state: AppState, ...rest: unknown[]) => Mutation | Promise<Mutation>
         const result = await run(prepared.state, ...args)
         if (!result.ok) return { ok: false as const, error: "rejected" as const, message: result.message, state: prepared.state, revision: row.revision }
-        if ((action === "sweepBoard" || action === "claimCollectables" || action === "revealCollectable") && result.state === prepared.state) {
+        if ((action === "sweepBoard" || action === "claimCollectables" || action === "revealCollectable" || action === "saveKnowledgeProgress") && result.state === prepared.state) {
           return { ok: true as const, message: result.message, id: result.id, state: prepared.state, revision: row.revision, removedEmail: null }
         }
         const revision = await commitIfCurrent(row, result.state)

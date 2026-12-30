@@ -1,16 +1,23 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Award, Tag } from "lucide-react"
 import { EmptyState } from "@/components/common"
 import { KNOWLEDGE_CARDS } from "@/lib/knowledge-cards"
 import {
-  getPassedKnowledgeCards,
+  EMPTY_KNOWLEDGE_PROGRESS,
+  getPassedKnowledgeCardsFromProgress,
+  knowledgeProgressEquals,
   knowledgeStorageKey,
+  mergeKnowledgeProgress,
+  readKnowledgeProgress,
+  writeKnowledgeProgress,
+  type KnowledgeProgress,
 } from "@/lib/knowledge-progress"
 import { tap } from "@/lib/presentation"
-import type { Criterion, Feedback, Review } from "@/lib/types"
+import { saveKnowledgeProgress } from "@/lib/store"
+import type { Criterion, Feedback, Review, UserKnowledgeProgress } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const DEFAULT_VISIBLE = 6
@@ -65,24 +72,41 @@ function aggregateCriteriaTags(
 export function SkillsSection({
   personId,
   mine,
+  knowledge,
   reviews,
   feedback,
   criteria,
 }: {
   personId: string
   mine: boolean
+  knowledge?: UserKnowledgeProgress
   reviews: Review[]
   feedback: Feedback[]
   criteria: Criterion[]
 }) {
-  const [vettedCards, setVettedCards] = useState<typeof KNOWLEDGE_CARDS>([])
+  const [localProgress, setLocalProgress] = useState<KnowledgeProgress>(EMPTY_KNOWLEDGE_PROGRESS)
   const [showAllVetted, setShowAllVetted] = useState(false)
   const [showAllCriteria, setShowAllCriteria] = useState(false)
+  const migratedPersonRef = useRef<string | null>(null)
 
   useEffect(() => {
-    const sync = () => setVettedCards(getPassedKnowledgeCards(personId))
-    const id = window.setTimeout(sync, 0)
+    if (!mine) return
     const storageKey = knowledgeStorageKey(personId)
+    const sync = () => {
+      const local = readKnowledgeProgress(storageKey)
+      const merged = mergeKnowledgeProgress(local, knowledge)
+      setLocalProgress(merged)
+      if (!knowledgeProgressEquals(merged, local)) {
+        writeKnowledgeProgress(storageKey, merged)
+      }
+      if (migratedPersonRef.current !== personId) {
+        migratedPersonRef.current = personId
+        if (!knowledgeProgressEquals(merged, knowledge)) {
+          void saveKnowledgeProgress(merged)
+        }
+      }
+    }
+    const id = window.setTimeout(sync, 0)
     const onStorage = (event: StorageEvent) => {
       if (!event.key || event.key === storageKey) sync()
     }
@@ -91,7 +115,15 @@ export function SkillsSection({
       window.clearTimeout(id)
       window.removeEventListener("storage", onStorage)
     }
-  }, [personId])
+  }, [mine, personId, knowledge])
+
+  const vettedCards = useMemo(
+    () =>
+      getPassedKnowledgeCardsFromProgress(
+        mine ? mergeKnowledgeProgress(localProgress, knowledge) : knowledge,
+      ),
+    [mine, localProgress, knowledge],
+  )
 
   const taggedCriteria = useMemo(
     () => aggregateCriteriaTags(personId, reviews, feedback, criteria),

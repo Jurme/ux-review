@@ -10,6 +10,7 @@ import {
 } from "@/lib/domain"
 import { randomInt } from "crypto"
 import { COLLECTABLE_IDS, COLLECTABLES, cardsEarned } from "@/lib/collectables"
+import { knowledgeProgressEquals, mergeKnowledgeProgress, sanitizeKnowledgeProgress } from "@/lib/knowledge-progress"
 import { boardColumn, peerReviewIds, PENDING_REMIND_MS, RESOLVE_ARCHIVE_DAYS } from "@/lib/progress"
 import { addDaysISO, clip, dateInTimeZone, diffDays, formatDay, normalizeHttpUrl, timeInTimeZone, uid } from "@/lib/format"
 import { PRIMARY_ADMIN_EMAIL } from "@/lib/admin"
@@ -839,6 +840,21 @@ export function revealCollectable(state: AppState, cardId: string): Mutation {
         : item,
     ),
   }, "Card revealed.")
+}
+
+export function saveKnowledgeProgress(state: AppState, progress: unknown): Mutation {
+  const user = actor(state)
+  if (!user) return same(state, "Sign in to save your progress.")
+  const current = sanitizeKnowledgeProgress(user.knowledge)
+  const incoming = sanitizeKnowledgeProgress(progress)
+  const next = mergeKnowledgeProgress(incoming, current)
+  if (knowledgeProgressEquals(current, next)) return done(state, "Progress is up to date.")
+  return done({
+    ...state,
+    users: state.users.map((item) =>
+      item.id === user.id ? { ...item, knowledge: next } : item,
+    ),
+  }, "Progress saved.")
 }
 
 export function setAvailability(state: AppState, range: { from: string; until: string } | null): Mutation {
