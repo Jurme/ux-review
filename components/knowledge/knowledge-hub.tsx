@@ -36,7 +36,13 @@ export function KnowledgeHub() {
   const [category, setCategory] = useState<KnowledgeCategoryId>(KNOWLEDGE_CATEGORIES[0].id)
   const [activeId, setActiveId] = useState<string | null>(null)
   const syncedUserRef = useRef<string | null>(null)
+  const handledParamRef = useRef<string | null>(null)
   const serverKnowledge = user?.knowledge
+  const serverKnowledgeRef = useRef(serverKnowledge)
+
+  useEffect(() => {
+    serverKnowledgeRef.current = serverKnowledge
+  }, [serverKnowledge])
 
   const progress = useMemo(
     () => mergeKnowledgeProgress(localProgress, serverKnowledge),
@@ -64,34 +70,49 @@ export function KnowledgeHub() {
     return () => window.clearTimeout(id)
   }, [storageKey, userId, serverKnowledge])
 
+  function clearCardQueryParam() {
+    if (typeof window === "undefined") return
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has("card")) return
+    url.searchParams.delete("card")
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`)
+  }
+
   useEffect(() => {
     const param = searchParams.get("card")
-    if (!param) return
+    if (!param) {
+      handledParamRef.current = null
+      return
+    }
+    if (!storageKey || !userId) return
+    if (handledParamRef.current === param) return
     const match = KNOWLEDGE_CARDS.find(
       (item) =>
         item.id === param ||
         item.code.toLowerCase() === param.toLowerCase() ||
         item.slug === param,
     )
-    if (!match) return
     const id = window.setTimeout(() => {
+      handledParamRef.current = param
+      clearCardQueryParam()
+      if (!match) return
+      setCategory(match.category)
       setActiveId(match.id)
-      if (storageKey) {
-        const local = readKnowledgeProgress(storageKey)
-        const base = mergeKnowledgeProgress(local, serverKnowledge)
-        if (!base.explored.includes(match.id)) {
-          const next = mergeKnowledgeProgress(
-            { ...base, explored: [...base.explored, match.id] },
-            serverKnowledge,
-          )
-          setLocalProgress(next)
-          writeKnowledgeProgress(storageKey, next)
-          void saveKnowledgeProgress(next)
-        }
+      const currentServer = serverKnowledgeRef.current
+      const local = readKnowledgeProgress(storageKey)
+      const base = mergeKnowledgeProgress(local, currentServer)
+      if (!base.explored.includes(match.id)) {
+        const next = mergeKnowledgeProgress(
+          { ...base, explored: [...base.explored, match.id] },
+          currentServer,
+        )
+        setLocalProgress(next)
+        writeKnowledgeProgress(storageKey, next)
+        void saveKnowledgeProgress(next)
       }
     }, 0)
     return () => window.clearTimeout(id)
-  }, [searchParams, storageKey, serverKnowledge])
+  }, [searchParams, storageKey, userId])
 
   function persist(updater: (current: KnowledgeProgress) => KnowledgeProgress) {
     const next = mergeKnowledgeProgress(updater(progress), serverKnowledge)
@@ -101,6 +122,7 @@ export function KnowledgeHub() {
   }
 
   function openCard(cardId: string) {
+    clearCardQueryParam()
     setActiveId(cardId)
     if (progress.explored.includes(cardId)) return
     persist((current) => ({ ...current, explored: [...current.explored, cardId] }))
