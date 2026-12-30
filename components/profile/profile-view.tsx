@@ -11,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { FACE_COLORS, FACE_IDS, FACE_LABELS, Face, faceAnchor, resolveFace } from "@/components/profile/faces"
 import { CollectableGrid } from "@/components/profile/collectables"
 import { LevelMark, LevelPath } from "@/components/profile/level-path"
+import { SkillsSection } from "@/components/profile/skills"
 import { dateInTimeZone, formatDay, parseISODate, toISODate } from "@/lib/format"
 import { levelFor, peerReviewIds } from "@/lib/progress"
 import { claimCollectables, setAvailability, updateProfile, useWorkspace } from "@/lib/store"
@@ -30,7 +31,7 @@ function awayOn(person: User, today: string | null) {
 }
 
 export function ProfileView({ personId }: { personId: string }) {
-  const { user, users, reviews, feedback, workspace } = useWorkspace()
+  const { user, users, reviews, feedback, criteria, workspace } = useWorkspace()
   const person = users.find((item) => item.id === personId)
   const [avatar, setAvatar] = useState<string | null>(null)
   const [color, setColor] = useState<string | null>(null)
@@ -43,7 +44,7 @@ export function ProfileView({ personId }: { personId: string }) {
   const [from, setFrom] = useState("")
   const [until, setUntil] = useState("")
   const [savingAway, setSavingAway] = useState(false)
-  const [tab, setTab] = useState<"level" | "collectables">("level")
+  const [tab, setTab] = useState<"level" | "collectables" | "skills">("level")
   useEffect(() => {
     if (!workspace) return
     const id = window.setTimeout(() => setToday(dateInTimeZone(workspace.timezone)), 0)
@@ -211,10 +212,11 @@ export function ProfileView({ personId }: { personId: string }) {
     <div className={pageWrap("!pt-2 shrink-0")}>
       <section className="mt-6">
         <div className="flex justify-center">
-          <div className="inline-grid grid-cols-2 rounded-xl bg-[#F7F7F7] p-1" role="tablist" aria-label="Profile">
+          <div className="inline-grid grid-cols-3 rounded-xl bg-[#F7F7F7] p-1" role="tablist" aria-label="Profile">
             {([
               ["level", "Level"],
               ["collectables", "Collectables"],
+              ["skills", "Skills"],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
@@ -222,7 +224,7 @@ export function ProfileView({ personId }: { personId: string }) {
                 role="tab"
                 aria-selected={tab === id}
                 className={cn(
-                  "h-8 rounded-lg px-3 text-[13px] font-medium",
+                  "h-8 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap",
                   tap,
                   tab === id ? "bg-white text-[#222] shadow-sm" : "text-[#717171]",
                 )}
@@ -235,8 +237,16 @@ export function ProfileView({ personId }: { personId: string }) {
         </div>
         {tab === "level" ? (
           <LevelPath total={total} level={progress.level} face={face} color={tone} />
-        ) : (
+        ) : tab === "collectables" ? (
           <CollectableGrid owned={profile.collectables ?? []} mine={mine} reviewCount={total} />
+        ) : (
+          <SkillsSection
+            personId={profile.id}
+            mine={mine}
+            reviews={reviews}
+            feedback={feedback}
+            criteria={criteria}
+          />
         )}
       </section>
       {lookOpen ? (

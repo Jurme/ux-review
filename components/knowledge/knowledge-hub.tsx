@@ -7,8 +7,6 @@ import { EmptyState, PageHeader, pageWrap } from "@/components/common"
 import { CardThumbnail } from "@/components/knowledge/card-visuals"
 import {
   KnowledgeLessonModal,
-  passThreshold,
-  type SavedQuizResult,
 } from "@/components/knowledge/knowledge-lesson-modal"
 import {
   KNOWLEDGE_CARDS,
@@ -17,67 +15,16 @@ import {
   type KnowledgeCard,
   type KnowledgeCategoryId,
 } from "@/lib/knowledge-cards"
+import {
+  EMPTY_KNOWLEDGE_PROGRESS,
+  knowledgeStorageKey,
+  normalizeQuizResult,
+  readKnowledgeProgress,
+  type KnowledgeProgress,
+} from "@/lib/knowledge-progress"
 import { tap } from "@/lib/presentation"
 import { useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
-
-type KnowledgeProgress = {
-  explored: string[]
-  quizzes: Record<string, SavedQuizResult>
-}
-
-const EMPTY_PROGRESS: KnowledgeProgress = {
-  explored: [],
-  quizzes: {},
-}
-
-const CARD_BY_ID = new Map(KNOWLEDGE_CARDS.map((card) => [card.id, card]))
-
-function normalizeQuizResult(
-  entry: SavedQuizResult | undefined,
-  card: KnowledgeCard,
-): SavedQuizResult | undefined {
-  if (!entry) return undefined
-  const total = card.quiz.length
-  if (!Array.isArray(entry.answers) || entry.answers.length !== total || entry.total !== total) {
-    return undefined
-  }
-  const score = card.quiz.reduce(
-    (sum, question, idx) => sum + (entry.answers?.[idx] === question.correctIndex ? 1 : 0),
-    0,
-  )
-  return {
-    answers: entry.answers,
-    score,
-    total,
-    correct: score >= passThreshold(total),
-  }
-}
-
-function readProgress(key: string): KnowledgeProgress {
-  try {
-    const raw = window.localStorage.getItem(key)
-    if (!raw) return EMPTY_PROGRESS
-    const parsed = JSON.parse(raw) as Partial<KnowledgeProgress>
-    const rawQuizzes =
-      parsed.quizzes && typeof parsed.quizzes === "object" ? parsed.quizzes : {}
-    const quizzes: Record<string, SavedQuizResult> = {}
-    for (const [cardId, entry] of Object.entries(rawQuizzes)) {
-      const card = CARD_BY_ID.get(cardId)
-      if (!card) continue
-      const normalized = normalizeQuizResult(entry, card)
-      if (normalized) quizzes[cardId] = normalized
-    }
-    return {
-      explored: Array.isArray(parsed.explored)
-        ? parsed.explored.filter((v): v is string => typeof v === "string")
-        : [],
-      quizzes,
-    }
-  } catch {
-    return EMPTY_PROGRESS
-  }
-}
 
 function pickRecommendedIds(explored: string[], count = 3): string[] {
   const seen = new Set(explored)
@@ -96,8 +43,8 @@ function pickRecommendedIds(explored: string[], count = 3): string[] {
 export function KnowledgeHub() {
   const { user } = useWorkspace()
   const searchParams = useSearchParams()
-  const storageKey = user ? `ux-review.knowledge.${user.id}` : null
-  const [progress, setProgress] = useState<KnowledgeProgress>(EMPTY_PROGRESS)
+  const storageKey = user ? knowledgeStorageKey(user.id) : null
+  const [progress, setProgress] = useState<KnowledgeProgress>(EMPTY_KNOWLEDGE_PROGRESS)
   const [category, setCategory] = useState<"all" | KnowledgeCategoryId>("all")
   const [activeId, setActiveId] = useState<string | null>(null)
   const [recommendedIds, setRecommendedIds] = useState<string[] | null>(null)
@@ -105,7 +52,7 @@ export function KnowledgeHub() {
   useEffect(() => {
     if (!storageKey) return
     const id = window.setTimeout(() => {
-      const loaded = readProgress(storageKey)
+      const loaded = readKnowledgeProgress(storageKey)
       setProgress(loaded)
       setRecommendedIds((current) => current ?? pickRecommendedIds(loaded.explored))
     }, 0)

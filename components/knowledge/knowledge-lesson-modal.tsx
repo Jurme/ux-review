@@ -15,26 +15,20 @@ import {
   KNOWLEDGE_CATEGORY_MAP,
   type KnowledgeCard,
 } from "@/lib/knowledge-cards"
+import {
+  passThreshold,
+  type SavedQuizResult,
+} from "@/lib/knowledge-progress"
 import { tap } from "@/lib/presentation"
 import { cn } from "@/lib/utils"
 
-export type SavedQuizResult = {
-  selected?: number
-  correct: boolean
-  score?: number
-  total?: number
-  answers?: number[]
-}
+export { passThreshold, type SavedQuizResult }
 
 const QUESTION_TYPE_LABEL = {
   concept: "Concept check",
   scenario: "Scenario",
   practical: "Practical UX",
 } as const
-
-export function passThreshold(total: number) {
-  return Math.max(1, Math.ceil(total * 0.75))
-}
 
 export function KnowledgeLessonModal({
   card,
