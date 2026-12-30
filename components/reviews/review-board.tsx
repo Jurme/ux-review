@@ -129,7 +129,7 @@ export function ReviewBoard({
                 >
                   <Link href={`/reviews/${review.id}`} title={review.title} aria-label={review.title} className="absolute inset-0 z-0 rounded-xl" />
                   <div className="pointer-events-none relative z-10">
-                    <p className="line-clamp-2 break-words text-[14px] font-semibold tracking-tight text-[#222] group-hover:underline">{review.title}</p>
+                    <p className="line-clamp-2 break-words text-[14px] font-medium tracking-tight text-[#222] group-hover:underline">{review.title}</p>
                     {review.project ? <p className="mt-1 text-[12px] text-[#717171]">{review.project}</p> : null}
                     <div className="pointer-events-auto mt-3 flex items-center justify-between gap-2">
                       <AvatarStack users={reviewers} size={28} link />
