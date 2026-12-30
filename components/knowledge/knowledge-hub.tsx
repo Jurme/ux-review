@@ -207,10 +207,7 @@ export function KnowledgeHub() {
 
   return (
     <div className={pageWrap()}>
-      <PageHeader
-        title="Knowledge"
-        description="Bite-sized UX principles, visual examples, and quick checks to apply during peer reviews."
-      />
+      <PageHeader title="Knowledge" />
 
       <div className="mt-6 flex flex-wrap items-center">
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#F7F7F7] p-1">
