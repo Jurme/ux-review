@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { Award, Tag } from "lucide-react"
+import { EmptyState } from "@/components/common"
 import { KNOWLEDGE_CARDS } from "@/lib/knowledge-cards"
 import {
   getPassedKnowledgeCards,
@@ -104,18 +105,15 @@ export function SkillsSection({
     : taggedCriteria.slice(0, DEFAULT_VISIBLE)
 
   return (
-    <div className="mt-8 space-y-6 pb-10">
-      <section
-        aria-labelledby="skills-vetted-heading"
-        className="rounded-2xl border border-[#EBEBEB] bg-white p-5 sm:p-6"
-      >
+    <div className="mt-8 space-y-10 pb-10">
+      <section aria-labelledby="skills-vetted-heading">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2
               id="skills-vetted-heading"
               className="text-[18px] font-semibold tracking-tight text-[#222]"
             >
-              Skills Vetted
+              Skills vetted
             </h2>
             <p className="mt-1 text-[13px] text-[#717171]">
               UX principles and modules demonstrated by passing their quiz.
@@ -129,27 +127,21 @@ export function SkillsSection({
         </div>
 
         {vettedCards.length === 0 ? (
-          <div className="mt-5 rounded-xl border border-dashed border-[#EBEBEB] bg-[#F7F7F7] px-4 py-6 text-center">
-            <p className="text-[14px] font-medium text-[#222]">
-              No vetted skills yet
-            </p>
-            <p className="mt-1 text-[13px] text-[#717171]">
-              {mine
-                ? "Pass a learning module quiz in Knowledge to earn a skill credential."
-                : "Passed learning modules will appear here."}
-            </p>
-            {mine ? (
-              <Link
-                href="/knowledge"
-                className={cn(
-                  "mt-3 inline-flex h-8 items-center rounded-lg border border-[#EBEBEB] bg-white px-3 text-[13px] font-medium text-[#222] transition-colors hover:bg-[var(--hover)]",
-                  tap,
-                )}
-              >
-                Explore Knowledge
-              </Link>
-            ) : null}
-          </div>
+          <EmptyState
+            action={
+              mine ? (
+                <Link
+                  href="/knowledge"
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-xl border border-[#EBEBEB] bg-white px-4 text-[13px] font-medium text-[#222] transition-colors hover:bg-[var(--hover)]",
+                    tap,
+                  )}
+                >
+                  Explore Knowledge
+                </Link>
+              ) : undefined
+            }
+          />
         ) : (
           <>
             <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -181,26 +173,21 @@ export function SkillsSection({
                   tap,
                 )}
               >
-                {showAllVetted
-                  ? "Show less"
-                  : `View all ${vettedCards.length} vetted skills`}
+                {showAllVetted ? "Show less" : "View all"}
               </button>
             ) : null}
           </>
         )}
       </section>
 
-      <section
-        aria-labelledby="criteria-tagged-heading"
-        className="rounded-2xl border border-[#EBEBEB] bg-white p-5 sm:p-6"
-      >
+      <section aria-labelledby="criteria-tagged-heading">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2
               id="criteria-tagged-heading"
               className="text-[18px] font-semibold tracking-tight text-[#222]"
             >
-              Peer Review Criteria Tagged
+              Peer review criteria tagged
             </h2>
             <p className="mt-1 text-[13px] text-[#717171]">
               UX criteria most frequently tagged across submitted peer reviews.
@@ -253,9 +240,7 @@ export function SkillsSection({
                   tap,
                 )}
               >
-                {showAllCriteria
-                  ? "Show less"
-                  : `View all ${taggedCriteria.length} tagged criteria`}
+                {showAllCriteria ? "Show less" : "View all"}
               </button>
             ) : null}
           </>
