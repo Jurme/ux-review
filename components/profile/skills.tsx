@@ -32,9 +32,10 @@ function aggregateCriteriaTags(
   const totals = new Map<string, CriteriaCount>()
 
   for (const item of feedback) {
-    if (item.authorId !== personId || item.status === "draft") continue
+    if (item.status === "draft") continue
     const review = reviewById.get(item.reviewId)
-    if (!review || review.ownerId === personId) continue
+    if (!review || review.ownerId !== personId) continue
+    if (item.authorId === personId) continue
 
     const rawIds = item.criterionIds?.length ? item.criterionIds : [item.criterionId]
     const seenInItem = new Set<string>()
@@ -190,7 +191,9 @@ export function SkillsSection({
               Peer review criteria tagged
             </h2>
             <p className="mt-1 text-[13px] text-[#717171]">
-              UX criteria most frequently tagged across submitted peer reviews.
+              {mine
+                ? "UX criteria most frequently tagged by peers on your designs."
+                : "UX criteria most frequently tagged by peers on their designs."}
             </p>
           </div>
           {taggedCriteria.length > 0 ? (
@@ -208,8 +211,8 @@ export function SkillsSection({
             </p>
             <p className="mt-1 text-[13px] text-[#717171]">
               {mine
-                ? "Criteria you tag during peer reviews will be summarized here."
-                : "Criteria tagged in submitted peer reviews will appear here."}
+                ? "Criteria peers tag on your designs will appear here as areas to improve."
+                : "Criteria peers tag on their designs will appear here."}
             </p>
           </div>
         ) : (
