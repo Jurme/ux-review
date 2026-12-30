@@ -7,6 +7,7 @@ import { EmptyState, PageHeader, pageWrap } from "@/components/common"
 import { CardThumbnail } from "@/components/knowledge/card-visuals"
 import {
   KnowledgeLessonModal,
+  passThreshold,
   type SavedQuizResult,
 } from "@/components/knowledge/knowledge-lesson-modal"
 import {
@@ -30,16 +31,48 @@ const EMPTY_PROGRESS: KnowledgeProgress = {
   quizzes: {},
 }
 
+const CARD_BY_ID = new Map(KNOWLEDGE_CARDS.map((card) => [card.id, card]))
+
+function normalizeQuizResult(
+  entry: SavedQuizResult | undefined,
+  card: KnowledgeCard,
+): SavedQuizResult | undefined {
+  if (!entry) return undefined
+  const total = card.quiz.length
+  if (!Array.isArray(entry.answers) || entry.answers.length !== total || entry.total !== total) {
+    return undefined
+  }
+  const score = card.quiz.reduce(
+    (sum, question, idx) => sum + (entry.answers?.[idx] === question.correctIndex ? 1 : 0),
+    0,
+  )
+  return {
+    answers: entry.answers,
+    score,
+    total,
+    correct: score >= passThreshold(total),
+  }
+}
+
 function readProgress(key: string): KnowledgeProgress {
   try {
     const raw = window.localStorage.getItem(key)
     if (!raw) return EMPTY_PROGRESS
     const parsed = JSON.parse(raw) as Partial<KnowledgeProgress>
+    const rawQuizzes =
+      parsed.quizzes && typeof parsed.quizzes === "object" ? parsed.quizzes : {}
+    const quizzes: Record<string, SavedQuizResult> = {}
+    for (const [cardId, entry] of Object.entries(rawQuizzes)) {
+      const card = CARD_BY_ID.get(cardId)
+      if (!card) continue
+      const normalized = normalizeQuizResult(entry, card)
+      if (normalized) quizzes[cardId] = normalized
+    }
     return {
       explored: Array.isArray(parsed.explored)
         ? parsed.explored.filter((v): v is string => typeof v === "string")
         : [],
-      quizzes: parsed.quizzes && typeof parsed.quizzes === "object" ? parsed.quizzes : {},
+      quizzes,
     }
   } catch {
     return EMPTY_PROGRESS
@@ -197,8 +230,13 @@ export function KnowledgeHub() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {KNOWLEDGE_CATEGORIES.map((item) => {
               const catCards = KNOWLEDGE_CARDS.filter((card) => card.category === item.id)
-              const quizzesPassed = catCards.filter((card) => Boolean(progress.quizzes[card.id]?.correct)).length
-              const pct = Math.round((quizzesPassed / catCards.length) * 100)
+              const totalQuestions = catCards.reduce((sum, card) => sum + card.quiz.length, 0)
+              const correctQuestions = catCards.reduce((sum, card) => {
+                const valid = normalizeQuizResult(progress.quizzes[card.id], card)
+                return sum + (valid?.score ?? 0)
+              }, 0)
+              const pct =
+                totalQuestions > 0 ? Math.round((correctQuestions / totalQuestions) * 100) : 0
               return (
                 <button
                   key={item.id}
@@ -212,7 +250,7 @@ export function KnowledgeHub() {
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-[14px] font-semibold text-[#222]">{item.label}</span>
                     <span className="shrink-0 text-[12px] text-[#717171] tabular-nums">
-                      {quizzesPassed}/{catCards.length}
+                      {correctQuestions}/{totalQuestions}
                     </span>
                   </div>
                   <p className="mt-1 line-clamp-1 text-[12px] text-[#717171]">{item.description}</p>
@@ -223,7 +261,7 @@ export function KnowledgeHub() {
                     />
                   </div>
                   <p className="mt-2 text-[12px] text-[#717171] tabular-nums">
-                    {quizzesPassed}/{catCards.length} {quizzesPassed === 1 ? "quiz" : "quizzes"} passed
+                    {correctQuestions}/{totalQuestions} quiz questions passed
                   </p>
                 </button>
               )
@@ -262,10 +300,10 @@ export function KnowledgeHub() {
             {(category === "all" ? nextLearning : filtered).map((card) => {
               const cat = KNOWLEDGE_CATEGORY_MAP[card.category]
               const explored = exploredSet.has(card.id)
-              const result = progress.quizzes[card.id]
+              const result = normalizeQuizResult(progress.quizzes[card.id], card)
               const passed = Boolean(result?.correct)
-              const hasScore =
-                typeof result?.score === "number" && typeof result?.total === "number"
+              const score = result?.score ?? 0
+              const total = card.quiz.length
               return (
                 <article
                   key={card.id}
@@ -294,21 +332,22 @@ export function KnowledgeHub() {
                       <span
                         className={cn(
                           "inline-flex items-center gap-1 font-medium tabular-nums",
-                          explored && "text-[#008A5B]",
+                          passed ? "text-[#008A5B]" : result ? "text-[#C2410C]" : "",
                         )}
                       >
                         {passed ? (
                           <>
                             <Check className="size-3.5" aria-hidden />
-                            {hasScore ? `Passed · ${result.score}/${result.total}` : "Quiz passed"}
+                            Passed · {score}/{total}
+                          </>
+                        ) : result ? (
+                          <>
+                            {score}/{total} · Retry
                           </>
                         ) : explored ? (
-                          <>
-                            <Check className="size-3.5" aria-hidden />
-                            Explored
-                          </>
+                          <>Explored · 0/{total}</>
                         ) : (
-                          "Start lesson"
+                          <>0/{total} questions</>
                         )}
                       </span>
                     </div>
@@ -324,7 +363,7 @@ export function KnowledgeHub() {
         <KnowledgeLessonModal
           key={activeCard.id}
           card={activeCard}
-          quizState={progress.quizzes[activeCard.id]}
+          quizState={normalizeQuizResult(progress.quizzes[activeCard.id], activeCard)}
           onCompleteQuiz={(score, total, passed, answers) =>
             recordQuizResult(activeCard.id, score, total, passed, answers)
           }
