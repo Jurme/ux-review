@@ -2,16 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Copy,
-  X,
-} from "lucide-react"
-import { toast } from "sonner"
+import { Check } from "lucide-react"
 import { EmptyState, PageHeader, pageWrap } from "@/components/common"
-import { CardThumbnail, ComparisonPair } from "@/components/knowledge/card-visuals"
+import { CardThumbnail } from "@/components/knowledge/card-visuals"
+import {
+  KnowledgeLessonModal,
+  type SavedQuizResult,
+} from "@/components/knowledge/knowledge-lesson-modal"
 import {
   KNOWLEDGE_CARDS,
   KNOWLEDGE_CATEGORIES,
@@ -25,7 +22,7 @@ import { cn } from "@/lib/utils"
 
 type KnowledgeProgress = {
   explored: string[]
-  quizzes: Record<string, { selected: number; correct: boolean }>
+  quizzes: Record<string, SavedQuizResult>
 }
 
 const EMPTY_PROGRESS: KnowledgeProgress = {
@@ -39,7 +36,9 @@ function readProgress(key: string): KnowledgeProgress {
     if (!raw) return EMPTY_PROGRESS
     const parsed = JSON.parse(raw) as Partial<KnowledgeProgress>
     return {
-      explored: Array.isArray(parsed.explored) ? parsed.explored.filter((v): v is string => typeof v === "string") : [],
+      explored: Array.isArray(parsed.explored)
+        ? parsed.explored.filter((v): v is string => typeof v === "string")
+        : [],
       quizzes: parsed.quizzes && typeof parsed.quizzes === "object" ? parsed.quizzes : {},
     }
   } catch {
@@ -84,7 +83,10 @@ export function KnowledgeHub() {
     const param = searchParams.get("card")
     if (!param) return
     const match = KNOWLEDGE_CARDS.find(
-      (item) => item.id === param || item.code.toLowerCase() === param.toLowerCase() || item.slug === param,
+      (item) =>
+        item.id === param ||
+        item.code.toLowerCase() === param.toLowerCase() ||
+        item.slug === param,
     )
     if (!match) return
     const id = window.setTimeout(() => {
@@ -128,11 +130,20 @@ export function KnowledgeHub() {
     )
   }
 
-  function recordQuiz(cardId: string, selected: number, correct: boolean) {
+  function recordQuizResult(
+    cardId: string,
+    score: number,
+    total: number,
+    passed: boolean,
+    answers: number[],
+  ) {
     persist((current) => ({
       ...current,
       explored: current.explored.includes(cardId) ? current.explored : [...current.explored, cardId],
-      quizzes: { ...current.quizzes, [cardId]: { selected, correct } },
+      quizzes: {
+        ...current.quizzes,
+        [cardId]: { correct: passed, score, total, answers },
+      },
     }))
   }
 
@@ -159,10 +170,6 @@ export function KnowledgeHub() {
     [activeId],
   )
 
-  const totalExplored = exploredSet.size
-  const totalCards = KNOWLEDGE_CARDS.length
-  const totalQuizzes = Object.values(progress.quizzes).filter((entry) => entry.correct).length
-
   if (!user) return null
 
   return (
@@ -170,22 +177,6 @@ export function KnowledgeHub() {
       <PageHeader
         title="Knowledge"
         description="Bite-sized UX principles, visual examples, and quick checks to apply during peer reviews."
-        action={
-          <div className="shrink-0 text-right">
-            <p className="text-[13px] font-medium text-[#222] tabular-nums">
-              {totalQuizzes} of {totalCards} {totalQuizzes === 1 ? "quiz" : "quizzes"} passed
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#717171] tabular-nums">
-              {totalExplored} of {totalCards} explored
-            </p>
-            <div className="mt-2 h-1.5 w-44 overflow-hidden rounded-full bg-[#F7F7F7]">
-              <div
-                className="h-full rounded-full bg-[#FF385C] transition-[width] duration-300"
-                style={{ width: `${Math.round((totalQuizzes / totalCards) * 100)}%` }}
-              />
-            </div>
-          </div>
-        }
       />
 
       <div className="mt-6 flex flex-wrap items-center">
@@ -271,7 +262,10 @@ export function KnowledgeHub() {
             {(category === "all" ? nextLearning : filtered).map((card) => {
               const cat = KNOWLEDGE_CATEGORY_MAP[card.category]
               const explored = exploredSet.has(card.id)
-              const passed = Boolean(progress.quizzes[card.id]?.correct)
+              const result = progress.quizzes[card.id]
+              const passed = Boolean(result?.correct)
+              const hasScore =
+                typeof result?.score === "number" && typeof result?.total === "number"
               return (
                 <article
                   key={card.id}
@@ -286,7 +280,8 @@ export function KnowledgeHub() {
                   <CardThumbnail card={card} className="pointer-events-none h-[136px]" />
                   <div className="mt-4 flex flex-1 flex-col">
                     <p className="min-w-0 truncate text-[12px] text-[#717171]">
-                      {cat.shortLabel} · {card.readMinutes} min
+                      {cat.shortLabel} · {card.lessons.length}{" "}
+                      {card.lessons.length === 1 ? "lesson" : "lessons"} · {card.readMinutes} min
                     </p>
                     <h3 className="mt-1 text-[16px] font-semibold tracking-tight text-[#222] group-hover:underline">
                       {card.title}
@@ -296,11 +291,16 @@ export function KnowledgeHub() {
                     </p>
                     <div className="mt-4 flex items-center justify-between border-t border-[#EBEBEB] pt-3 text-[12px] text-[#717171]">
                       <span className="tabular-nums">{card.code}</span>
-                      <span className={cn("inline-flex items-center gap-1 font-medium", explored && "text-[#008A5B]")}>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 font-medium tabular-nums",
+                          explored && "text-[#008A5B]",
+                        )}
+                      >
                         {passed ? (
                           <>
                             <Check className="size-3.5" aria-hidden />
-                            Quiz passed
+                            {hasScore ? `Passed · ${result.score}/${result.total}` : "Quiz passed"}
                           </>
                         ) : explored ? (
                           <>
@@ -308,7 +308,7 @@ export function KnowledgeHub() {
                             Explored
                           </>
                         ) : (
-                          "Read card"
+                          "Start lesson"
                         )}
                       </span>
                     </div>
@@ -321,19 +321,14 @@ export function KnowledgeHub() {
       </section>
 
       {activeCard ? (
-        <KnowledgeCardModal
+        <KnowledgeLessonModal
           key={activeCard.id}
           card={activeCard}
           quizState={progress.quizzes[activeCard.id]}
-          onAnswerQuiz={(selected, correct) => recordQuiz(activeCard.id, selected, correct)}
+          onCompleteQuiz={(score, total, passed, answers) =>
+            recordQuizResult(activeCard.id, score, total, passed, answers)
+          }
           onClose={() => setActiveId(null)}
-          onNavigate={(direction) => {
-            const list = filtered.some((item) => item.id === activeCard.id) ? filtered : KNOWLEDGE_CARDS
-            const idx = list.findIndex((item) => item.id === activeCard.id)
-            if (idx === -1) return
-            const next = list[(idx + direction + list.length) % list.length]
-            if (next) openCard(next.id)
-          }}
         />
       ) : null}
     </div>
@@ -355,257 +350,13 @@ function FilterTab({
       onClick={onClick}
       className={cn(
         "h-8 shrink-0 rounded-lg px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150",
-        active ? "bg-white text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-[#717171] hover:text-[#222]",
+        active
+          ? "bg-white text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+          : "text-[#717171] hover:text-[#222]",
         tap,
       )}
     >
       {children}
     </button>
-  )
-}
-
-function KnowledgeCardModal({
-  card,
-  quizState,
-  onAnswerQuiz,
-  onClose,
-  onNavigate,
-}: {
-  card: KnowledgeCard
-  quizState?: { selected: number; correct: boolean }
-  onAnswerQuiz: (selected: number, correct: boolean) => void
-  onClose: () => void
-  onNavigate: (direction: -1 | 1) => void
-}) {
-  const [selected, setSelected] = useState<number | null>(quizState?.selected ?? null)
-  const [checked, setChecked] = useState<boolean>(Boolean(quizState))
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [onClose])
-
-  const cat = KNOWLEDGE_CATEGORY_MAP[card.category]
-  const isCorrect = checked && selected === card.quiz.correctIndex
-
-  async function copyTakeaway() {
-    try {
-      await navigator.clipboard.writeText(`${card.title}: ${card.takeaway}`)
-      toast.success("Takeaway copied.")
-    } catch {
-      toast.error("Could not copy the takeaway.")
-    }
-  }
-
-  function submitQuiz() {
-    if (selected === null) return
-    setChecked(true)
-    onAnswerQuiz(selected, selected === card.quiz.correctIndex)
-  }
-
-  return (
-    <div className="fixed inset-0 z-[80] overflow-y-auto px-4 py-6 sm:px-8">
-      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close" onClick={onClose} />
-      <div
-        className="relative mx-auto flex min-h-full w-full max-w-[760px] items-center"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose()
-        }}
-      >
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="knowledge-card-title"
-          className="relative flex max-h-[calc(100dvh-3rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_16px_48px_rgba(0,0,0,0.18)]"
-        >
-          <div className="workspace-scroll min-h-0 flex-1 overflow-y-auto p-6 sm:p-8">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[12px] text-[#717171]">
-                {cat.label} · {card.code} · {card.readMinutes} min read
-              </p>
-              <h2 id="knowledge-card-title" className="mt-1.5 text-[26px] font-semibold tracking-tight text-[#222] sm:text-[28px]">
-                {card.title}
-              </h2>
-              <p className="mt-1.5 text-[15px] leading-6 text-[#717171]">{card.summary}</p>
-            </div>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={onClose}
-              className={cn("grid size-9 shrink-0 place-items-center rounded-full text-[#222] hover:bg-[#F7F7F7]", tap)}
-            >
-              <X className="size-5" aria-hidden />
-            </button>
-          </div>
-
-          <div className="mt-6 grid gap-6 border-t border-[#EBEBEB] pt-6 sm:grid-cols-2">
-            <div>
-              <h3 className="text-[14px] font-semibold text-[#222]">What is it?</h3>
-              <p className="mt-1.5 text-[14px] leading-6 text-[#717171]">{card.definition}</p>
-            </div>
-            <div>
-              <h3 className="text-[14px] font-semibold text-[#222]">UX example</h3>
-              <p className="mt-1.5 text-[14px] leading-6 text-[#717171]">{card.example}</p>
-            </div>
-          </div>
-
-          {card.items && card.items.length > 0 ? (
-            <div className="mt-6 border-t border-[#EBEBEB] pt-6">
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[14px] font-semibold text-[#222]">
-                  {card.itemsHeading ?? `Key principles (${card.items.length})`}
-                </h3>
-                <span className="text-[12px] text-[#717171] tabular-nums">{card.items.length} items</span>
-              </div>
-              <ol className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {card.items.map((entry, idx) => (
-                  <li
-                    key={entry.title}
-                    className="flex gap-3 rounded-xl border border-[#EBEBEB] bg-[#F7F7F7]/60 px-3.5 py-3"
-                  >
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-[12px] font-semibold text-[#222] shadow-[0_1px_2px_rgba(0,0,0,0.06)] tabular-nums">
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold leading-5 text-[#222]">{entry.title}</p>
-                      <p className="mt-0.5 text-[12px] leading-4.5 text-[#717171]">{entry.detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : null}
-
-          <div className="mt-6 border-t border-[#EBEBEB] pt-6">
-            <h3 className="text-[14px] font-semibold text-[#222]">Good vs. bad design</h3>
-            <div className="mt-3">
-              <ComparisonPair card={card} />
-            </div>
-          </div>
-
-          <div className="mt-6 border-t border-[#EBEBEB] pt-6">
-            <h3 className="text-[14px] font-semibold text-[#222]">What to look for during a review</h3>
-            <ul className="mt-2.5 space-y-2 text-[14px] leading-6 text-[#222]">
-              {card.checklist.map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <Check className="mt-1 size-4 shrink-0 text-[#008A5B]" aria-hidden />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F7F7F7] px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-medium text-[#717171]">Review takeaway</p>
-                <p className="mt-0.5 text-[14px] font-medium text-[#222]">{card.takeaway}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void copyTakeaway()}
-                className={cn("btn btn-sm inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap", tap)}
-              >
-                <Copy className="size-3.5" aria-hidden />
-                Copy takeaway
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-6 border-t border-[#EBEBEB] pt-6">
-            <p className="text-[12px] text-[#717171]">Knowledge check · {card.title}</p>
-            <h3 className="mt-1 text-[15px] font-semibold text-[#222]">{card.quiz.question}</h3>
-            <div className="mt-3 space-y-2" role="radiogroup" aria-label={card.quiz.question}>
-              {card.quiz.options.map((option, index) => {
-                const picked = selected === index
-                const rightChoice = checked && index === card.quiz.correctIndex
-                const wrongChoice = checked && picked && index !== card.quiz.correctIndex
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="radio"
-                    aria-checked={picked}
-                    onClick={() => {
-                      if (checked && isCorrect) return
-                      setSelected(index)
-                      setChecked(false)
-                    }}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[14px] transition-colors duration-150",
-                      rightChoice
-                        ? "quiz-correct"
-                        : wrongChoice
-                          ? "quiz-wrong"
-                          : picked
-                            ? "border-[#222] bg-[#F7F7F7] font-medium text-[#222]"
-                            : "border-[#EBEBEB] bg-white text-[#222] hover:bg-[#F7F7F7]",
-                      tap,
-                    )}
-                  >
-                    <span>{option}</span>
-                    {rightChoice ? <Check className="size-4 shrink-0" aria-hidden /> : null}
-                    {wrongChoice ? <X className="size-4 shrink-0" aria-hidden /> : null}
-                  </button>
-                )
-              })}
-            </div>
-
-            {checked ? (
-              <p className={cn("mt-3 text-[13px] leading-5", isCorrect ? "text-[#008A5B]" : "text-[#D93B3B]")}>
-                {isCorrect ? "Spot on — " : "Not quite — "}
-                {card.quiz.explanation}
-              </p>
-            ) : null}
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {!checked || !isCorrect ? (
-                <button
-                  type="button"
-                  disabled={selected === null}
-                  onClick={submitQuiz}
-                  className={cn("btn btn-primary whitespace-nowrap", tap)}
-                >
-                  Check answer
-                </button>
-              ) : null}
-              {checked && !isCorrect ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelected(null)
-                    setChecked(false)
-                  }}
-                  className={cn("btn whitespace-nowrap", tap)}
-                >
-                  Try again
-                </button>
-              ) : null}
-            </div>
-          </div>
-          </div>
-
-          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#EBEBEB] bg-white px-6 py-4 sm:px-8">
-            <button
-              type="button"
-              onClick={() => onNavigate(-1)}
-              className={cn("btn btn-sm inline-flex items-center gap-1.5 whitespace-nowrap", tap)}
-            >
-              <ArrowLeft className="size-3.5" aria-hidden />
-              Previous
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate(1)}
-              className={cn("btn btn-sm inline-flex items-center gap-1.5 whitespace-nowrap", tap)}
-            >
-              Next
-              <ArrowRight className="size-3.5" aria-hidden />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
   )
 }
