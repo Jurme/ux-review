@@ -154,10 +154,10 @@ export function SkillsSection({
                       tap,
                     )}
                   >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F7F7F7] text-[#222]">
-                      <Award className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F7F7F7] text-[#717171]">
+                      <Award className="size-[18px]" strokeWidth={1.5} aria-hidden />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#222]">
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[#222] opacity-80">
                       {card.title}
                     </span>
                   </Link>
@@ -169,7 +169,7 @@ export function SkillsSection({
                 type="button"
                 onClick={() => setShowAllVetted((prev) => !prev)}
                 className={cn(
-                  "mt-3 h-10 w-full rounded-xl bg-[#F7F7F7] text-[13px] font-semibold text-[#222] transition-colors duration-150 hover:bg-[var(--hover)]",
+                  "mt-3 h-10 w-full rounded-xl bg-[#F7F7F7] text-[13px] font-medium text-[#222] opacity-85 transition-colors duration-150 hover:bg-[var(--hover)]",
                   tap,
                 )}
               >
@@ -218,13 +218,13 @@ export function SkillsSection({
               {visibleCriteria.map((item) => (
                 <li key={item.key}>
                   <div className="flex items-center gap-3.5 rounded-xl border border-[#EBEBEB] bg-white px-3.5 py-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F7F7F7] text-[#222]">
-                      <Tag className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F7F7F7] text-[#717171]">
+                      <Tag className="size-[18px]" strokeWidth={1.5} aria-hidden />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#222]">
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[#222] opacity-80">
                       {item.name}
                     </span>
-                    <span className="shrink-0 text-[13px] font-medium text-[#717171] tabular-nums">
+                    <span className="shrink-0 text-[13px] font-normal text-[#717171] opacity-80 tabular-nums">
                       ({item.count})
                     </span>
                   </div>
@@ -236,7 +236,7 @@ export function SkillsSection({
                 type="button"
                 onClick={() => setShowAllCriteria((prev) => !prev)}
                 className={cn(
-                  "mt-3 h-10 w-full rounded-xl bg-[#F7F7F7] text-[13px] font-semibold text-[#222] transition-colors duration-150 hover:bg-[var(--hover)]",
+                  "mt-3 h-10 w-full rounded-xl bg-[#F7F7F7] text-[13px] font-medium text-[#222] opacity-85 transition-colors duration-150 hover:bg-[var(--hover)]",
                   tap,
                 )}
               >
