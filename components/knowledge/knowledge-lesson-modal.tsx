@@ -253,8 +253,8 @@ export function KnowledgeLessonModal({
             </div>
             <div className="absolute inset-x-0 bottom-0 h-[2px] bg-[#EBEBEB]" aria-hidden>
               <div
-                className="h-full transition-[width] duration-300"
-                style={{ width: `${progressPct}%`, backgroundColor: cat.accent }}
+                className="h-full bg-[#717171] transition-[width] duration-300"
+                style={{ width: `${progressPct}%` }}
               />
             </div>
           </div>
