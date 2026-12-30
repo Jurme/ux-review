@@ -21,7 +21,7 @@ export function LevelMark({ level, size = 28 }: { level: number; size?: number }
     </span>
   )
 }
-const WAVE = [68, 78, 62, 46, 30, 20, 34, 48, 64, 76]
+const WAVE = [50, 64, 50, 36, 50, 64, 50, 36, 50, 50]
 
 const UNITS = [
   { section: 1, unit: 1, title: "First reviews" },
@@ -72,7 +72,7 @@ export function LevelPath({
           return (
             <li key={step.level}>
               {showBridge ? <UnitMark title={bridge.title} /> : null}
-              <div className={cn("group relative", current ? "h-[180px]" : "h-[136px]")} style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
+              <div className={cn("group relative", current ? "h-[184px]" : "h-[136px]")} style={{ marginLeft: `${WAVE[index] ?? 50}%` }}>
                 {step.level === level + 1 ? (
                   <span className="pointer-events-none absolute top-0 left-0 z-20 hidden w-max max-w-[220px] -translate-x-1/2 -translate-y-[calc(100%+8px)] rounded-xl border border-[#EBEBEB] bg-white px-3 py-2 text-center text-[12px] font-medium leading-5 text-[#222] shadow-[0_8px_24px_rgba(0,0,0,0.08)] group-hover:block">
                     {total} peer review{total === 1 ? "" : "s"} · {step.need - total} more to reach Level {step.level}, {step.title}.
