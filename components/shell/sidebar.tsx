@@ -169,10 +169,16 @@ export function Sidebar({
                 "flex h-11 items-center gap-3 rounded-xl text-[14px] font-medium",
                 collapsed ? "justify-center" : "px-3",
                 tap,
-                active ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]" : "text-[#222] hover:bg-white/70",
+                active
+                  ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
+                  : "text-[#717171] hover:bg-white/70 hover:text-[var(--foreground)]",
               )}
             >
-              {active ? <FilledNavIcon name={item.glyph} /> : <Icon className="size-[18px]" strokeWidth={1.75} />}
+              {active ? (
+                <FilledNavIcon name={item.glyph} />
+              ) : (
+                <Icon className="size-[18px] opacity-85" strokeWidth={1.65} />
+              )}
               {collapsed ? null : item.label}
             </Link>
           )
@@ -188,11 +194,17 @@ export function Sidebar({
             "flex h-11 items-center gap-3 rounded-xl text-[14px] font-medium",
             collapsed ? "justify-center" : "px-3",
             tap,
-            pathname.startsWith("/notifications") ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]" : "hover:bg-white/70",
+            pathname.startsWith("/notifications")
+              ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
+              : "text-[#717171] hover:bg-white/70 hover:text-[var(--foreground)]",
           )}
         >
           <span className="relative">
-            {pathname.startsWith("/notifications") ? <FilledNavIcon name="notifications" /> : <Bell className="size-[18px]" strokeWidth={1.75} />}
+            {pathname.startsWith("/notifications") ? (
+              <FilledNavIcon name="notifications" />
+            ) : (
+              <Bell className="size-[18px] opacity-85" strokeWidth={1.65} />
+            )}
             {unread > 0 ? <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[#FF385C]" /> : null}
           </span>
           {collapsed ? null : "Notifications"}
