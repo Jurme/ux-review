@@ -85,7 +85,7 @@ export function ArchiveList() {
                     onClick={() => router.push(`/reviews/${review.id}`)}
                   >
                     <td className="px-4 py-2.5">
-                      <Link href={`/reviews/${review.id}`} className="font-medium text-[#222]" onClick={(event) => event.stopPropagation()}>
+                      <Link href={`/reviews/${review.id}`} title={review.title} className="line-clamp-2 break-words font-medium text-[#222]" onClick={(event) => event.stopPropagation()}>
                         {review.title}
                       </Link>
                     </td>
