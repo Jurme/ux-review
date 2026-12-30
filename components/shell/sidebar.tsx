@@ -24,9 +24,37 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { leaveWorkspace, useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { tap } from "@/lib/presentation"
+
+function SidebarTooltip({
+  label,
+  side = "right",
+  enabled = true,
+  children,
+}: {
+  label: string
+  side?: "top" | "right" | "bottom" | "left"
+  enabled?: boolean
+  children: React.ReactElement
+}) {
+  if (!enabled) return children
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent side={side} sideOffset={10}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 function FilledNavIcon({ name }: { name: "dashboard" | "reviews" | "calendar" | "leaderboard" | "profile" | "archive" | "knowledge" | "settings" | "notifications" }) {
   return (
@@ -128,28 +156,35 @@ export function Sidebar({
   ] as const
 
   return (
+    <TooltipProvider delay={120}>
     <div className={cn("flex h-full flex-col py-4", collapsed ? "px-2" : "px-3")}>
       <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-between px-1")}>
         {collapsed ? (
           onToggle ? (
-            <button type="button" className={cn("grid size-9 place-items-center rounded-full hover:bg-black/5", tap)} aria-label="Expand sidebar" onClick={onToggle}>
-              <PanelLeft className="size-4" />
-            </button>
+            <SidebarTooltip label="Expand" side="right">
+              <button type="button" className={cn("grid size-9 place-items-center rounded-full text-[#717171] hover:bg-black/5 hover:text-[var(--foreground)]", tap)} aria-label="Expand sidebar" onClick={onToggle}>
+                <PanelLeft className="size-4" />
+              </button>
+            </SidebarTooltip>
           ) : (
-            <Link href="/dashboard" onClick={onNavigate} title="UX Review">
-              <Mark />
-            </Link>
+            <SidebarTooltip label="UX Review" side="right">
+              <Link href="/dashboard" onClick={onNavigate} aria-label="UX Review">
+                <Mark />
+              </Link>
+            </SidebarTooltip>
           )
         ) : (
           <>
-            <Link href="/dashboard" className="flex items-center gap-2" onClick={onNavigate} title="UX Review">
+            <Link href="/dashboard" className="flex items-center gap-2" onClick={onNavigate}>
               <Mark />
               <span className="text-[15px] font-semibold tracking-tight">UX Review</span>
             </Link>
             {onToggle ? (
-              <button type="button" className={cn("grid size-9 place-items-center rounded-full hover:bg-black/5", tap)} aria-label="Collapse sidebar" onClick={onToggle}>
-                <PanelLeft className="size-4" />
-              </button>
+              <SidebarTooltip label="Collapse" side="bottom">
+                <button type="button" className={cn("grid size-9 place-items-center rounded-full text-[#717171] hover:bg-black/5 hover:text-[var(--foreground)]", tap)} aria-label="Collapse sidebar" onClick={onToggle}>
+                  <PanelLeft className="size-4" />
+                </button>
+              </SidebarTooltip>
             ) : null}
           </>
         )}
@@ -159,66 +194,71 @@ export function Sidebar({
           const Icon = item.icon
           const active = isActive(pathname, item.href)
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              title={item.label}
-              aria-current={active ? "page" : undefined}
-              onClick={onNavigate}
-              className={cn(
-                "flex h-11 items-center gap-3 rounded-xl text-[14px] font-medium",
-                collapsed ? "justify-center" : "px-3",
-                tap,
-                active
-                  ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
-                  : "text-[#717171] hover:bg-white/70 hover:text-[var(--foreground)]",
-              )}
-            >
-              {active ? (
-                <FilledNavIcon name={item.glyph} />
-              ) : (
-                <Icon className="size-[18px] opacity-85" strokeWidth={1.65} />
-              )}
-              {collapsed ? null : item.label}
-            </Link>
+            <SidebarTooltip key={item.href} label={item.label} side="right" enabled={Boolean(collapsed)}>
+              <Link
+                href={item.href}
+                aria-label={collapsed ? item.label : undefined}
+                aria-current={active ? "page" : undefined}
+                onClick={onNavigate}
+                className={cn(
+                  "flex h-11 items-center gap-3 rounded-xl text-[14px] font-medium",
+                  collapsed ? "justify-center" : "px-3",
+                  tap,
+                  active
+                    ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
+                    : "text-[#717171] hover:bg-white/70 hover:text-[var(--foreground)]",
+                )}
+              >
+                {active ? (
+                  <FilledNavIcon name={item.glyph} />
+                ) : (
+                  <Icon className="size-[18px] opacity-85" strokeWidth={1.65} />
+                )}
+                {collapsed ? null : item.label}
+              </Link>
+            </SidebarTooltip>
           )
         })}
       </nav>
       <div className="space-y-1">
-        <Link
-          href="/notifications"
-          title="Notifications"
-          aria-current={pathname.startsWith("/notifications") ? "page" : undefined}
-          onClick={onNavigate}
-          className={cn(
-            "flex h-11 items-center gap-3 rounded-xl text-[14px] font-medium",
-            collapsed ? "justify-center" : "px-3",
-            tap,
-            pathname.startsWith("/notifications")
-              ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
-              : "text-[#717171] hover:bg-white/70 hover:text-[var(--foreground)]",
-          )}
-        >
-          <span className="relative">
-            {pathname.startsWith("/notifications") ? (
-              <FilledNavIcon name="notifications" />
-            ) : (
-              <Bell className="size-[18px] opacity-85" strokeWidth={1.65} />
+        <SidebarTooltip label="Notifications" side="right" enabled={Boolean(collapsed)}>
+          <Link
+            href="/notifications"
+            aria-label={collapsed ? "Notifications" : undefined}
+            aria-current={pathname.startsWith("/notifications") ? "page" : undefined}
+            onClick={onNavigate}
+            className={cn(
+              "flex h-11 items-center gap-3 rounded-xl text-[14px] font-medium",
+              collapsed ? "justify-center" : "px-3",
+              tap,
+              pathname.startsWith("/notifications")
+                ? "bg-white text-[#222] shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
+                : "text-[#717171] hover:bg-white/70 hover:text-[var(--foreground)]",
             )}
-            {unread > 0 ? <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[#FF385C]" /> : null}
-          </span>
-          {collapsed ? null : "Notifications"}
-        </Link>
+          >
+            <span className="relative">
+              {pathname.startsWith("/notifications") ? (
+                <FilledNavIcon name="notifications" />
+              ) : (
+                <Bell className="size-[18px] opacity-85" strokeWidth={1.65} />
+              )}
+              {unread > 0 ? <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[#FF385C]" /> : null}
+            </span>
+            {collapsed ? null : "Notifications"}
+          </Link>
+        </SidebarTooltip>
         <DropdownMenu>
-          <DropdownMenuTrigger className={cn("flex h-12 w-full items-center gap-3 rounded-xl text-left hover:bg-white/70", collapsed ? "justify-center" : "px-2", tap)}>
-            <Avatar user={user} size={40} />
-            {collapsed ? null : (
-              <span className="min-w-0">
-                <span className="block truncate text-[14px] font-medium">{user.name.split(" ")[0]}</span>
-                <span className="block truncate text-[12px] text-[#717171]">{studio.name}</span>
-              </span>
-            )}
-          </DropdownMenuTrigger>
+          <SidebarTooltip label={user.name} side="right" enabled={Boolean(collapsed)}>
+            <DropdownMenuTrigger aria-label={collapsed ? user.name : undefined} className={cn("flex h-12 w-full items-center gap-3 rounded-xl text-left hover:bg-white/70", collapsed ? "justify-center" : "px-2", tap)}>
+              <Avatar user={user} size={40} />
+              {collapsed ? null : (
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-medium">{user.name.split(" ")[0]}</span>
+                  <span className="block truncate text-[12px] text-[#717171]">{studio.name}</span>
+                </span>
+              )}
+            </DropdownMenuTrigger>
+          </SidebarTooltip>
           <DropdownMenuContent align="start" side="top" className="!w-max">
             <DropdownMenuGroup>
               <DropdownMenuItem className="cursor-pointer" onClick={() => { onNavigate?.(); router.push(`/people/${user.id}`) }}>
@@ -241,5 +281,6 @@ export function Sidebar({
         </DropdownMenu>
       </div>
     </div>
+    </TooltipProvider>
   )
 }
