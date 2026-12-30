@@ -12,7 +12,6 @@ import {
   KNOWLEDGE_CARDS,
   KNOWLEDGE_CATEGORIES,
   KNOWLEDGE_CATEGORY_MAP,
-  type KnowledgeCard,
   type KnowledgeCategoryId,
 } from "@/lib/knowledge-cards"
 import {
@@ -26,35 +25,18 @@ import { tap } from "@/lib/presentation"
 import { useWorkspace } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
-function pickRecommendedIds(explored: string[], count = 3): string[] {
-  const seen = new Set(explored)
-  const unseen = KNOWLEDGE_CARDS.filter((card) => !seen.has(card.id))
-  const pool = unseen.length >= count ? unseen : KNOWLEDGE_CARDS
-  const copy = [...pool]
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const tmp = copy[i]
-    copy[i] = copy[j]
-    copy[j] = tmp
-  }
-  return copy.slice(0, count).map((card) => card.id)
-}
-
 export function KnowledgeHub() {
   const { user } = useWorkspace()
   const searchParams = useSearchParams()
   const storageKey = user ? knowledgeStorageKey(user.id) : null
   const [progress, setProgress] = useState<KnowledgeProgress>(EMPTY_KNOWLEDGE_PROGRESS)
-  const [category, setCategory] = useState<"all" | KnowledgeCategoryId>("all")
+  const [category, setCategory] = useState<KnowledgeCategoryId>(KNOWLEDGE_CATEGORIES[0].id)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [recommendedIds, setRecommendedIds] = useState<string[] | null>(null)
 
   useEffect(() => {
     if (!storageKey) return
     const id = window.setTimeout(() => {
-      const loaded = readKnowledgeProgress(storageKey)
-      setProgress(loaded)
-      setRecommendedIds((current) => current ?? pickRecommendedIds(loaded.explored))
+      setProgress(readKnowledgeProgress(storageKey))
     }, 0)
     return () => window.clearTimeout(id)
   }, [storageKey])
@@ -129,21 +111,10 @@ export function KnowledgeHub() {
 
   const exploredSet = useMemo(() => new Set(progress.explored), [progress.explored])
 
-  const filtered = useMemo(() => {
-    if (category === "all") return KNOWLEDGE_CARDS
-    return KNOWLEDGE_CARDS.filter((card) => card.category === category)
-  }, [category])
-
-  const nextLearning = useMemo(() => {
-    const byId = new Map(KNOWLEDGE_CARDS.map((card) => [card.id, card]))
-    if (recommendedIds) {
-      const picked = recommendedIds
-        .map((id) => byId.get(id))
-        .filter((item): item is KnowledgeCard => item !== undefined)
-      if (picked.length > 0) return picked
-    }
-    return KNOWLEDGE_CARDS.slice(0, 3)
-  }, [recommendedIds])
+  const filtered = useMemo(
+    () => KNOWLEDGE_CARDS.filter((card) => card.category === category),
+    [category],
+  )
 
   const activeCard = useMemo(
     () => (activeId ? KNOWLEDGE_CARDS.find((item) => item.id === activeId) ?? null : null),
@@ -158,9 +129,6 @@ export function KnowledgeHub() {
 
       <div className="mt-6 flex flex-wrap items-center">
         <div className="flex flex-wrap items-center gap-1 rounded-xl bg-[#F7F7F7] p-1">
-          <FilterTab active={category === "all"} onClick={() => setCategory("all")}>
-            Overview
-          </FilterTab>
           {KNOWLEDGE_CATEGORIES.map((item) => (
             <FilterTab key={item.id} active={category === item.id} onClick={() => setCategory(item.id)}>
               {item.shortLabel}
@@ -169,79 +137,24 @@ export function KnowledgeHub() {
         </div>
       </div>
 
-      {category === "all" ? (
-        <section className="mt-6" aria-label="Category progress">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {KNOWLEDGE_CATEGORIES.map((item) => {
-              const catCards = KNOWLEDGE_CARDS.filter((card) => card.category === item.id)
-              const totalQuestions = catCards.reduce((sum, card) => sum + card.quiz.length, 0)
-              const correctQuestions = catCards.reduce((sum, card) => {
-                const valid = normalizeQuizResult(progress.quizzes[card.id], card)
-                return sum + (valid?.score ?? 0)
-              }, 0)
-              const pct =
-                totalQuestions > 0 ? Math.round((correctQuestions / totalQuestions) * 100) : 0
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setCategory(item.id)}
-                  className={cn(
-                    "rounded-2xl border border-[#EBEBEB] bg-white p-4 text-left transition-colors duration-150 hover:bg-[#F7F7F7]",
-                    tap,
-                  )}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[14px] font-semibold text-[#222]">{item.label}</span>
-                    <span className="shrink-0 text-[12px] text-[#717171] tabular-nums">
-                      {correctQuestions}/{totalQuestions}
-                    </span>
-                  </div>
-                  <p className="mt-1 line-clamp-1 text-[12px] text-[#717171]">{item.description}</p>
-                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#F7F7F7]">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-300"
-                      style={{ width: `${pct}%`, backgroundColor: item.accent }}
-                    />
-                  </div>
-                  <p className="mt-2 text-[12px] text-[#717171] tabular-nums">
-                    {correctQuestions}/{totalQuestions} quiz questions passed
-                  </p>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="mt-8" aria-label={category === "all" ? "Your next learning" : "Explore principles"}>
+      <section className="mt-8" aria-label="Explore principles">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[18px] font-semibold tracking-tight text-[#222]">
-            {category === "all" ? "Your next learning" : KNOWLEDGE_CATEGORY_MAP[category].label}
+            {KNOWLEDGE_CATEGORY_MAP[category].label}
           </h2>
-          {category === "all" ? (
-            <button
-              type="button"
-              onClick={() => setRecommendedIds(pickRecommendedIds(progress.explored))}
-              className="text-[13px] font-medium text-[#717171] underline-offset-4 hover:text-[#222] hover:underline"
-            >
-              Shuffle
-            </button>
-          ) : (
-            <span className="text-[13px] text-[#717171] tabular-nums">
-              {filtered.length} card{filtered.length === 1 ? "" : "s"}
-            </span>
-          )}
+          <span className="text-[13px] text-[#717171] tabular-nums">
+            {filtered.length} card{filtered.length === 1 ? "" : "s"}
+          </span>
         </div>
 
-        {(category === "all" ? nextLearning : filtered).length === 0 ? (
+        {filtered.length === 0 ? (
           <EmptyState
             title="No principles in this category"
-            body="Switch back to overview to keep exploring."
+            body="Choose another category to keep exploring."
           />
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(category === "all" ? nextLearning : filtered).map((card) => {
+            {filtered.map((card) => {
               const cat = KNOWLEDGE_CATEGORY_MAP[card.category]
               const explored = exploredSet.has(card.id)
               const result = normalizeQuizResult(progress.quizzes[card.id], card)

@@ -87,7 +87,7 @@ export function DashboardView() {
           <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             <div>
               <p className="text-[13px] text-[#717171]">Level {level.level}</p>
-              <p className="mt-1 text-[28px] font-semibold tracking-tight text-[#222]">{level.title}</p>
+              <p className="mt-1 text-[18px] font-semibold tracking-tight text-[#222]">{level.title}</p>
               <p className="mt-1 text-[13px] text-[#717171]">{peerReviews} peer review{peerReviews === 1 ? "" : "s"}</p>
             </div>
             <div className="text-center">
