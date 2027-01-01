@@ -1,4 +1,5 @@
 export type Role = "admin" | "member"
+export type Theme = "light" | "dark" | "warm"
 export type AccountStatus = "active" | "invited" | "pending" | "disabled"
 export type Provider = "google" | "microsoft" | "email"
 export type Lifecycle = "draft" | "open" | "completed" | "archived"
@@ -44,7 +45,7 @@ export type User = {
   role: Role
   title: string
   accountStatus: AccountStatus
-  theme?: "light" | "dark"
+  theme?: Theme
   avatar?: string
   avatarColor?: string
   unavailableFrom?: string
@@ -58,7 +59,7 @@ export type Workspace = {
   timezone: string
   reminderHours: number | null
   projects: string[]
-  theme: "light" | "dark"
+  theme: Theme
   ownerId?: string
 }
 

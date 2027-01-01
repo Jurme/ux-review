@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useSyncExternalStore } from "react"
 import { hasSessionHint, readCachedWorkspace, saveCachedWorkspace, sessionHint } from "@/lib/local-workspace"
-import type { AppState, Mutation, UserKnowledgeProgress } from "@/lib/types"
+import type { AppState, Mutation, Theme, UserKnowledgeProgress } from "@/lib/types"
 import { applyPatch, type PatchEntry } from "@/lib/workspace-patch"
 
 type Snap =
@@ -413,7 +413,7 @@ export function removeProject(name: string) {
   return run("removeProject", [name])
 }
 
-export function setTheme(theme: "light" | "dark") {
+export function setTheme(theme: Theme) {
   return run("setTheme", [theme])
 }
 

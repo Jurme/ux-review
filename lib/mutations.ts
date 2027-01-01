@@ -30,6 +30,7 @@ import type {
   ReviewerAssignment,
   ReviewerStatus,
   Role,
+  Theme,
   User,
 } from "@/lib/types"
 
@@ -944,15 +945,24 @@ export function removeProject(state: AppState, name: string): Mutation {
   }, "Project removed.")
 }
 
-export function setTheme(state: AppState, theme: "light" | "dark"): Mutation {
+const THEMES = new Set<Theme>(["light", "dark", "warm"])
+
+export function setTheme(state: AppState, theme: Theme): Mutation {
   const user = actor(state)
   if (!user) return same(state, "Sign in to change the appearance.")
+  if (!THEMES.has(theme)) return same(state, "Choose a valid theme.")
+  const message =
+    theme === "dark"
+      ? "Dark mode is on for you."
+      : theme === "warm"
+        ? "Warm theme is on for you."
+        : "Light mode is on for you."
   return done(
     {
       ...state,
       users: state.users.map((item) => (item.id === user.id ? { ...item, theme } : item)),
     },
-    theme === "dark" ? "Dark mode is on for you." : "Light mode is on for you.",
+    message,
   )
 }
 

@@ -5,6 +5,7 @@ import type {
   Phase,
   Review,
   ReviewDraft,
+  Theme,
   User,
   Workspace,
 } from "@/lib/types"
@@ -57,9 +58,9 @@ export function reviewBucket(userId: string, review: Review): "sent" | "invited"
 }
 
 export function appearanceOf(
-  user: { theme?: "light" | "dark" } | null | undefined,
-  workspace: { theme?: "light" | "dark" } | null | undefined,
-) {
+  user: { theme?: Theme } | null | undefined,
+  workspace: { theme?: Theme } | null | undefined,
+): Theme {
   return user?.theme ?? workspace?.theme ?? "light"
 }
 

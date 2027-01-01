@@ -15,7 +15,7 @@ import { tap } from "@/lib/presentation"
 import { signOut } from "next-auth/react"
 import { appearanceOf, isSuperAdmin } from "@/lib/domain"
 import { addProject, leaveWorkspace, removeProject, renameProject, resetDemo, setTheme, updateProfile, updateWorkspace, useWorkspace } from "@/lib/store"
-import type { User as Member, Workspace } from "@/lib/types"
+import type { Theme, User as Member, Workspace } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const TABS = [
@@ -331,8 +331,8 @@ function General({ confirm, setConfirm }: { confirm: boolean; setConfirm: (value
             title="Appearance"
             action={<RowMenu label="Appearance actions" items={[{ label: "Edit", onClick: () => setEditing("appearance") }]} />}
           >
-            <SettingRow label="Theme" hint="Light or dark follows this account. Other people keep their own.">
-              <Value>{theme === "dark" ? "Dark" : "Light"}</Value>
+            <SettingRow label="Theme" hint="Follows this account. Other people keep their own.">
+              <Value>{theme === "dark" ? "Dark" : theme === "warm" ? "Warm" : "Light"}</Value>
             </SettingRow>
           </SettingGroup>
         ) : null}
@@ -499,8 +499,14 @@ function WorkspaceDialog({ workspace, onClose }: { workspace: Workspace; onClose
   )
 }
 
-function AppearanceDialog({ theme, onClose }: { theme: "light" | "dark"; onClose: () => void }) {
-  const [choice, setChoice] = useState(theme)
+const THEME_OPTIONS: { id: Theme; label: string; bg: string; accent: string }[] = [
+  { id: "light", label: "Light", bg: "#FFFFFF", accent: "#FF385C" },
+  { id: "dark", label: "Dark", bg: "#171717", accent: "#FF385C" },
+  { id: "warm", label: "Warm", bg: "#FFFDFB", accent: "#3E882A" },
+]
+
+function AppearanceDialog({ theme, onClose }: { theme: Theme; onClose: () => void }) {
+  const [choice, setChoice] = useState<Theme>(theme)
   const [saving, setSaving] = useState(false)
   return (
     <EditDialog
@@ -523,11 +529,26 @@ function AppearanceDialog({ theme, onClose }: { theme: "light" | "dark"; onClose
         })()
       }}
     >
-      <Field label="Theme" hint="Light or dark follows this account. Other people keep their own.">
-        <div className="flex gap-2">
-          {(["light", "dark"] as const).map((item) => (
-            <button key={item} type="button" className={cn("chip capitalize", choice === item && "chip-on", tap)} onClick={() => setChoice(item)}>
-              {item}
+      <Field label="Theme" hint="Follows this account. Other people keep their own.">
+        <div className="flex flex-wrap gap-2">
+          {THEME_OPTIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={cn("chip", choice === item.id && "chip-on", tap)}
+              onClick={() => setChoice(item.id)}
+            >
+              <span
+                className="relative inline-flex size-4 shrink-0 overflow-hidden rounded-full border border-black/15"
+                style={{ backgroundColor: item.bg }}
+                aria-hidden
+              >
+                <span
+                  className="absolute inset-y-0 right-0 w-1/2"
+                  style={{ backgroundColor: item.accent }}
+                />
+              </span>
+              {item.label}
             </button>
           ))}
         </div>

@@ -31,5 +31,6 @@ function ThemeSync() {
 
 function ThemedToaster() {
   const { user, workspace } = useWorkspace()
-  return <Toaster theme={appearanceOf(user, workspace)} position="top-right" duration={2200} />
+  const theme = appearanceOf(user, workspace)
+  return <Toaster theme={theme === "dark" ? "dark" : "light"} position="top-right" duration={2200} />
 }
